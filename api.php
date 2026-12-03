@@ -5,12 +5,14 @@ const KLJUC = 'ceker-7164';
 const DANA_CUVANJA = 7;           // PDF-ovi stariji od ovoga se brišu sami
 const MAX_MB = 10;
 
+date_default_timezone_set('Europe/Belgrade');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 $dir = __DIR__ . '/pdf';
 if (!is_dir($dir)) { mkdir($dir, 0750, true); }
 if (!file_exists("$dir/.htaccess")) { file_put_contents("$dir/.htaccess", "Require all denied\nDeny from all\n"); }
 if (!file_exists("$dir/index.html")) { file_put_contents("$dir/index.html", ''); }
+foreach (['stare', 'cekanje'] as $sd) { if (!is_dir("$dir/$sd")) mkdir("$dir/$sd", 0750, true); }
 
 function odgovor($data, $code = 200) { http_response_code($code); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit; }
 
@@ -30,9 +32,13 @@ $META = meta_read($metaF);
 
 // čišćenje starih
 $dirty = false;
-foreach (glob("$dir/*.pdf") as $f) { if (filemtime($f) < time() - DANA_CUVANJA * 86400) { @unlink($f); unset($META[basename($f)]); $dirty = true; } }
+foreach (glob("$dir/*.pdf") as $f) { if (filemtime($f) < time() - DANA_CUVANJA * 86400) { $b = basename($f); @unlink($f); foreach (glob("$dir/stare/" . substr($b, 0, -4) . ".v*.pdf") as $o) @unlink($o); @unlink("$dir/cekanje/$b"); unset($META[$b]); $dirty = true; } }
 foreach (array_keys($META) as $k) { if (!is_file("$dir/$k")) { unset($META[$k]); $dirty = true; } }
 if ($dirty) meta_write($metaF, $META);
+const LOCK_SATI = 12;   // zaključavanje ističe samo od sebe posle ovoliko sati
+function aktivan_lock($m) { $l = $m['lock'] ?? null; return ($l && ($l['t'] ?? 0) > time() - LOCK_SATI * 3600) ? $l : null; }
+function arhiviraj($dir, $nm, $old) { @copy("$dir/$nm", "$dir/stare/" . substr($nm, 0, -4) . '.v' . (int)$old['v'] . '.pdf'); }
+function istorija($old, $bilo) { $h = ($old && $bilo) ? ($old['hist'] ?? []) : []; if ($old && $bilo) $h[] = ['v' => $old['v'], 't' => $old['t'], 'ko' => $old['ko'] ?? '']; return $h; }
 function kratko($s) { $s = trim(preg_replace('/[\x00-\x1F<>]+/u', '', (string)$s)); return mb_substr($s, 0, 40); }
 
 function ime($n) {
@@ -48,7 +54,9 @@ if ($a === 'list') {
   foreach (glob("$dir/*.pdf") as $f) {
     $n = basename($f); $m = $META[$n] ?? null;
     if (!$m) { $m = ['v' => 1, 'sha' => sha1_file($f), 't' => filemtime($f), 'ko' => '']; $META[$n] = $m; meta_write($metaF, $META); }
-    $out[] = ['name' => $n, 'size' => filesize($f), 't' => $m['t'], 'v' => $m['v'], 'sha' => $m['sha'], 'ko' => $m['ko'] ?? ''];
+    $lk = aktivan_lock($m);
+    $pd = $m['pending'] ?? null; if ($pd && !is_file("$dir/cekanje/$n")) $pd = null;
+    $out[] = ['name' => $n, 'size' => filesize($f), 't' => $m['t'], 'v' => $m['v'], 'sha' => $m['sha'], 'ko' => $m['ko'] ?? '', 'lock' => $lk, 'pending' => $pd, 'hist' => $m['hist'] ?? [], 'stanje' => $m['stanje'] ?? null];
   }
   usort($out, fn($x, $y) => $y['t'] <=> $x['t']);
   odgovor(['files' => $out]);
@@ -57,6 +65,8 @@ if ($a === 'list') {
 if ($a === 'get') {
   $n = ime($_GET['n'] ?? '');
   $p = "$dir/$n";
+  if (!empty($_GET['cekanje'])) $p = "$dir/cekanje/$n";
+  elseif (isset($_GET['v']) && $n !== '' && (int)$_GET['v'] < (int)($META[$n]['v'] ?? 0)) $p = "$dir/stare/" . substr($n, 0, -4) . '.v' . (int)$_GET['v'] . '.pdf';
   if ($n === '' || !is_file($p)) odgovor(['err' => 'Nema fajla'], 404);
   header('Content-Type: application/pdf');
   header('X-Sha: ' . sha1_file($p));
@@ -65,7 +75,7 @@ if ($a === 'get') {
 }
 
 if ($a === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-  $ok = []; $bad = []; $izm = []; $ko = kratko($_POST['ko'] ?? '');
+  $ok = []; $bad = []; $izm = []; $zak = []; $ko = kratko($_POST['ko'] ?? '');
   $F = $_FILES['f'] ?? null;
   if (!$F) odgovor(['err' => 'Nema fajlova'], 400);
   $n = is_array($F['name']) ? count($F['name']) : 1;
@@ -80,22 +90,75 @@ if ($a === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($magic !== '%PDF-') { $bad[] = $name; continue; }
     $sha = sha1_file($tmp);
     $old = $META[$nm] ?? null; $bilo = is_file("$dir/$nm");
+    $lk = $old ? aktivan_lock($old) : null;
+    if ($lk && $bilo && $old['sha'] !== $sha && mb_strtolower($lk['ko']) !== mb_strtolower($ko)) {
+      if (move_uploaded_file($tmp, "$dir/cekanje/$nm")) { @chmod("$dir/cekanje/$nm", 0640); $META[$nm]['pending'] = ['ko' => $ko, 't' => time(), 'sha' => $sha]; }
+      $zak[] = ['n' => $nm, 'ko' => $lk['ko'], 't' => $lk['t']]; continue;
+    }
     if ($old && $bilo && $old['sha'] === $sha) { $ok[] = $nm; continue; }   // isti sadržaj — ništa se ne menja
+    if ($old && $bilo) arhiviraj($dir, $nm, $old);
     if (move_uploaded_file($tmp, "$dir/$nm")) {
       @chmod("$dir/$nm", 0640);
       $v = ($old && $bilo) ? ($old['v'] + 1) : 1;
       if ($old && $bilo) $izm[] = $nm;
-      $META[$nm] = ['v' => $v, 'sha' => $sha, 't' => time(), 'ko' => $ko];
+      $META[$nm] = ['v' => $v, 'sha' => $sha, 't' => time(), 'ko' => $ko, 'hist' => istorija($old, $bilo)] + ($lk ? ['lock' => $lk] : []) + (($old && $bilo && isset($old['stanje'])) ? ['stanje' => $old['stanje']] : []);
       $ok[] = $nm;
     } else $bad[] = $name;
   }
   meta_write($metaF, $META);
-  odgovor(['ok' => $ok, 'bad' => $bad, 'izmenjeno' => $izm]);
+  odgovor(['ok' => $ok, 'bad' => $bad, 'izmenjeno' => $izm, 'zakljucano' => $zak]);
+}
+
+if (($a === 'lock' || $a === 'unlock') && $_SERVER['REQUEST_METHOD'] === 'POST') {
+  $nm = ime($_POST['n'] ?? ''); $ko = kratko($_POST['ko'] ?? '') ?: 'PDA';
+  if ($nm === '' || !isset($META[$nm])) odgovor(['err' => 'Nema fajla'], 404);
+  $lk = aktivan_lock($META[$nm]);
+  if ($a === 'lock') {
+    if ($lk && mb_strtolower($lk['ko']) !== mb_strtolower($ko)) odgovor(['ok' => false, 'lock' => $lk]);
+    $META[$nm]['lock'] = ['ko' => $ko, 't' => time()];
+  } else { unset($META[$nm]['lock']); }
+  meta_write($metaF, $META);
+  odgovor(['ok' => true, 'lock' => $META[$nm]['lock'] ?? null]);
+}
+
+if (($a === 'prihvati' || $a === 'odbij') && $_SERVER['REQUEST_METHOD'] === 'POST') {
+  $nm = ime($_POST['n'] ?? '');
+  if ($nm === '' || !isset($META[$nm]) || empty($META[$nm]['pending']) || !is_file("$dir/cekanje/$nm")) odgovor(['err' => 'Nema izmene na čekanju'], 404);
+  $pd = $META[$nm]['pending'];
+  if ($a === 'prihvati') {
+    $old = $META[$nm];
+    arhiviraj($dir, $nm, $old);
+    rename("$dir/cekanje/$nm", "$dir/$nm");
+    $META[$nm] = ['v' => $old['v'] + 1, 'sha' => sha1_file("$dir/$nm"), 't' => time(), 'ko' => $pd['ko'], 'hist' => istorija($old, true)] + (aktivan_lock($old) ? ['lock' => $old['lock']] : []) + (isset($old['stanje']) ? ['stanje' => $old['stanje']] : []);
+  } else { @unlink("$dir/cekanje/$nm"); unset($META[$nm]['pending']); }
+  meta_write($metaF, $META);
+  odgovor(['ok' => true, 'v' => $META[$nm]['v'], 'sha' => $META[$nm]['sha']]);
+}
+
+if ($a === 'stanje' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+  $nm = ime($_POST['n'] ?? ''); if ($nm === '' || !isset($META[$nm])) odgovor(['err' => 'Nema fajla'], 404);
+  $st = ['ko' => kratko($_POST['ko'] ?? '') ?: 'PDA', 't' => time(), 'n' => (int)($_POST['n_st'] ?? 0), 'g' => (int)($_POST['g'] ?? 0), 'c' => (int)($_POST['c'] ?? 0), 'kom' => (int)($_POST['kom'] ?? 0)];
+  $bilo = $META[$nm]['stanje'] ?? [];
+  if (!empty($_POST['spakovano'])) {
+    $st['spakovano'] = time();
+    $rez = kratko($_POST['rez'] ?? ''); $kup = kratko($_POST['kupac'] ?? '');
+    $red = implode(';', [date('Y-m-d'), date('H:i'), $nm, $rez, $kup, $st['ko'], $st['n'], $st['kom'], 'v' . ($META[$nm]['v'] ?? 1)]) . "\n";
+    if (!is_file("$dir/dnevnik.csv")) file_put_contents("$dir/dnevnik.csv", "datum;vreme;fajl;rezervacija;kupac;ko;stavki;kom;verzija\n");
+    file_put_contents("$dir/dnevnik.csv", $red, FILE_APPEND | LOCK_EX);
+  } elseif (!empty($bilo['spakovano']) && $st['c'] >= $st['n'] && $st['n'] > 0) { $st['spakovano'] = $bilo['spakovano']; }
+  $META[$nm]['stanje'] = $st; meta_write($metaF, $META);
+  odgovor(['ok' => true]);
+}
+
+if ($a === 'dnevnik') {
+  $rows = []; if (is_file("$dir/dnevnik.csv")) { $l = file("$dir/dnevnik.csv", FILE_IGNORE_NEW_LINES); array_shift($l); $rows = array_slice($l, -300); }
+  odgovor(['rows' => $rows]);
 }
 
 if ($a === 'del' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   $nm = ime($_POST['n'] ?? '');
-  if ($nm !== '' && is_file("$dir/$nm")) { @unlink("$dir/$nm"); unset($META[$nm]); meta_write($metaF, $META); }
+  if ($nm !== '' && isset($META[$nm]) && aktivan_lock($META[$nm])) odgovor(['err' => 'Zaključano — ' . $META[$nm]['lock']['ko'] . ' trenutno pakuje'], 409);
+  if ($nm !== '' && is_file("$dir/$nm")) { @unlink("$dir/$nm"); @unlink("$dir/cekanje/$nm"); foreach (glob("$dir/stare/" . substr($nm, 0, -4) . ".v*.pdf") as $o) @unlink($o); unset($META[$nm]); meta_write($metaF, $META); }
   odgovor(['ok' => true]);
 }
 

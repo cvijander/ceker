@@ -71,7 +71,7 @@ main{padding:12px max(4vw,12px) 90px;max-width:760px;margin:0 auto}
 body.prov .top{background:#0b5a35}body.prov .mode button.on{color:#0b5a35}
 .lead{font:700 15px "Space Grotesk",sans-serif;margin:6px 0 8px;color:var(--mut)}.lead.sm{margin-top:18px}
 .it.big{border-width:3px;border-color:var(--ink);padding:14px}.it.big .loc{font-size:26px}.it.big .nm{font-size:17px;font-weight:600}.it.big .cnt{font-size:34px}
-.ban{background:var(--ok);color:#fff;font:700 18px "Space Grotesk",sans-serif;padding:14px;border-radius:12px;margin-bottom:10px}
+.ban{background:var(--ok);color:#fff;font:700 15px "Space Grotesk",sans-serif;padding:7px 10px;border-radius:10px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fin{background:var(--ok);color:#fff;border-radius:14px;padding:24px 18px;text-align:center;margin-top:6px}
 .fin b{font:700 34px/1.05 "Space Grotesk",sans-serif;display:block}.fin p{font-size:16px;margin:10px 0 16px}.fin .btn{background:#fff;color:var(--ok)}
 .dg{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 4px;padding:8px 10px;background:var(--zone);border-radius:8px;font-weight:700}.dg small{font-weight:400;color:var(--mut)}.dg .btn{height:40px;font-size:14px;flex:none}
@@ -151,7 +151,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v54</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v55</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -406,7 +406,7 @@ var DEMO={rezNo:'307516/26/1',items:[
  {rb:9,sifra:'5448',ean:'9780111223208',naziv:'CON-FC-001RING F male connector for RG6 cable, 6.6mm',kol:10,mesto:['VN0168','VN0178']}
 ]};
 
-var F='got',autoT,armNb=null,armT,armDelK=null,armDelT;
+var banT,F='got',autoT,armNb=null,armT,armDelK=null,armDelT;
 function V(){return S.cur?S.items.filter(function(x){return x.list===S.cur}):S.items}
 function M(k){return (k&&S.meta&&S.meta[k])||{type:'rez'}}
 function boxSize(){var n=parseInt(ls.get('ceker:kutija'),10);return n>0?n:8}
@@ -677,7 +677,7 @@ function addQty(it,n){
   if(!(S.mode==='prov'&&n>0&&it.chk+n>=it.kol&&V().every(function(x){return x===it||x.chk>=x.kol})))setTimeout(function(){schedStatus(it.list)},0);
   it[F]+=n;S.banner='';lg('sken',{m:S.mode,list:it.list,br:it.br,mesto:(it.mesto&&it.mesto[0])||'',sifra:it.sifra,n:n,st:it[F]+'/'+it.kol,man:it.man?1:undefined});if(S.mode!=='prov'&&n>0){var kk=korpa();kk.n++;kk.kom+=n;if(!kk.t0)kk.t0=Date.now();if(kk.z.indexOf(zonaOf(it))<0)kk.z.push(zonaOf(it));ls.set('ceker:korpa',kk);stoLbl()}
   var allD=V().every(isDone),gD=!wasG&&grpOf(it.rez).every(isDone);
-  if(prov&&gD&&S.multi&&!allD)S.banner='✓ '+it.rez+' — kompletno, pakuj!';
+  if(prov&&gD&&S.multi&&!allD){S.banner='✓ '+String(it.rez||'').split(' · ').slice(0,2).join(' · ')+' — pakuj!';clearTimeout(banT);var bn=S.banner;banT=setTimeout(function(){if(S.banner===bn){S.banner='';render()}},3000)}
   if(it[F]>it.kol){save();render(it[F]<it.kol?it.id:null);alarm('VIŠAK!',((it.mesto&&it.mesto[0])||'')+' · '+it.sifra+' '+String(it.naziv||'').slice(0,50)+' — treba '+it.kol+', '+(prov?'skenirano ':'uzeto ')+it[F]+'. '+(prov?'Vrati višak.':'Ako je greška, pritisni − na kartici.'));return}
   if(allD){
     if(prov){

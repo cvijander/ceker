@@ -155,6 +155,29 @@ if ($a === 'dnevnik') {
   odgovor(['rows' => $rows]);
 }
 
+if ($a === 'log' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+  $ev = json_decode((string)($_POST['ev'] ?? '[]'), true);
+  if (!is_array($ev)) odgovor(['err' => 'Loš log'], 400);
+  @mkdir("$dir/log", 0755, true);
+  $byDay = [];
+  foreach (array_slice($ev, 0, 2000) as $e) {
+    if (!is_array($e)) continue;
+    $t = (int)(($e['t'] ?? 0) / 1000); if ($t <= 0) $t = time();
+    $clean = []; foreach ($e as $k => $v) { if (is_scalar($v)) $clean[preg_replace('/[^a-z0-9_]/i', '', (string)$k)] = mb_substr((string)$v, 0, 200); }
+    $byDay[date('Y-m-d', $t)][] = json_encode($clean, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+  }
+  foreach ($byDay as $d => $rows) file_put_contents("$dir/log/$d.jsonl", implode('', $rows), FILE_APPEND | LOCK_EX);
+  odgovor(['ok' => true, 'n' => count($ev)]);
+}
+
+if ($a === 'logdan') {
+  $d = preg_replace('/[^0-9-]/', '', (string)($_GET['d'] ?? date('Y-m-d')));
+  $f = "$dir/log/$d.jsonl";
+  header('Content-Type: text/plain; charset=utf-8');
+  if (is_file($f)) readfile($f);
+  exit;
+}
+
 if ($a === 'beleska' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   $t = trim(str_replace(["\r", "\n"], ' ', (string)($_POST['t'] ?? '')));
   if ($t === '') odgovor(['err' => 'Prazna beleška'], 400);

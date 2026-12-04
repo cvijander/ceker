@@ -149,7 +149,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v47</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v48</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -670,17 +670,17 @@ function addQty(it,n){
     if(prov){
       sendStatus(it.list,true);unlockList(it.list);V().forEach(function(x){delete x.chg});lg('gotovo',{list:it.list});
       var dk=it.list,dm=M(dk);S.justDone={k:dk,t:listTitle(dk),kup:dm.kupac||'',n:V().length,kom:sum(V(),function(x){return x.kol})};
-      setCur(null);toGet();
+      setCur(null);toGet();autoSto('gotovo');
       save();render();
       beep(true,true);
       toast('To je to! Možeš da pakuješ — nazad na Donošenje.','g');
     }else if(S.mode==='raz'){
-      S.mode='prov';F='chk';
+      S.mode='prov';F='chk';autoSto('provera');
       save();render();
       beep(true,true);
       toast('Raspodela gotova! Prebačeno na Proveru.','g');
     }else{
-      S.mode='prov';F='chk';
+      S.mode='prov';F='chk';autoSto('provera');
       save();render();
       beep(true,true);
       toast('Sve doneto — prebačeno na Proveru!','g');
@@ -743,7 +743,7 @@ $('sMesto').onclick=function(){S.sort='mesto';render()};$('sRb').onclick=functio
 $('sOpen').onclick=function(){S.open=!S.open;render()};
 $('mGet').onclick=function(){lg('mod',{m:'get',list:S.cur});S.mode='get';F='got';S.banner='';render()};
 $('mRaz').onclick=function(){lg('mod',{m:'raz',list:S.cur});S.mode='raz';F='raz';S.banner='';S.lastB=null;render();toast('Raspodela: skeniraj artikle iz gajbe, redom','y')};
-$('mChk').onclick=function(){lg('mod',{m:'prov',list:S.cur});S.mode='prov';F='chk';S.banner='';render();if(S.items.length)toast('Provera: skeniraj sve ponovo dok pakuješ','y')};
+$('mChk').onclick=function(){lg('mod',{m:'prov',list:S.cur});autoSto('provera');S.mode='prov';F='chk';S.banner='';render();if(S.items.length)toast('Provera: skeniraj sve ponovo dok pakuješ','y')};
 var armed=0;$('reset').onclick=function(){if(Date.now()-armed>3000){armed=Date.now();toast('Pritisni ponovo za poništavanje','y');return}V().forEach(function(i){i[F]=0});S.banner='';save();render();toast('Poništeno','y')};
 $('finishCur').onclick=function(){if(!S.cur)return;$('moreP').classList.add('hide');$('moreBtn').textContent='⋯ Više';finishList(S.cur)};
 var armedDelCur=0;$('delCur').onclick=function(){if(!S.cur)return;if(Date.now()-armedDelCur>3000){armedDelCur=Date.now();toast('Pritisni ponovo da ukloniš rezervaciju sa liste','y');return}armedDelCur=0;$('moreP').classList.add('hide');$('moreBtn').textContent='⋯ Više';removeList(S.cur)};
@@ -1051,6 +1051,7 @@ setInterval(lgFlush,20000);setTimeout(lgFlush,4000);document.addEventListener('v
 function korpa(){var k=ls.get('ceker:korpa');if(!k||typeof k!=='object')k={n:0,kom:0,t0:0,z:[]};if(!k.z)k.z=[];return k}
 function zonaOf(it){var m=String((it.mesto&&it.mesto[0])||'').toUpperCase().match(/^[A-Z]+/);return m?m[0]:'?'}
 function stoLbl(){var k=korpa();$('stoBtn').textContent='🧺 Na sto'+(k.n?' ('+k.kom+')':'')}
+function autoSto(why){var k=korpa();if(!k.n)return;lg('sto',{stavki:k.n,kom:k.kom,trajanje_s:k.t0?Math.round((Date.now()-k.t0)/1000):0,zone:k.z.join(','),list:S.cur,auto:why});ls.set('ceker:korpa',{n:0,kom:0,t0:0,z:[]});stoLbl()}
 $('stoBtn').onclick=function(){var k=korpa();lg('sto',{stavki:k.n,kom:k.kom,trajanje_s:k.t0?Math.round((Date.now()-k.t0)/1000):0,zone:k.z.join(','),list:S.cur});
   toast('🧺 Ostavljeno na stolu'+(k.n?': '+k.kom+' kom':''),'g');ls.set('ceker:korpa',{n:0,kom:0,t0:0,z:[]});stoLbl();setTimeout(lgFlush,500)};
 function prepCur(){return ls.get('ceker:prep')}

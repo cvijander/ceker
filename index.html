@@ -149,7 +149,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v46</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v47</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -516,7 +516,7 @@ function dashboard(){
       '<span class="ln">'+(orders?orders+' paketa · ':'')+s.a.length+' stavki · '+s.K+' kom</span>'+
       '<span class="bars"><span>Doneto <s><i style="width:'+(s.K?s.g/s.K*100:0)+'%"></i></s></span><span>Provereno <s><i style="width:'+(s.K?s.c/s.K*100:0)+'%"></i></s></span></span></button>'+
       '<div class="lc-act">'+
-      (s.st!=='ok'?'<button type="button" class="btn ok2" style="flex:2" data-fin="'+esc(k)+'">✓ Završeno</button>':'')+
+      (s.st!=='ok'?'<button type="button" class="btn ok2" style="flex:2" data-fin="'+esc(k)+'">✓ Završeno</button>':(m.dnevnik?'<span class="lkd" style="flex:2;align-self:center;color:var(--ok)">📒 u dnevniku</span>':'<button type="button" class="btn" style="flex:2" data-fin="'+esc(k)+'">📒 Upiši u dnevnik</button>'))+
       '<button type="button" class="btn bad'+(isArm?' arm':'')+'" style="flex:1" data-rm="'+esc(k)+'">'+(isArm?'Sigurno ukloni?':'🗑 Ukloni')+'</button>'+
       '</div></div>';
   });
@@ -913,7 +913,7 @@ function checkSrv(){
     S.pending=ch.length?ch.map(function(s){var f=srvFiles[s.name];return {name:s.name,v:f.v,t:f.t,ko:f.ko}}):null;
     var pd=S.src.filter(function(s){var f=srvFiles[s.name];return f&&f.pending});S.pend2=pd.length?pd.map(function(s){var f=srvFiles[s.name];return {name:s.name,ko:f.pending.ko,t:f.pending.t}}):null;
     var pk=pd.map(function(s){return s.name+srvFiles[s.name].pending.sha}).join(',');if(pd.length&&!chgSeen[pk]){chgSeen[pk]=1;toast('✋ Stigla izmena — čeka tvoju odluku (ništa nije promenjeno)','y')}
-    render();
+    healDone();render();
     if(ch.length&&!chgSeen[key]){chgSeen[key]=1;beep(false);toast('⚠ Rezervacija je izmenjena na serveru!','r')}
   }).catch(function(){});
 }
@@ -953,7 +953,7 @@ function fileOf(k){if(!k)return '';var m=M(k);if(m.file)return m.file;var key=St
   var f=(S.src||[]).map(function(x){return x.name}).filter(function(n){return n.indexOf(key)>=0})[0];if(f){m.file=f;save()}return f}
 function lockList(k){var m=M(k);fileOf(k);if(!SRV||!KEY||!m.file||m.locked||m.lockTry)return;m.lockTry=1;
   var fd=new FormData();fd.append('n',m.file);fd.append('ko',me());
-  api('lock',{method:'POST',body:fd}).then(function(j){m.lockTry=0;if(j.ok){m.locked=true;save();render()}else if(j.lock)alarm('VEĆ ZAKLJUČANO',listTitle(k)+' pakuje '+j.lock.ko+' od '+fmtT(j.lock.t).split(' ')[1]+'.')}).catch(function(){m.lockTry=0})}
+  api('lock',{method:'POST',body:fd}).then(function(j){m.lockTry=0;if(j.ok){m.locked=true;save();render();if(listStat(k).st==='ok')unlockList(k)}else if(j.lock)alarm('VEĆ ZAKLJUČANO',listTitle(k)+' pakuje '+j.lock.ko+' od '+fmtT(j.lock.t).split(' ')[1]+'.')}).catch(function(){m.lockTry=0})}
 function unlockList(k){var m=M(k);if(!SRV||!KEY||!m.file||!m.locked)return;var fd=new FormData();fd.append('n',m.file);fd.append('ko',me());
   api('unlock',{method:'POST',body:fd}).then(function(){m.locked=false;save();render()}).catch(function(){})}
 var armUl=0;
@@ -1003,8 +1003,12 @@ function sendStatus(k,packed){
   if(!SRV||!KEY||!fileOf(k))return;clearTimeout(stT[k]);api('stanje',{method:'POST',body:statusBody(k,false)}).catch(function(){})}
 function pakFlush(){var q=ls.get('ceker:pakq')||[];if(!q.length||!SRV||!KEY||pakFlush.busy)return;var x=q[0],fd=new FormData();
   for(var key in x)fd.append(key,x[key]);fd.append('spakovano','1');pakFlush.busy=1;
-  api('stanje',{method:'POST',body:fd}).then(function(){var q2=(ls.get('ceker:pakq')||[]).filter(function(y){return y.n!==x.n});ls.set('ceker:pakq',q2);pakFlush.busy=0;setTimeout(function(){toast('📒 Upisano u dnevnik: '+x.rez,'g')},2800);lg('dnevnik_ok',{list:x.rez});if(q2.length)setTimeout(pakFlush,800)})
+  api('stanje',{method:'POST',body:fd}).then(function(){var q2=(ls.get('ceker:pakq')||[]).filter(function(y){return y.n!==x.n});ls.set('ceker:pakq',q2);pakFlush.busy=0;if(S.meta&&S.meta[x.rez]){S.meta[x.rez].dnevnik=1;save();render()}setTimeout(function(){toast('📒 Upisano u dnevnik: '+x.rez,'g')},2800);lg('dnevnik_ok',{list:x.rez});if(q2.length)setTimeout(pakFlush,800)})
    .catch(function(e){pakFlush.busy=0;lg('dnevnik_greska',{list:x.rez,err:String(e&&e.message||e).slice(0,80)});if(e&&/Nema fajla/.test(e.message)){var q3=(ls.get('ceker:pakq')||[]).filter(function(y){return y.n!==x.n});ls.set('ceker:pakq',q3);toast('⚠ '+x.rez+': fajla više nema na serveru — nije u dnevniku','r')}})}
+function healDone(){listKeys().forEach(function(k){var st=listStat(k);if(st.st!=='ok')return;var m=M(k),f=fileOf(k);if(!f)return;var sf=srvFiles[f];if(!sf)return;
+  var onSrv=sf.stanje&&sf.stanje.spakovano;if(onSrv){if(!m.dnevnik){m.dnevnik=1;save()}}
+  else if(!m.healed){m.healed=1;save();lg('dnevnik_popravka',{list:k});sendStatus(k,true)}
+  if(m.locked)unlockList(k)})}
 setInterval(pakFlush,15000);setTimeout(pakFlush,5000);
 function schedStatus(k){if(!SRV||!KEY)return;clearTimeout(stT[k]);stT[k]=setTimeout(function(){sendStatus(k,false)},2500)}
 function stLine(f){var s=f.stanje;if(!s)return '';var hm=function(t){return fmtT(t).split(' ')[1]};

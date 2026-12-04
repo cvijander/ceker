@@ -139,13 +139,19 @@ if ($a === 'stanje' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   $nm = ime($_POST['n'] ?? ''); if ($nm === '' || !isset($META[$nm])) odgovor(['err' => 'Nema fajla'], 404);
   $st = ['ko' => kratko($_POST['ko'] ?? '') ?: 'PDA', 't' => time(), 'n' => (int)($_POST['n_st'] ?? 0), 'g' => (int)($_POST['g'] ?? 0), 'c' => (int)($_POST['c'] ?? 0), 'kom' => (int)($_POST['kom'] ?? 0)];
   $bilo = $META[$nm]['stanje'] ?? [];
+  $curV = (int)($META[$nm]['v'] ?? 1);
+  if (!empty($_POST['spakovano']) && !empty($bilo['spakovano']) && (int)($bilo['spak_v'] ?? $curV) === $curV) {
+    $st['spakovano'] = $bilo['spakovano']; $st['spak_v'] = $curV;
+    $META[$nm]['stanje'] = $st; meta_write($metaF, $META);
+    odgovor(['ok' => true, 'vec' => true]);
+  }
   if (!empty($_POST['spakovano'])) {
-    $st['spakovano'] = time();
+    $st['spakovano'] = time(); $st['spak_v'] = $curV;
     $rez = kratko($_POST['rez'] ?? ''); $kup = kratko($_POST['kupac'] ?? '');
     $red = implode(';', [date('Y-m-d'), date('H:i'), $nm, $rez, $kup, $st['ko'], $st['n'], $st['kom'], 'v' . ($META[$nm]['v'] ?? 1)]) . "\n";
     if (!is_file("$dir/dnevnik.csv")) file_put_contents("$dir/dnevnik.csv", "datum;vreme;fajl;rezervacija;kupac;ko;stavki;kom;verzija\n");
     file_put_contents("$dir/dnevnik.csv", $red, FILE_APPEND | LOCK_EX);
-  } elseif (!empty($bilo['spakovano']) && $st['c'] >= $st['n'] && $st['n'] > 0) { $st['spakovano'] = $bilo['spakovano']; }
+  } elseif (!empty($bilo['spakovano']) && $st['c'] >= $st['n'] && $st['n'] > 0) { $st['spakovano'] = $bilo['spakovano']; if (isset($bilo['spak_v'])) $st['spak_v'] = $bilo['spak_v']; }
   $META[$nm]['stanje'] = $st; meta_write($metaF, $META);
   odgovor(['ok' => true]);
 }

@@ -138,6 +138,7 @@ pre{white-space:pre-wrap;background:var(--zone);padding:10px;border-radius:8px;f
 .boxh{background:#0b0f1c;color:#fff;border-radius:10px;padding:10px 12px;margin:16px 0 6px;font:700 18px "Space Grotesk",sans-serif}.boxh small{font:400 13px Inter,sans-serif;opacity:.8;margin-left:6px}
 .boxf{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%) scale(.9);z-index:30;background:#0b0f1c;color:#fff;border-radius:18px;padding:18px 28px;text-align:center;opacity:0;pointer-events:none;transition:opacity .12s,transform .12s;box-shadow:0 10px 40px rgba(0,0,0,.4);min-width:220px}
 .boxf.show{opacity:1;transform:translate(-50%,-50%) scale(1)}.boxf b{display:block;font:800 46px/1 "Space Grotesk",sans-serif;margin-top:6px}.boxf small{font-size:14px;opacity:.85}
+.kupb{border-radius:14px;padding:12px 14px;margin:4px 0 10px;color:#fff;font:700 20px/1.2 "Space Grotesk",sans-serif}.kupb small{display:block;font:600 14px Inter,sans-serif;opacity:.9;margin-top:4px}.kupb.nov{animation:kupn .45s 3}@keyframes kupn{50%{transform:scale(1.03);filter:brightness(1.3)}}
 .mode.m3{grid-template-columns:1fr 1fr 1fr}
 body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 .lb{flex:none;background:#0b0f1c;color:#fff;border-radius:8px;padding:4px 8px;font:800 16px "Space Grotesk",sans-serif}
@@ -149,7 +150,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v52</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v53</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -564,6 +565,10 @@ function render(hit){
           (nx?'<button class="btn" type="button" data-go="'+esc(nx)+'">Sledeća: '+esc(listTitle(nx))+'</button>':'')+
           '<button class="btn" id="back2" type="button">← Spisak</button><button class="btn ghost" id="again" type="button">Ponovi proveru</button></div>'}
       else{var pos=ord.indexOf(cur)+1;
+        if(S.multi){var gk=grpOf(cur.rez),gd=gk.filter(isDone).length,KC=['#0b5a35','#1240e0','#7a2bd6','#b3261e','#a05a00','#00727a','#5b3a1e','#3d4b5c'],kc=KC[(cur.br||0)%KC.length],nov=S.lastKup!==cur.rez;
+          if(nov&&S.lastKup){setTimeout(function(){beep(true);setTimeout(function(){beep(true)},160)},350);}
+          S.lastKup=cur.rez;
+          html+='<div class="kupb'+(nov?' nov':'')+'" style="background:'+kc+'">'+(boxOf(cur)?'📦 K'+boxOf(cur)+' · ':'')+esc(String(cur.rez||'').split(' · ').slice(0,2).join(' · '))+'<small>'+esc(String(cur.rez||'').split(' · ').slice(2).join(' · '))+' · '+gd+'/'+gk.length+' stavki</small></div>'}
         html+='<p class="lead">Proveri stavku '+pos+' od '+ord.length+'</p>'+card(cur,hit,true);
         var rest=ord.filter(function(x){return x!==cur&&(!S.multi||x.rez===cur.rez)});
         if(rest.length)html+='<p class="lead sm">'+(S.multi?esc(String(cur.rez||'').split(' · ')[0])+' — ostalo':'Ostale stavke')+'</p>'+rest.sort(function(a,b){return (isDone(a)?1:0)-(isDone(b)?1:0)}).map(function(it){return card(it,hit)}).join('');

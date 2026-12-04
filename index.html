@@ -149,7 +149,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v49</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v50</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -915,7 +915,7 @@ function checkSrv(){
     S.pending=ch.length?ch.map(function(s){var f=srvFiles[s.name];return {name:s.name,v:f.v,t:f.t,ko:f.ko}}):null;
     var pd=S.src.filter(function(s){var f=srvFiles[s.name];return f&&f.pending});S.pend2=pd.length?pd.map(function(s){var f=srvFiles[s.name];return {name:s.name,ko:f.pending.ko,t:f.pending.t}}):null;
     var pk=pd.map(function(s){return s.name+srvFiles[s.name].pending.sha}).join(',');if(pd.length&&!chgSeen[pk]){chgSeen[pk]=1;toast('✋ Stigla izmena — čeka tvoju odluku (ništa nije promenjeno)','y')}
-    applySrvDone();healDone();save();render();
+    applySrvDone();healDone();syncLocks();save();render();
     if(ch.length&&!chgSeen[key]){chgSeen[key]=1;beep(false);toast('⚠ Rezervacija je izmenjena na serveru!','r')}
   }).catch(function(){});
 }
@@ -953,9 +953,9 @@ function alertBox(bad){var d=document.createElement('div');d.className='chg warn
 function me(){return ls.get('ceker:ime')||'PDA'}
 function fileOf(k){if(!k)return '';var m=M(k);if(m.file)return m.file;var key=String(k).split('/')[0].replace(/^Porudžbine.*$/,'orud');
   var f=(S.src||[]).map(function(x){return x.name}).filter(function(n){return n.indexOf(key)>=0})[0];if(f){m.file=f;save()}return f}
-function lockList(k){var m=M(k);fileOf(k);if(!SRV||!KEY||!m.file||m.locked||m.lockTry)return;m.lockTry=1;
+var LT={};function lockList(k){var m=M(k);fileOf(k);delete m.lockTry;if(!SRV||!KEY||!m.file||m.locked||LT[k])return;LT[k]=1;
   var fd=new FormData();fd.append('n',m.file);fd.append('ko',me());
-  api('lock',{method:'POST',body:fd}).then(function(j){m.lockTry=0;if(j.ok){m.locked=true;save();render();if(listStat(k).st==='ok')unlockList(k)}else if(j.lock)alarm('VEĆ ZAKLJUČANO',listTitle(k)+' pakuje '+j.lock.ko+' od '+fmtT(j.lock.t).split(' ')[1]+'.')}).catch(function(){m.lockTry=0})}
+  api('lock',{method:'POST',body:fd}).then(function(j){LT[k]=0;if(j.ok){m.locked=true;save();render();if(listStat(k).st==='ok')unlockList(k)}else if(j.lock)alarm('VEĆ ZAKLJUČANO',listTitle(k)+' pakuje '+j.lock.ko+' od '+fmtT(j.lock.t).split(' ')[1]+'.')}).catch(function(){LT[k]=0})}
 function unlockList(k){var m=M(k);if(!SRV||!KEY||!m.file||!m.locked)return;var fd=new FormData();fd.append('n',m.file);fd.append('ko',me());
   api('unlock',{method:'POST',body:fd}).then(function(){m.locked=false;save();render()}).catch(function(){})}
 var armUl=0;
@@ -1012,6 +1012,11 @@ function applySrvDone(){var n=0;listKeys().forEach(function(k){var f=fileOf(k),s
   var a=S.items.filter(function(x){return x.list===k});if(!a.length||a.every(function(x){return x.chk>=x.kol}))return;
   a.forEach(function(x){x.got=x.kol;x.chk=x.kol;if(x.br)x.raz=x.kol});var m=M(k);m.dnevnik=1;n++});
   if(n){lg('server_spakovano',{n:n});setTimeout(function(){toast('✅ '+n+' već spakovano (sa servera)','g')},1200)}}
+function syncLocks(){listKeys().forEach(function(k){var m=M(k),f=fileOf(k),sf=f&&srvFiles[f];if(!sf)return;var st=listStat(k);
+  var mine=sf.lock&&sf.lock.ko===me();
+  if(mine&&!m.locked&&st.st!=='ok'){m.locked=true;save()}
+  if(!sf.lock&&m.locked){m.locked=false;save()}
+  if(st.st!=='ok'&&st.st!=='new'&&!sf.lock&&!m.locked)lockList(k)})}
 function healDone(){listKeys().forEach(function(k){var st=listStat(k);if(st.st!=='ok')return;var m=M(k),f=fileOf(k);if(!f)return;var sf=srvFiles[f];if(!sf)return;
   var onSrv=sf.stanje&&sf.stanje.spakovano;if(onSrv){if(!m.dnevnik){m.dnevnik=1;save()}}
   else if(!m.healed){m.healed=1;save();lg('dnevnik_popravka',{list:k});sendStatus(k,true)}

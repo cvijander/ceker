@@ -156,7 +156,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v58</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v59</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -445,7 +445,7 @@ function load(res,demo){
   Object.keys(prevMeta).forEach(function(k){if(S.meta[k]){['dnevnik','locked','healed'].forEach(function(f){if(prevMeta[k][f]&&S.meta[k][f]===undefined)S.meta[k][f]=prevMeta[k][f]})}});
   if(prevItems.length&&prevRez&&prevRez!==S.rez){
     var existingLists={};loadedItems.forEach(function(x){if(x.list)existingLists[x.list]=1});
-    prevItems.forEach(function(o){if(o.list&&!existingLists[o.list]){loadedItems.push(o);if(!S.meta[o.list])S.meta[o.list]={type:/^Br\. /.test(o.rez||'')?'por':'rez',order:Object.keys(S.meta).length}}});
+    prevItems.forEach(function(o){if(o.list&&!existingLists[o.list]){loadedItems.push(o);if(!S.meta[o.list])S.meta[o.list]=prevMeta[o.list]||{type:/^Br\. /.test(o.rez||'')?'por':'rez',order:Object.keys(S.meta).length}}});
     S.rez=listKeys().join(' + ')||S.rez;
   }
   S.items=loadedItems;
@@ -973,7 +973,12 @@ function mergeUpdate(newItems,src,meta){
 function alertBox(bad){var d=document.createElement('div');d.className='chg warn';d.innerHTML='<b>PDF nije pročitan</b>'+bad.map(function(b){return '<div>'+esc(b)+'</div>'}).join('');$('items').prepend(d)}
 function me(){return ls.get('ceker:ime')||'PDA'}
 function fileOf(k){if(!k)return '';var m=M(k);if(m.file)return m.file;var key=String(k).split('/')[0].replace(/^Porudžbine.*$/,'orud');
-  var f=(S.src||[]).map(function(x){return x.name}).filter(function(n){return n.indexOf(key)>=0})[0];if(f){m.file=f;save()}return f}
+  var names=(S.src||[]).map(function(x){return x.name}).concat(Object.keys(srvFiles||{}));
+  var f;
+  if(key==='orud'){var d=String(k).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/),iso=d?d[3]+'-'+('0'+d[2]).slice(-2)+'-'+('0'+d[1]).slice(-2):'';
+    f=names.filter(function(n){return /orud/i.test(n)&&(!iso||n.indexOf(iso)>=0)})[0]}
+  else f=names.filter(function(n){return new RegExp('(^|[^0-9])'+key.replace(/[^0-9A-Za-z]/g,'')+'([^0-9]|$)').test(n)})[0];
+  if(f){m.file=f;save()}return f||''}
 var LT={};function lockList(k){var m=M(k);fileOf(k);delete m.lockTry;if(!SRV||!KEY||!m.file||m.locked||LT[k])return;LT[k]=1;
   var fd=new FormData();fd.append('n',m.file);fd.append('ko',me());
   api('lock',{method:'POST',body:fd}).then(function(j){LT[k]=0;if(j.ok){m.locked=true;save();render();if(listStat(k).st==='ok')unlockList(k)}else if(j.lock)alarm('VEĆ ZAKLJUČANO',listTitle(k)+' pakuje '+j.lock.ko+' od '+fmtT(j.lock.t).split(' ')[1]+'.')}).catch(function(){LT[k]=0})}

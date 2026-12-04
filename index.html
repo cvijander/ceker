@@ -149,7 +149,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v48</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v49</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -425,18 +425,20 @@ function toGet(){if(S.mode!=='get'){S.mode='get';F='got';S.banner=''}}
 function setCur(k){if(k)S.justDone=null;S.cur=k;S.loc=null;S.banner='';S.multi=!!k&&M(k).type==='por';S.sort='mesto';S.open=false;S.lastB=null;if(S.mode==='raz'&&!S.multi){S.mode='get';F='got'}}
 function fixItems(){var o=0;S.meta=S.meta||{};S.items.forEach(function(it){if(!it.list)it.list=it.rez&&!/^Br\. /.test(it.rez)?it.rez:(S.rez||'lista');if(!S.meta[it.list])S.meta[it.list]={type:/^Br\. /.test(it.rez||'')?'por':'rez',order:o++};it.got=it.got||0;it.chk=it.chk||0;it.raz=it.raz||0;it.kol=Number(it.kol)||0;if(!Array.isArray(it.mesto))it.mesto=it.mesto?[String(it.mesto)]:[]})}
 function load(res,demo){
-  var prevItems=S.items||[],prevRez=S.rez;
+  var prevItems=S.items||[],prevRez=S.rez,prevMeta=S.meta||{},prevMap={};prevItems.forEach(function(o){prevMap[o.id]=o});
   S.rez=res.rezNo||('rez-'+Date.now());S.demo=!!demo;S.banner='';S.returns=[];S.removed=[];S.src=res.src||null;S.pending=null;S.changes=null;S.meta=res.meta||{};
   var saved=ls.get('ceker:'+S.rez);
   var loadedItems=(res.items||[]).map(function(it){if(!it.id)it.id=(it.rez||S.rez)+'#'+it.rb;it.got=0;it.chk=0;it.raz=0;
-    if(saved&&saved.items){var o=saved.items.filter(function(x){return x.id===it.id})[0];if(o){it.got=o.got||0;it.chk=o.chk||0;it.raz=o.raz||0}}return it});
+    var o=null;if(saved&&saved.items)o=saved.items.filter(function(x){return x.id===it.id})[0];if(!o)o=prevMap[it.id];
+    if(o&&Number(o.kol)===Number(it.kol)){it.got=o.got||0;it.chk=o.chk||0;it.raz=o.raz||0;if(o.man)it.man=o.man}return it});
+  Object.keys(prevMeta).forEach(function(k){if(S.meta[k]){['dnevnik','locked','healed'].forEach(function(f){if(prevMeta[k][f]&&S.meta[k][f]===undefined)S.meta[k][f]=prevMeta[k][f]})}});
   if(prevItems.length&&prevRez&&prevRez!==S.rez){
     var existingLists={};loadedItems.forEach(function(x){if(x.list)existingLists[x.list]=1});
     prevItems.forEach(function(o){if(o.list&&!existingLists[o.list]){loadedItems.push(o);if(!S.meta[o.list])S.meta[o.list]={type:/^Br\. /.test(o.rez||'')?'por':'rez',order:Object.keys(S.meta).length}}});
     S.rez=listKeys().join(' + ')||S.rez;
   }
   S.items=loadedItems;
-  fixItems();var ks=listKeys();setCur(ks.length===1?ks[0]:null);
+  fixItems();applySrvDone();var ks=listKeys();setCur(ks.length===1?ks[0]:null);
   ls.set('ceker:last',S.rez);save();render();
   lg('ucitano',{liste:listKeys().join(' | '),stavki:S.items.length});
 }
@@ -913,7 +915,7 @@ function checkSrv(){
     S.pending=ch.length?ch.map(function(s){var f=srvFiles[s.name];return {name:s.name,v:f.v,t:f.t,ko:f.ko}}):null;
     var pd=S.src.filter(function(s){var f=srvFiles[s.name];return f&&f.pending});S.pend2=pd.length?pd.map(function(s){var f=srvFiles[s.name];return {name:s.name,ko:f.pending.ko,t:f.pending.t}}):null;
     var pk=pd.map(function(s){return s.name+srvFiles[s.name].pending.sha}).join(',');if(pd.length&&!chgSeen[pk]){chgSeen[pk]=1;toast('✋ Stigla izmena — čeka tvoju odluku (ništa nije promenjeno)','y')}
-    healDone();render();
+    applySrvDone();healDone();save();render();
     if(ch.length&&!chgSeen[key]){chgSeen[key]=1;beep(false);toast('⚠ Rezervacija je izmenjena na serveru!','r')}
   }).catch(function(){});
 }
@@ -1005,6 +1007,11 @@ function pakFlush(){var q=ls.get('ceker:pakq')||[];if(!q.length||!SRV||!KEY||pak
   for(var key in x)fd.append(key,x[key]);fd.append('spakovano','1');pakFlush.busy=1;
   api('stanje',{method:'POST',body:fd}).then(function(){var q2=(ls.get('ceker:pakq')||[]).filter(function(y){return y.n!==x.n});ls.set('ceker:pakq',q2);pakFlush.busy=0;if(S.meta&&S.meta[x.rez]){S.meta[x.rez].dnevnik=1;save();render()}setTimeout(function(){toast('📒 Upisano u dnevnik: '+x.rez,'g')},2800);lg('dnevnik_ok',{list:x.rez});if(q2.length)setTimeout(pakFlush,800)})
    .catch(function(e){pakFlush.busy=0;lg('dnevnik_greska',{list:x.rez,err:String(e&&e.message||e).slice(0,80)});if(e&&/Nema fajla/.test(e.message)){var q3=(ls.get('ceker:pakq')||[]).filter(function(y){return y.n!==x.n});ls.set('ceker:pakq',q3);toast('⚠ '+x.rez+': fajla više nema na serveru — nije u dnevniku','r')}})}
+function applySrvDone(){var n=0;listKeys().forEach(function(k){var f=fileOf(k),sf=f&&srvFiles[f];if(!sf||!sf.stanje||!sf.stanje.spakovano)return;
+  var sv=sf.stanje.spak_v;if(sv!==undefined&&Number(sv)!==Number(sf.v))return;
+  var a=S.items.filter(function(x){return x.list===k});if(!a.length||a.every(function(x){return x.chk>=x.kol}))return;
+  a.forEach(function(x){x.got=x.kol;x.chk=x.kol;if(x.br)x.raz=x.kol});var m=M(k);m.dnevnik=1;n++});
+  if(n){lg('server_spakovano',{n:n});setTimeout(function(){toast('✅ '+n+' već spakovano (sa servera)','g')},1200)}}
 function healDone(){listKeys().forEach(function(k){var st=listStat(k);if(st.st!=='ok')return;var m=M(k),f=fileOf(k);if(!f)return;var sf=srvFiles[f];if(!sf)return;
   var onSrv=sf.stanje&&sf.stanje.spakovano;if(onSrv){if(!m.dnevnik){m.dnevnik=1;save()}}
   else if(!m.healed){m.healed=1;save();lg('dnevnik_popravka',{list:k});sendStatus(k,true)}

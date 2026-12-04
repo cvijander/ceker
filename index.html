@@ -149,7 +149,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v51</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v52</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -346,8 +346,12 @@ function parsePor(items){
     var rows=body.filter(function(it){return col(it)==='br'&&/^\d+$/.test(it.s.trim())}).sort(function(a,b){return a.y-b.y});
     if(!rows.length)return;
     var top=hy;rows.forEach(function(r,idx){
-      var nextY=idx<rows.length-1?rows[idx+1].y:(r.y+45);
-      r.top=top;r.bot=(r.y+nextY)/2;top=r.bot;
+      var last=idx===rows.length-1,nextY=last?1e9:rows[idx+1].y;
+      var cy=r.y-3,bot=2*cy-top;
+      if(!(bot>r.y+4))bot=r.y+4;
+      if(!last&&bot>nextY-4)bot=nextY-4;
+      if(last)bot=1e9;
+      r.top=top;r.bot=bot;top=bot;
     });
     var rowOf=function(y){for(var i=0;i<rows.length;i++)if(y>=rows[i].top-2&&y<rows[i].bot+2)return rows[i];
       var b=null,d=1e9;rows.forEach(function(r){var dd=Math.abs(r.y-y);if(dd<d){d=dd;b=r}});return b};

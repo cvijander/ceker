@@ -148,7 +148,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 </head>
 <body>
 <header class="top" id="top">
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v39</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v40</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -174,6 +174,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
       <label class="btn" style="display:flex;align-items:center;justify-content:center">Pošalji na server<input type="file" id="up" accept="application/pdf,.pdf" multiple hidden></label>
       <button class="btn" id="logBtn2" type="button">Dnevnik spakovanog</button>
       <button class="btn" id="nameBtn2" type="button">Ime uređaja</button>
+      <button class="btn" id="belBtn2" type="button">📝 Beleška</button>
     </div>
     <p class="note" id="msg"></p>
   </section>
@@ -196,6 +197,8 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
       <button class="btn srvonly" id="logBtn" type="button">Dnevnik spakovanog</button>
       <button class="btn srvonly" id="nameBtn" type="button">Ime uređaja</button>
       <button class="btn" id="boxBtn" type="button">Kutija: 8 porudžbina</button>
+      <button class="btn" id="belBtn" type="button">📝 Beleška</button>
+      <button class="btn" id="belAll" type="button">📒 Sve beleške</button>
     </div>
     <div id="items"></div>
     <p class="note" id="demoNote"></p>
@@ -213,6 +216,10 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <div class="modal hide" id="srv" role="dialog" aria-modal="true" aria-labelledby="srvT"><div class="box"><p class="qi" id="srvT">PDF-ovi na serveru</p>
 <div class="row hide" id="keyRow" style="margin:8px 0"><input id="keyIn" type="password" autocomplete="off" placeholder="Ključ" aria-label="Ključ" style="flex:1 1 120px;height:46px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:16px"><input id="imeIn" autocomplete="off" placeholder="Tvoje ime" aria-label="Tvoje ime" style="flex:1 1 120px;height:46px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:16px"><button class="btn k" id="keySave" type="button">Sačuvaj</button></div>
 <div id="srvList"></div><div class="row" style="margin-top:10px"><button class="btn ok2" id="srvLoad" type="button" style="flex:2">Učitaj izabrane</button><button class="btn" id="srvClose" type="button" style="flex:1">Zatvori</button></div></div></div>
+<div class="modal hide" id="bel" role="dialog" aria-modal="true" aria-labelledby="belT"><div class="box"><p class="qi" id="belT">📝 Beleška za Claude-a</p><p class="qn" id="belC"></p>
+<textarea id="belTx" rows="4" placeholder="npr. RC 228 je naspram RD 270 · RE 050 je kod kraja zida · ovde fali…" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:16px"></textarea>
+<div class="row" style="margin-top:6px"><button class="btn" type="button" data-bq=" naspram ">naspram</button><button class="btn" type="button" data-bq=" je pored ">je pored</button><button class="btn" type="button" data-bq=" ne postoji">ne postoji</button><button class="btn" type="button" id="belLoc">+ mesto</button></div>
+<div class="row" style="margin-top:8px"><button class="btn ok2" id="belOk" type="button" style="flex:2;height:52px">Sačuvaj</button><button class="btn" id="belX" type="button" style="flex:1">Zatvori</button></div></div></div>
 <div class="boxf" id="boxf" aria-live="polite"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="filereader"></div>
@@ -633,7 +640,7 @@ function onCode(raw,cam){
 function addQty(it,n){
   var prov=S.mode==='prov',wasG=grpOf(it.rez).every(isDone);
   if(n>0&&it[F]>=it.kol){alarm('VIŠAK!',((it.mesto&&it.mesto[0])||'')+' · '+it.sifra+' '+String(it.naziv||'').slice(0,50)+' — treba '+it.kol+', već '+(prov?'provereno':'uzeto')+' '+it[F]+'. Ovaj komad NIJE upisan — vrati ga.');return}
-  if(n>0)lockList(it.list);
+  if(n>0)lockList(it.list);S.lastIt={mesto:(it.mesto&&it.mesto[0])||'',sifra:it.sifra,list:it.list};
   setTimeout(function(){schedStatus(it.list)},0);
   it[F]+=n;S.banner='';
   var allD=V().every(isDone),gD=!wasG&&grpOf(it.rez).every(isDone);
@@ -859,7 +866,7 @@ function dbLoad(ids){
 (async function(){try{if(!window.claude||!window.claude.use)return;var d=await window.claude.use('db'),u=await window.claude.use('user');if(!d||!u)return;var id=await u.id();if(!id)return;DB=d;UID=id;document.body.classList.add('dbok')}catch(e){}})();
 
 var PDA=!!ls.get('ceker:pda')||/[?&]pda\b/.test(location.search);
-function busy(){return ['qty','srv','link','diff'].some(function(i){return !$(i).classList.contains('hide')})}
+function busy(){return ['qty','srv','link','diff','bel'].some(function(i){return !$(i).classList.contains('hide')})}
 function setPda(on){PDA=on;ls.set('ceker:pda',on);document.body.classList.toggle('pda',on);
   $('code').setAttribute('inputmode',on?'none':'numeric');$('code').placeholder=on?'Pritisni okidač skenera…':'EAN ili šifra';
   $('pdaBtn').textContent=on?'Skener: UKLJUČEN':'Skener uređaja';$('pdaBtn').classList.toggle('on',on);
@@ -981,6 +988,25 @@ function boxLbl(){$('boxBtn').textContent='Kutija: '+boxSize()+' porudžbina'}bo
 $('boxBtn').onclick=function(){var opts=[4,5,6,8,10,12],i=opts.indexOf(boxSize());var n=opts[(i+1)%opts.length];ls.set('ceker:kutija',n);boxLbl();render();toast('Kutija = '+n+' porudžbina (Br. 1–'+n+' kutija 1…)','g')};
 $('logBtn').onclick=$('logBtn2').onclick=function(){if(!KEY){askKey();return}showLog()};
 
+function belCtx(){var l=S.lastIt;return l&&l.mesto?l.mesto:''}
+function openBel(){$('belTx').value='';var c=belCtx();$('belC').textContent=c?('Poslednje skenirano mesto: '+c+' — dodirni „+ mesto” da ga ubaciš.'):'Upiši šta si primetio u magacinu. Uveče ćemo zajedno pročitati.';$('bel').classList.remove('hide');setTimeout(function(){try{$('belTx').focus()}catch(e){}},50)}
+function closeBel(){$('bel').classList.add('hide');setTimeout(focusCode,50)}
+function belQueue(){return ls.get('ceker:belq')||[]}
+function belFlush(){var q=belQueue();if(!q.length||!SRV||!KEY)return;var x=q[0],fd=new FormData();fd.append('t',x.t);fd.append('ko',x.ko);
+  api('beleska',{method:'POST',body:fd}).then(function(){var q2=belQueue();q2.shift();ls.set('ceker:belq',q2);belFlush()}).catch(function(){})}
+$('bel').addEventListener('click',function(e){var b=e.target.closest('[data-bq]');if(b){var t=$('belTx');t.value=(t.value.replace(/\s+$/,'')+b.dataset.bq).replace(/^\s+/,'');t.focus();}});
+$('belLoc').onclick=function(){var c=belCtx();if(!c){toast('Još nema skeniranog mesta','y');return}var t=$('belTx');t.value=(t.value?t.value.replace(/\s+$/,'')+' ':'')+c;t.focus()};
+$('belOk').onclick=function(){var t=$('belTx').value.trim();if(!t){toast('Beleška je prazna','y');return}
+  var q=belQueue();q.push({t:(S.cur?'['+listTitle(S.cur)+'] ':'')+t,ko:me()});ls.set('ceker:belq',q);closeBel();toast('📝 Sačuvano','g');belFlush()};
+$('belX').onclick=closeBel;
+['belBtn','belBtn2'].forEach(function(i){$(i).onclick=function(){$('moreP').classList.add('hide');$('moreBtn').textContent='⋯ Više';openBel()}});
+$('belAll').onclick=function(){if(!KEY){askKey();return}belFlush();api('beleske').then(function(j){
+  $('dfT').textContent='Sve beleške';$('dfS').textContent=j.rows.length?('Ukupno: '+j.rows.length+' — kopiraj i pošalji Claude-u'):'Još nema beleški.';
+  $('dfL').innerHTML=j.rows.slice().reverse().map(function(r){return '<div>'+esc(r)+'</div>'}).join('')+(j.rows.length?'<button class="btn" type="button" id="belCopy">Kopiraj sve</button>':'');
+  $('dfA').classList.add('hide');$('dfX').textContent='Zatvori';$('diff').classList.remove('hide');
+  var bc=$('belCopy');if(bc)bc.onclick=function(){var txt=j.rows.join('\n');try{navigator.clipboard.writeText(txt).then(function(){toast('Kopirano','g')},function(){toast('Označi i kopiraj ručno','y')})}catch(e){toast('Označi i kopiraj ručno','y')}}
+}).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})};
+setInterval(belFlush,60000);setTimeout(belFlush,3000);
 window.addEventListener('popstate',function(){if(S.items.length&&S.cur){setCur(null);save();render()}});
 
 try{

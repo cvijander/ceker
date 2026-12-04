@@ -155,6 +155,20 @@ if ($a === 'dnevnik') {
   odgovor(['rows' => $rows]);
 }
 
+if ($a === 'beleska' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+  $t = trim(str_replace(["\r", "\n"], ' ', (string)($_POST['t'] ?? '')));
+  if ($t === '') odgovor(['err' => 'Prazna beleška'], 400);
+  $t = mb_substr($t, 0, 1000);
+  $red = date('Y-m-d H:i') . ' | ' . (kratko($_POST['ko'] ?? '') ?: 'PDA') . ' | ' . $t . "\n";
+  file_put_contents("$dir/beleske.txt", $red, FILE_APPEND | LOCK_EX);
+  odgovor(['ok' => true]);
+}
+
+if ($a === 'beleske') {
+  $rows = is_file("$dir/beleske.txt") ? array_slice(file("$dir/beleske.txt", FILE_IGNORE_NEW_LINES), -300) : [];
+  odgovor(['rows' => $rows]);
+}
+
 if ($a === 'del' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   $nm = ime($_POST['n'] ?? '');
   if ($nm !== '' && isset($META[$nm]) && aktivan_lock($META[$nm])) odgovor(['err' => 'Zaključano — ' . $META[$nm]['lock']['ko'] . ' trenutno pakuje'], 409);

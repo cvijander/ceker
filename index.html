@@ -149,7 +149,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v43</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v44</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -420,6 +420,8 @@ function listKeys(){
     return ta-tb||((M(a).order||0)-(M(b).order||0));
   });
 }
+function curDone(){if(!S.cur)return false;var a=S.items.filter(function(x){return x.list===S.cur});return a.length>0&&a.every(function(x){return x.chk>=x.kol})}
+function toGet(){if(S.mode!=='get'){S.mode='get';F='got';S.banner=''}}
 function setCur(k){S.cur=k;S.loc=null;S.banner='';S.multi=!!k&&M(k).type==='por';S.sort='mesto';S.open=false;S.lastB=null;if(S.mode==='raz'&&!S.multi){S.mode='get';F='got'}}
 function fixItems(){var o=0;S.meta=S.meta||{};S.items.forEach(function(it){if(!it.list)it.list=it.rez&&!/^Br\. /.test(it.rez)?it.rez:(S.rez||'lista');if(!S.meta[it.list])S.meta[it.list]={type:/^Br\. /.test(it.rez||'')?'por':'rez',order:o++};it.got=it.got||0;it.chk=it.chk||0;it.raz=it.raz||0;it.kol=Number(it.kol)||0;if(!Array.isArray(it.mesto))it.mesto=it.mesto?[String(it.mesto)]:[]})}
 function load(res,demo){
@@ -632,6 +634,7 @@ function onCode(raw,cam){
     if(liveOn)try{live.pause(true);setTimeout(function(){if(liveOn&&!qIt)try{live.resume()}catch(e){}},700)}catch(e){}
   }else{if(c===lastK.c&&now-lastK.t<400)return;lastK={c:c,t:now}}
   if(!S.items.length){toast('Prvo učitaj rezervaciju','y');return}
+  if(S.mode!=='get'&&curDone()){lg('spisak',{list:S.cur,auto:1});setCur(null);toGet();save();render()}
   var prov=S.mode==='prov';
   if(!S.cur){
     var all=matchIn(S.items,c),open=all.filter(function(x){return x[F]<x.kol}),pick=(open[0]||all[0]);
@@ -706,15 +709,15 @@ $('lnkL').addEventListener('click',function(e){var pk=e.target.closest('[data-pi
   ALIAS[linkCode]=it.ean||it.sifra;ls.set('ceker:alias',ALIAS);var c=linkCode;closeLink();toast('Barkod '+c+' povezan sa '+it.sifra+' — ubuduće ga prepoznajem','g');addQty(it,1)});
 $('scanForm').addEventListener('submit',function(e){e.preventDefault();clearTimeout(autoT);onCode($('code').value);$('code').value='';if(PDA)focusCode()});
 function goList(k){try{history.pushState({list:k},'')}catch(e){}setCur(k);save();render();lg('otvori',{list:k})}
-$('back').onclick=function(){lg('spisak',{list:S.cur});setCur(null);save();render()};
+$('back').onclick=function(){lg('spisak',{list:S.cur});if(curDone())toGet();setCur(null);save();render()};
 $('items').addEventListener('click',function(e){
   var finB=e.target.closest('[data-fin]');if(finB){finishList(finB.dataset.fin);return}
   var rmB=e.target.closest('[data-rm]');if(rmB){var k=rmB.dataset.rm;if(armDelK!==k){armDelK=k;clearTimeout(armDelT);armDelT=setTimeout(function(){armDelK=null;render()},4000);render();return}armDelK=null;removeList(k);return}
   var lc=e.target.closest('[data-list]');if(lc){goList(lc.dataset.list);return}
-  var go=e.target.closest('[data-go]');if(go){goList(go.dataset.go);return}
+  var go=e.target.closest('[data-go]');if(go){toGet();goList(go.dataset.go);return}
   var pe=e.target.closest('[data-pend]');if(pe){viewPending(pe.dataset.pend);return}
   var hi=e.target.closest('[data-hist]');if(hi){viewHistory(hi.dataset.hist);return}
-  if(e.target.id==='back2'){setCur(null);save();render();return}
+  if(e.target.id==='back2'){toGet();setCur(null);save();render();return}
   if(e.target.id==='dashNew'){S.items=[];S.cur=null;ls.set('ceker:last','');render();return}
   if(e.target.id==='dashSrv'){listSrv();return}
   var rt=e.target.closest('[data-ret]');if(rt){S.returns=(S.returns||[]).filter(function(r){return r.id!==rt.dataset.ret});save();render();return}

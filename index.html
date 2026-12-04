@@ -156,7 +156,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v57</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v58</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -529,7 +529,7 @@ function dashboard(){
       '<span class="ln">'+(orders?orders+' paketa · ':'')+s.a.length+' stavki · '+s.K+' kom</span>'+
       '<span class="bars"><span>Doneto <s><i style="width:'+(s.K?s.g/s.K*100:0)+'%"></i></s></span><span>Provereno <s><i style="width:'+(s.K?s.c/s.K*100:0)+'%"></i></s></span></span></button>'+
       '<div class="lc-act">'+
-      (s.st!=='ok'?'<button type="button" class="btn ok2" style="flex:2" data-fin="'+esc(k)+'">✓ Završeno</button>':(m.dnevnik?'<span class="lkd" style="flex:2;align-self:center;color:var(--ok)">📒 u dnevniku</span>':'<button type="button" class="btn" style="flex:2" data-fin="'+esc(k)+'">📒 Upiši u dnevnik</button>'))+
+      (s.st!=='ok'?'<button type="button" class="btn ok2" style="flex:2" data-fin="'+esc(k)+'">✓ Završeno</button>':((m.dnevnik||(function(){var sf=srvFiles[fileOf(k)];return sf&&sf.stanje&&sf.stanje.spakovano})())?'<span class="lkd" style="flex:2;align-self:center;color:var(--ok)">📒 u dnevniku</span>':'<button type="button" class="btn" style="flex:2" data-fin="'+esc(k)+'">📒 Upiši u dnevnik</button>'))+
       '<button type="button" class="btn bad'+(isArm?' arm':'')+'" style="flex:1" data-rm="'+esc(k)+'">'+(isArm?'Sigurno ukloni?':'🗑 Ukloni')+'</button>'+
       '</div></div>';
   });
@@ -928,19 +928,19 @@ setPda(PDA);
 var srvFiles={},chgSeen={};
 function srcOf(names){return names.map(function(n){var f=srvFiles[n]||{};return {name:n,sha:f.sha||'',v:f.v||1,t:f.t||0,ko:f.ko||''}})}
 function checkSrv(){
-  if(!SRV||!KEY||!S.src||!S.src.length||document.visibilityState==='hidden'||busy()||!$('diff').classList.contains('hide'))return;
+  if(!SRV||!KEY||!S.items.length||document.visibilityState==='hidden'||busy()||!$('diff').classList.contains('hide'))return;
   api('list').then(function(j){
     j.files.forEach(function(f){srvFiles[f.name]=f});
-    var ch=S.src.filter(function(s){var f=srvFiles[s.name];return f&&f.sha&&s.sha&&f.sha!==s.sha});
+    var SS=S.src||[];var ch=SS.filter(function(s){var f=srvFiles[s.name];return f&&f.sha&&s.sha&&f.sha!==s.sha});
     var key=ch.map(function(s){return s.name+srvFiles[s.name].sha}).join(',');
     S.pending=ch.length?ch.map(function(s){var f=srvFiles[s.name];return {name:s.name,v:f.v,t:f.t,ko:f.ko}}):null;
-    var pd=S.src.filter(function(s){var f=srvFiles[s.name];return f&&f.pending});S.pend2=pd.length?pd.map(function(s){var f=srvFiles[s.name];return {name:s.name,ko:f.pending.ko,t:f.pending.t}}):null;
+    var pd=SS.filter(function(s){var f=srvFiles[s.name];return f&&f.pending});S.pend2=pd.length?pd.map(function(s){var f=srvFiles[s.name];return {name:s.name,ko:f.pending.ko,t:f.pending.t}}):null;
     var pk=pd.map(function(s){return s.name+srvFiles[s.name].pending.sha}).join(',');if(pd.length&&!chgSeen[pk]){chgSeen[pk]=1;toast('✋ Stigla izmena — čeka tvoju odluku (ništa nije promenjeno)','y')}
     applySrvDone();healDone();syncLocks();save();render();
     if(ch.length&&!chgSeen[key]){chgSeen[key]=1;beep(false);toast('⚠ Rezervacija je izmenjena na serveru!','r')}
   }).catch(function(){});
 }
-setInterval(checkSrv,45000);
+setInterval(checkSrv,45000);setTimeout(checkSrv,2500);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(checkSrv,500)});
 function loadUpdates(){
   var names=S.src.map(function(s){return s.name});toast('Preuzimam izmene…','y');
@@ -1030,7 +1030,7 @@ function pakFlush(){var q=ls.get('ceker:pakq')||[];if(!q.length||!SRV||!KEY||pak
    .catch(function(e){pakFlush.busy=0;lg('dnevnik_greska',{list:x.rez,err:String(e&&e.message||e).slice(0,80)});if(e&&/Nema fajla/.test(e.message)){var q3=(ls.get('ceker:pakq')||[]).filter(function(y){return y.n!==x.n});ls.set('ceker:pakq',q3);toast('⚠ '+x.rez+': fajla više nema na serveru — nije u dnevniku','r')}})}
 function applySrvDone(){var n=0;listKeys().forEach(function(k){var f=fileOf(k),sf=f&&srvFiles[f];if(!sf||!sf.stanje||!sf.stanje.spakovano)return;
   var sv=sf.stanje.spak_v;if(sv!==undefined&&Number(sv)!==Number(sf.v))return;
-  var a=S.items.filter(function(x){return x.list===k});if(!a.length||a.every(function(x){return x.chk>=x.kol}))return;
+  var a=S.items.filter(function(x){return x.list===k});if(!a.length)return;if(a.every(function(x){return x.chk>=x.kol})){if(!M(k).dnevnik){M(k).dnevnik=1}return}
   a.forEach(function(x){x.got=x.kol;x.chk=x.kol;if(x.br)x.raz=x.kol});var m=M(k);m.dnevnik=1;n++});
   if(n){lg('server_spakovano',{n:n});setTimeout(function(){toast('✅ '+n+' već spakovano (sa servera)','g')},1200)}}
 function syncLocks(){listKeys().forEach(function(k){var m=M(k),f=fileOf(k),sf=f&&srvFiles[f];if(!sf)return;var st=listStat(k);

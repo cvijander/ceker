@@ -1,7 +1,7 @@
 <?php
 // Čeker — prijem i deljenje PDF rezervacija između računara i telefona.
 // PROMENI ključ ispod (bilo koja reč/broj koju ćeš ukucati jednom na računaru i telefonu).
-const KLJUC = 'ceker-7164';
+const KLJUC = 'promeni-me-1234';
 const DANA_CUVANJA = 7;           // PDF-ovi stariji od ovoga se brišu sami
 const MAX_MB = 10;
 

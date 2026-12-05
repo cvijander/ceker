@@ -160,7 +160,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v65</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v66</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -641,9 +641,10 @@ function dashboard(){
   ks.forEach(function(k){var m=M(k),s=listStat(k);
     var sec=s.st==='ok'?'ok':m.type;
     if(sec!==prevSec){
-      html+='<p class="lead sm">'+(sec==='ok'?'Spakovano ('+done+')':sec==='por'?'Maloprodaja (KP, Kupinda, sajt)':'Rezervacije')+'</p>';
+      html+=sec==='ok'?'<button type="button" class="btn" data-showok="1" style="width:100%;margin-top:16px;justify-content:space-between;display:flex;align-items:center;background:var(--okbg);color:var(--ok)"><span>✅ Spakovano ('+done+')</span><span>'+(S.showOk?'▾ sakrij':'▸ prikaži')+'</span></button>':'<p class="lead sm">'+(sec==='por'?'Maloprodaja (KP, Kupinda, sajt)':'Rezervacije')+'</p>';
       prevSec=sec;
     }
+    if(sec==='ok'&&!S.showOk)return;
     var orders=m.type==='por'?(function(){var o=[];s.a.forEach(function(x){if(o.indexOf(x.rez)<0)o.push(x.rez)});return o.length})():0;
     var isArm=armDelK===k;
     html+='<div class="lc-wrap st-'+s.st+'"><button type="button" class="lc" data-list="'+esc(k)+'"><span class="lt">'+esc(listTitle(k))+'<em>'+lab[s.st]+'</em></span>'+
@@ -878,6 +879,7 @@ $('back').onclick=function(){lg('spisak',{list:S.cur});if(curDone())toGet();setC
 $('items').addEventListener('click',function(e){
   var kcB=e.target.closest('[data-kc]');if(kcB){ls.set('ceker:korpaCap',kcB.dataset.kc==='sve'?'sve':+kcB.dataset.kc);render();toast('🧺 Korpa = '+(kcB.dataset.kc==='sve'?'gajba (sve odjednom)':kcB.dataset.kc+' kom'),'g');return}
   var bxB=e.target.closest('[data-bx]');if(bxB){ls.set('ceker:kutija',+bxB.dataset.bx);try{boxLbl()}catch(x){}render();toast('📦 Kutija = '+bxB.dataset.bx+' kupaca (Br. 1–'+bxB.dataset.bx+' u kutiji 1…)','g');return}
+  if(e.target.closest('[data-showok]')){S.showOk=!S.showOk;render();return}
   var finB=e.target.closest('[data-fin]');if(finB){finishList(finB.dataset.fin);return}
   var rmB=e.target.closest('[data-rm]');if(rmB){var k=rmB.dataset.rm;if(armDelK!==k){armDelK=k;clearTimeout(armDelT);armDelT=setTimeout(function(){armDelK=null;render()},4000);render();return}armDelK=null;removeList(k);return}
   var lc=e.target.closest('[data-list]');if(lc){goList(lc.dataset.list);return}

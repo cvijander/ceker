@@ -193,6 +193,14 @@ if ($a === 'beleska' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   odgovor(['ok' => true]);
 }
 
+if ($a === 'mapa') {
+  $f = "$dir/magacin.json";
+  if (!is_file($f)) odgovor(['err' => 'Nema mape (pdf/magacin.json)'], 404);
+  header('Content-Type: application/json; charset=utf-8');
+  readfile($f);
+  exit;
+}
+
 if ($a === 'beleske') {
   $rows = is_file("$dir/beleske.txt") ? array_slice(file("$dir/beleske.txt", FILE_IGNORE_NEW_LINES), -300) : [];
   odgovor(['rows' => $rows]);

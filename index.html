@@ -145,6 +145,7 @@ pre{white-space:pre-wrap;background:var(--zone);padding:10px;border-radius:8px;f
 .kupg .it .meta{font-size:12px}.kupg .ctl{margin-top:2px}.kupg .ctl .btn{height:36px;font-size:15px}.kupg .it.big{border-width:3px}.kupg .lead{font-size:13px;margin:2px 4px 6px}.kupg .kupb{padding:8px 12px;font-size:17px}.kupg .kupb small{font-size:13px;margin-top:2px}
 .kupg .it:not(.big) .ctl,.kupg .it:not(.big) .meta{display:none}.kupg .it:not(.big){padding:5px 10px;margin-bottom:4px}.kupg .it:not(.big) .loc{font-size:16px}.kupg .it:not(.big) .cnt{font-size:18px}.kupg .it:not(.big) .nm{-webkit-line-clamp:1;font-size:13px;font-weight:400}
 .kupg .ctl .btn.nob{font-size:13px;line-height:1.15}
+.rh{display:flex;justify-content:space-between;gap:8px;margin:14px 0 6px;padding:7px 10px;border-radius:8px;background:#0b0f1c;color:#fff;font:700 15px "Space Grotesk",sans-serif}.rh small{font:400 12px Inter,sans-serif;opacity:.8;align-self:center}.rtop{font-size:13px;color:var(--mut);margin:0 0 4px}.sd{font-style:normal;display:inline-block;min-width:22px;text-align:center;border-radius:6px;color:#fff;margin-right:6px;font-size:16px;padding:0 4px}
 .mode.m3{grid-template-columns:1fr 1fr 1fr}
 body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 .lb{flex:none;background:#0b0f1c;color:#fff;border-radius:8px;padding:4px 8px;font:800 16px "Space Grotesk",sans-serif}
@@ -156,7 +157,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v59</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v60</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -188,6 +189,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   </section>
   <section id="list" class="hide">
     <div class="tools">
+      <button class="btn hide" id="sRuta" type="button">🧭 Ruta</button>
       <button class="btn on" id="sMesto" type="button">Po mestu</button>
       <button class="btn" id="sRb" type="button">Po redu</button>
       <button class="btn" id="sOpen" type="button">Samo nezavršene</button>
@@ -391,6 +393,97 @@ function parsePor(items){
   return {rezNo:'Porudžbine '+(date||''),items:out,multi:true,err:out.length?'':'Nisam našao artikle u listi porudžbina.'};
 }
 
+/*RUTA-START*/
+var RUTA=(function(){
+  var M=null,W=0,H=0,blk=null,distCache={},stoCell=null;
+  function init(mag){
+    M=mag;W=mag.W;H=mag.H;blk=[];distCache={};
+    for(var i=0;i<W*H;i++)blk.push(0);
+    (mag.o||[]).forEach(function(o){
+      if(o.t==='vrata'&&o.h<=1&&o.w<=4)return;
+      for(var x=o.x;x<o.x+o.w;x++)for(var y=o.y;y<o.y+o.h;y++)if(x>=0&&y>=0&&x<W&&y<H)blk[y*W+x]=1;
+    });
+    var s=mag.sto||[28,1];stoCell=stand(s[0],s[1]);
+  }
+  function free(c){return c>=0&&c<W*H&&!blk[c]}
+  function nb(c){var x=c%W,y=(c-x)/W,r=[];if(y>0)r.push(c-W);if(y<H-1)r.push(c+W);if(x>0)r.push(c-1);if(x<W-1)r.push(c+1);return r}
+  function stand(x,y){
+    var cx=Math.max(0,Math.min(W-1,Math.floor(x))),cy=Math.max(0,Math.min(H-1,Math.floor(y))),c=cy*W+cx;
+    if(free(c))return c;
+    var seen={},q=[c];seen[c]=1;
+    while(q.length){var u=q.shift(),n=nb(u);for(var i=0;i<n.length;i++){var v=n[i];if(seen[v])continue;seen[v]=1;if(free(v))return v;q.push(v)}}
+    return c;
+  }
+  function bfs(src){
+    if(distCache[src])return distCache[src];
+    var d=[];for(var i=0;i<W*H;i++)d.push(1e9);d[src]=0;var q=[src],h=0;
+    while(h<q.length){var u=q[h++],n=nb(u);for(var j=0;j<n.length;j++){var v=n[j];if(blk[v]||d[v]<1e9)continue;d[v]=d[u]+1;q.push(v)}}
+    distCache[src]=d;return d;
+  }
+  function D(a,b){return bfs(a)[b]}
+  function parse(m){
+    var s=String(m||'').toUpperCase().replace(/\s+/g,''),mm=s.match(/^([A-Z]+)0*(\d*)/);
+    if(!mm)return null;return {p:mm[1],n:mm[2]===''?0:parseInt(mm[2],10),raw:s};
+  }
+  function interp(a,k){
+    if(k<=a[0][0])return a[0][1];
+    for(var i=1;i<a.length;i++)if(k<=a[i][0]){var p=a[i-1],q=a[i];return p[1]+(q[1]-p[1])*(k-p[0])/((q[0]-p[0])||1)}
+    return a[a.length-1][1];
+  }
+  function locate(m){
+    var c=parse(m);if(!c||!M)return null;
+    var r=null;(M.rules||[]).some(function(x){if(x.p===c.p&&(x.min==null||c.n>=x.min)&&(x.max==null||c.n<=x.max)){r=x;return true}return false});
+    if(!r)return null;
+    if(r.zona)return {zona:r.zona,p:c.p};
+    var x,y;
+    if(r.pt){x=r.pt[0];y=r.pt[1]}
+    else{var k=c.n;
+      if(r.k==='c10')k=(c.n>=190&&c.n<=199)?199-c.n:Math.floor(c.n/10);
+      else if(r.k==='c3')k=Math.floor((c.n-(r.o||1))/3)+1;
+      var v=interp(r.a,k);if(r.y!=null){x=v;y=r.y+0.5}else{x=r.x+0.5;y=v}}
+    var st=stand(x,y),sx=st%W,sy=(st-sx)/W,side='';
+    if(r.y!=null||r.pt){side=y<sy?'↑':y>sy+1?'↓':(x<sx?'←':'→')}else side=x<sx?'←':'→';
+    return {p:c.p,x:x,y:y,st:st,side:side};
+  }
+  /* items: [{mesto:[...]}] -> {order:[{i,loc,stop}], m:metara} */
+  function plan(items,from){
+    if(!M)return null;var st0=stoCell;if(from){var lf=locate(from);if(lf&&lf.st!=null)st0=lf.st}
+    var pos=[],rest={garaza:[],sprat:[],ostalo:[]};
+    items.forEach(function(it,i){
+      var cands=(it.mesto||[]).map(function(m){var l=locate(m);if(l)l.m=m;return l}).filter(Boolean),fl=cands.filter(function(c){return c.st!=null});
+      if(fl.length)pos.push({i:i,c:fl});
+      else{var z=cands.filter(function(c){return c.zona})[0];rest[z?z.zona:'ostalo'].push({i:i,loc:z||null})}
+    });
+    /* najbliži sused */
+    var cur=st0,left=pos.slice(),seq=[];
+    while(left.length){
+      var bi=0,bc=null,bd=1e9;
+      left.forEach(function(p,ix){p.c.forEach(function(c){var d=D(cur,c.st);if(d<bd){bd=d;bi=ix;bc=c}})});
+      var p=left.splice(bi,1)[0];seq.push({i:p.i,loc:bc});cur=bc.st;
+    }
+    /* stanice (isto mesto stajanja) */
+    var stops=[];seq.forEach(function(s){var l=stops[stops.length-1];if(l&&l.st===s.loc.st)l.a.push(s);else stops.push({st:s.loc.st,a:[s]})});
+    /* 2-opt nad stanicama, tura sto -> ... -> sto */
+    function len(arr){var t=0,c=st0;arr.forEach(function(s){t+=D(c,s.st);c=s.st});return t+D(c,stoCell)}
+    var improved=true,guard=0;
+    while(improved&&guard++<50){improved=false;
+      for(var a=0;a<stops.length-1;a++)for(var b=a+1;b<stops.length;b++){
+        var pa=a===0?st0:stops[a-1].st,na=stops[a].st,pb=stops[b].st,nb2=b===stops.length-1?stoCell:stops[b+1].st;
+        var d0=D(pa,na)+D(pb,nb2),d1=D(pa,pb)+D(na,nb2);
+        if(d1+0.01<d0){var mid=stops.slice(a,b+1).reverse();stops=stops.slice(0,a).concat(mid,stops.slice(b+1));improved=true}
+      }}
+    var order=[];stops.forEach(function(s,si){s.a.forEach(function(x){order.push({i:x.i,loc:x.loc,stop:si})})});
+    ['ostalo','garaza','sprat'].forEach(function(z){rest[z].forEach(function(x){order.push({i:x.i,loc:x.loc,stop:-1,zona:z})})});
+    return {order:order,m:stops.length?len(stops):0};
+  }
+  function alphaLen(items){var c=stoCell,t=0;items.map(function(it){return (it.mesto||[]).map(locate).filter(function(l){return l&&l.st!=null})[0]}).filter(Boolean).forEach(function(l){t+=D(c,l.st);c=l.st});return t+D(c,stoCell)}
+  function zone(st){var x=st%W,y=(st-x)/W;
+    if(x>=29&&x<=43&&(y===2||y===5||y===10||y===14||y===17))return 'P'+y;
+    if(x>=44)return 'D'+(y<10?'g':'d');if(y>=15&&x<=24)return 'HAL';if(x>=11&&x<=23&&y<=13)return 'VN';return 'H';}
+  return {zone:zone,init:init,locate:locate,plan:plan,alphaLen:alphaLen,ready:function(){return !!M}};
+})();
+/*RUTA-END*/
+
 {
 var $=function(id){return document.getElementById(id)};
 var ls={get:function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -433,7 +526,7 @@ function listKeys(){
 }
 function curDone(){if(!S.cur)return false;var a=S.items.filter(function(x){return x.list===S.cur});return a.length>0&&a.every(function(x){return x.chk>=x.kol})}
 function toGet(){if(S.mode!=='get'){S.mode='get';F='got';S.banner=''}}
-function setCur(k){if(k)S.justDone=null;S.cur=k;S.loc=null;S.banner='';S.multi=!!k&&M(k).type==='por';S.sort='mesto';S.open=false;S.lastB=null;if(S.mode==='raz'&&!S.multi){S.mode='get';F='got'}}
+function setCur(k){if(k)S.justDone=null;S.cur=k;S.loc=null;S.banner='';S.multi=!!k&&M(k).type==='por';S.sort=RUTA.ready()?'ruta':'mesto';S.open=false;S.lastB=null;if(S.mode==='raz'&&!S.multi){S.mode='get';F='got'}}
 function fixItems(){var o=0;S.meta=S.meta||{};S.items.forEach(function(it){if(!it.list)it.list=it.rez&&!/^Br\. /.test(it.rez)?it.rez:(S.rez||'lista');if(!S.meta[it.list])S.meta[it.list]={type:/^Br\. /.test(it.rez||'')?'por':'rez',order:o++};it.got=it.got||0;it.chk=it.chk||0;it.raz=it.raz||0;it.kol=Number(it.kol)||0;if(!Array.isArray(it.mesto))it.mesto=it.mesto?[String(it.mesto)]:[]})}
 function load(res,demo){
   var prevItems=S.items||[],prevRez=S.rez,prevMeta=S.meta||{},prevMap={};prevItems.forEach(function(o){prevMap[o.id]=o});
@@ -497,8 +590,8 @@ function card(it,hit,big){
   else if(cg&&cg.t==='more')bd='<span class="bdg bm">+'+cg.d+' (izmena)</span>';
   else if(cg&&cg.t==='less')bd=it[F]>it.kol?'<span class="bdg bl">VRATI '+(it[F]-it.kol)+' kom na mesto, pa pritisni −</span>':'<span class="bdg bl0">−'+cg.d+' (izmena)</span>';
   if(boxOf(it))bd='<span class="bdg bx">📦 Kutija '+boxOf(it)+' · Br. '+it.br+'</span>'+bd;
-  return '<div class="it '+cls(it)+(cg?' c-'+cg.t:'')+(big?' big':'')+(hit===it.id?' hit':'')+'" data-id="'+esc(it.id)+'">'+bd+
-    '<div class="loc">'+esc((it.mesto&&it.mesto[0])||'bez mesta')+(it.mesto&&it.mesto.length>1?'<small>i '+esc(it.mesto.slice(1).join(', '))+'</small>':'')+'</div>'+
+  return '<div class="it '+cls(it)+(cg?' c-'+cg.t:'')+(big?' big':'')+(hit===it.id?' hit':'')+'" data-id="'+esc(it.id)+'"'+(it._pc&&!isDone(it)?' style="border-left:7px solid '+it._pc+'"':'')+'>'+bd+
+    (function(){var ml=it._rm||(it.mesto&&it.mesto[0])||'bez mesta',ot=(it.mesto||[]).filter(function(m){return m!==ml});return '<div class="loc">'+(it._sd&&it._pc?'<em class="sd" style="background:'+it._pc+'">'+it._sd+'</em>':'')+esc(ml)+(ot.length?'<small>i '+esc(ot.join(', '))+'</small>':'')+'</div>'})()+
     '<div class="cnt">'+(it.man&&S.mode==='prov'?'<em class="man">✋</em>':'')+it[F]+'<span> / '+it.kol+'</span></div>'+
     '<div class="nm">'+esc(it.naziv)+'</div>'+
     '<div class="meta"><span>Šifra <b>'+esc(it.sifra)+'</b></span><span>EAN <b>'+esc(it.ean||'—')+'</b></span>'+(S.multi&&(S.sort!=='rb'||big)?'<span><b>'+esc(it.rez)+'</b></span>':'<span>#'+it.rb+'</span>')+'</div>'+
@@ -545,7 +638,7 @@ function render(hit){
     $('mGet').classList.toggle('on',S.mode==='get');$('mChk').classList.toggle('on',prov);$('mRaz').classList.toggle('on',raz);$('mRaz').classList.toggle('hide',!S.multi);
     document.querySelector('.mode').classList.toggle('m3',!!S.multi);document.body.classList.toggle('prov',prov);document.body.classList.toggle('raz',raz);
     if(!S.multi)$('lb').classList.add('hide');
-    ['sMesto','sRb','sOpen'].forEach(function(i){$(i).classList.toggle('hide',prov||dash||(i==='sRb'&&!S.multi))});
+    ['sMesto','sRb','sOpen'].forEach(function(i){$(i).classList.toggle('hide',prov||dash||(i==='sRb'&&!S.multi))});$('sRuta').classList.toggle('hide',prov||dash||!RUTA.ready());$('sRuta').classList.toggle('on',S.sort==='ruta');
     $('reset').classList.toggle('hide',dash);
     $('finishCur').classList.toggle('hide',dash);
     $('delCur').classList.toggle('hide',dash);
@@ -591,14 +684,26 @@ function render(hit){
       }
       var arr=vis.slice(),dn=function(x){return isDone(x)?1:0};
       if(S.loc)arr=arr.filter(atLoc);
-      if(S.sort==='mesto')arr.sort(function(a,b){return dn(a)-dn(b)||natural((a.mesto&&a.mesto[0])||'~',(b.mesto&&b.mesto[0])||'~')});
+      var RT=null,PAL=['#1240e0','#d9480f','#2b8a3e','#7a2bd6','#c2255c','#0b7285','#a05a00','#5c3d99','#b3261e','#2f6f4f'];
+      function pcol(p){var h=0;for(var i=0;i<p.length;i++)h=(h*31+p.charCodeAt(i))%997;return PAL[h%PAL.length]}
+      arr.forEach(function(it){delete it._rm;delete it._sd;delete it._zk;delete it._pc});
+      if(S.sort==='ruta'&&RUTA.ready()&&!raz){var und=arr.filter(function(x){return !isDone(x)}),dun=arr.filter(isDone);RT=RUTA.plan(und,(!S.atSto&&S.lastIt&&S.lastIt.list===S.cur&&S.lastIt.mesto)||null);
+        var ordered=RT.order.map(function(o){var it=und[o.i];if(o.loc&&o.loc.m){it._rm=o.loc.m;it._sd=o.loc.side||'';it._pc=pcol(o.loc.p||'');it._zk=o.loc.st!=null?RUTA.zone(o.loc.st):o.zona}else{it._zk=o.zona||'ostalo'}return it});
+        arr=ordered.concat(dun)}
+      else if(S.sort==='mesto')arr.sort(function(a,b){return dn(a)-dn(b)||natural((a.mesto&&a.mesto[0])||'~',(b.mesto&&b.mesto[0])||'~')});
       else{var o=inOrder(),gi={};o.forEach(function(x){if(!(x.rez in gi))gi[x.rez]=Object.keys(gi).length});arr.sort(function(a,b){return gi[a.rez]-gi[b.rez]||dn(a)-dn(b)||natural(a.id,b.id)})}
       if(S.open)arr=arr.filter(function(it){return !isDone(it)});
       var prev=null,prevBox=0;
       html+=lockChip(S.cur);var sf=srvFiles[fileOf(S.cur)];if(sf&&sf.hist&&sf.hist.length)html+='<button type="button" class="lkc hc" data-hist="'+esc(M(S.cur).file)+'">📄 Izmenjena (v'+esc(sf.v)+') — uporedi sa početnom</button>';
       if(!S.multi&&M(S.cur).kupac)html+='<div class="kup">'+esc(M(S.cur).kupac)+(M(S.cur).adresa?'<small>'+esc(M(S.cur).adresa)+'</small>':'')+'</div>';
-      html+=arr.length?arr.map(function(it){
-        var gh='';if(S.sort==='rb'&&S.multi&&it.rez!==prev){var nb=boxOf(it);if(nb&&nb!==prevBox){prevBox=nb;gh='<div class="boxh">📦 KUTIJA '+nb+' <small>Br. '+((nb-1)*boxSize()+1)+'–'+(nb*boxSize())+'</small></div>'}prev=it.rez;gh+=grpHead(it.rez);if(grpOf(it.rez).every(isDone))return gh}
+      if(RT)html+='<p class="rtop">🧭 Ruta od stola do stola ≈ <b>'+RT.m+' m</b> · obe strane prolaza zajedno</p>';
+      var prevZ=null;
+      html+=arr.length?arr.map(function(it,ix){
+        var gh='';
+        if(RT&&!isDone(it)&&it._zk!==prevZ){prevZ=it._zk;var ps=[],cnt=0;for(var j=ix;j<arr.length&&!isDone(arr[j])&&arr[j]._zk===it._zk;j++){cnt++;var pp=String(arr[j]._rm||'').toUpperCase().match(/^[A-Z]+/);pp=pp?pp[0]:'';if(pp&&ps.indexOf(pp)<0)ps.push(pp)}
+          var zl=it._zk==='sprat'?'Sprat':it._zk==='garaza'?'Garaža (dopuna)':it._zk==='ostalo'?'Bez mesta na mapi':it._zk==='HAL'?'HAL':it._zk==='VN'?'Video nadzor':/^P/.test(it._zk)?'Prolaz '+ps.join(' / '):ps.join(' / ')||'Usput';
+          gh='<div class="rh">🧭 '+esc(zl)+'<small>'+cnt+' stavki</small></div>'}
+        if(RT&&isDone(it)&&prevZ!=='✓'){prevZ='✓';gh='<div class="rh" style="background:var(--ok)">✓ Doneto</div>'}if(S.sort==='rb'&&S.multi&&it.rez!==prev){var nb=boxOf(it);if(nb&&nb!==prevBox){prevBox=nb;gh='<div class="boxh">📦 KUTIJA '+nb+' <small>Br. '+((nb-1)*boxSize()+1)+'–'+(nb*boxSize())+'</small></div>'}prev=it.rez;gh+=grpHead(it.rez);if(grpOf(it.rez).every(isDone))return gh}
         else if(S.sort==='rb'&&S.multi&&grpOf(it.rez).every(isDone))return '';
         return gh+card(it,hit);
       }).join(''):'<p class="note">Sve stavke su završene.</p>';
@@ -678,7 +783,7 @@ function onCode(raw,cam){
 function addQty(it,n){
   var prov=S.mode==='prov',wasG=grpOf(it.rez).every(isDone);
   if(n>0&&it[F]>=it.kol){alarm('VIŠAK!',((it.mesto&&it.mesto[0])||'')+' · '+it.sifra+' '+String(it.naziv||'').slice(0,50)+' — treba '+it.kol+', već '+(prov?'provereno':'uzeto')+' '+it[F]+'. Ovaj komad NIJE upisan — vrati ga.');return}
-  if(n>0)lockList(it.list);S.lastIt={mesto:(it.mesto&&it.mesto[0])||'',sifra:it.sifra,list:it.list};
+  if(n>0)lockList(it.list);S.lastIt={mesto:it._rm||(it.mesto&&it.mesto[0])||'',sifra:it.sifra,list:it.list};S.atSto=false;
   if(!(S.mode==='prov'&&n>0&&it.chk+n>=it.kol&&V().every(function(x){return x===it||x.chk>=x.kol})))setTimeout(function(){schedStatus(it.list)},0);
   it[F]+=n;S.banner='';lg('sken',{m:S.mode,list:it.list,br:it.br,mesto:(it.mesto&&it.mesto[0])||'',sifra:it.sifra,n:n,st:it[F]+'/'+it.kol,man:it.man?1:undefined});if(S.mode!=='prov'&&n>0){var kk=korpa();kk.n++;kk.kom+=n;if(!kk.t0)kk.t0=Date.now();if(kk.z.indexOf(zonaOf(it))<0)kk.z.push(zonaOf(it));ls.set('ceker:korpa',kk);stoLbl()}
   var allD=V().every(isDone),gD=!wasG&&grpOf(it.rez).every(isDone);
@@ -762,7 +867,7 @@ $('items').addEventListener('click',function(e){
   if(S.mode==='prov'&&it.chk===0){alarm('PRVO SKENIRAJ','U proveri artikal mora bar jednom da se skenira, ili pritisni „Nema barkod”.');return}
   addQty(it,b.dataset.a==='+'?1:Math.max(0,it.kol-it[F]))});
 $('moreBtn').onclick=function(){var h=$('moreP').classList.toggle('hide');this.setAttribute('aria-expanded',String(!h));this.textContent=h?'⋯ Više':'✕ Zatvori'};
-$('sMesto').onclick=function(){S.sort='mesto';render()};$('sRb').onclick=function(){S.sort='rb';render()};
+$('sMesto').onclick=function(){S.sort='mesto';render()};$('sRuta').onclick=function(){S.sort='ruta';render()};$('sRb').onclick=function(){S.sort='rb';render()};
 $('sOpen').onclick=function(){S.open=!S.open;render()};
 $('mGet').onclick=function(){lg('mod',{m:'get',list:S.cur});S.mode='get';F='got';S.banner='';render()};
 $('mRaz').onclick=function(){lg('mod',{m:'raz',list:S.cur});S.mode='raz';F='raz';S.banner='';S.lastB=null;render();toast('Raspodela: skeniraj artikle iz gajbe, redom','y')};
@@ -817,6 +922,8 @@ $('photo').onchange=function(){var f=this.files[0];this.value='';if(!f)return;to
   fr.scanFile(f,false).then(function(t){onCode(t)}).catch(function(){beep(false);toast('Barkod nije pročitan — slikaj bliže i oštrije, ili ukucaj EAN','r')})};
 
 var SRV=false,KEY=ls.get('ceker:key')||'';
+function loadMapa(){if(!KEY)return;fetch('api.php?a=mapa',{headers:{'X-Kljuc':KEY},cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.rules){var had=RUTA.ready();ls.set('ceker:mapa',j);RUTA.init(j);if(!had&&S.cur&&S.sort==='mesto')S.sort='ruta';render()}}).catch(function(){})}
+try{var mc=ls.get('ceker:mapa');if(mc&&mc.rules)RUTA.init(mc)}catch(e){}
 function api(a,opt){opt=opt||{};opt.headers={'X-Kljuc':KEY};return fetch('api.php?a='+a+(opt.q||''),opt).then(function(r){
   if(r.status===403){askKey('Pogrešan ključ — ukucaj ponovo');throw new Error('kljuc')}
   if(!r.ok)return r.json().then(function(j){throw new Error(j.err||('greška '+r.status))});return opt.raw?r.arrayBuffer():r.json()})}
@@ -875,7 +982,7 @@ $('todayBtn').onclick=function(){if(!KEY){askKey();return}loadToday()};
   api('upload',{method:'POST',body:fd}).then(function(j){inp.value='';toast('Poslato na server: '+j.ok.length+((j.izmenjeno||[]).length?' · izmenjeno: '+j.izmenjeno.length:'')+(j.bad.length?' · odbijeno: '+j.bad.length:''),j.bad.length?'y':'g');if((j.zakljucano||[]).length)alarm('ZAKLJUČANO — IZMENA ČEKA',j.zakljucano.map(function(z){return z.n+' — '+z.ko+' pakuje od '+fmtT(z.t).split(' ')[1]}).join(' · ')+'. Tvoja izmena je sačuvana i stoji na čekanju dok je '+j.zakljucano[0].ko+' ne prihvati. Javi mu.')})
    .catch(function(e){inp.value='';if(e.message!=='kljuc')toast('Slanje nije uspelo: '+e.message,'r')})}});
 if(/^https?:$/.test(location.protocol)&&!/claude|anthropic/.test(location.hostname))
-  fetch('api.php?a=ping',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.ok){SRV=true;document.body.classList.add('srv');refreshToday()}}).catch(function(){});
+  fetch('api.php?a=ping',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.ok){SRV=true;document.body.classList.add('srv');refreshToday();loadMapa()}}).catch(function(){});
 
 var DB=null,UID=null,MODAL='srv';
 function dbCol(){return DB.collection('data/users/'+UID)}
@@ -1091,7 +1198,7 @@ function zonaOf(it){var m=String((it.mesto&&it.mesto[0])||'').toUpperCase().matc
 function stoLbl(){var k=korpa();$('stoBtn').textContent='🧺 Na sto'+(k.n?' ('+k.kom+')':'')}
 function autoSto(why){var k=korpa();if(!k.n)return;lg('sto',{stavki:k.n,kom:k.kom,trajanje_s:k.t0?Math.round((Date.now()-k.t0)/1000):0,zone:k.z.join(','),list:S.cur,auto:why});ls.set('ceker:korpa',{n:0,kom:0,t0:0,z:[]});stoLbl()}
 $('stoBtn').onclick=function(){var k=korpa();lg('sto',{stavki:k.n,kom:k.kom,trajanje_s:k.t0?Math.round((Date.now()-k.t0)/1000):0,zone:k.z.join(','),list:S.cur});
-  toast('🧺 Ostavljeno na stolu'+(k.n?': '+k.kom+' kom':''),'g');ls.set('ceker:korpa',{n:0,kom:0,t0:0,z:[]});stoLbl();setTimeout(lgFlush,500)};
+  S.atSto=true;render();toast('🧺 Ostavljeno na stolu'+(k.n?': '+k.kom+' kom':''),'g');ls.set('ceker:korpa',{n:0,kom:0,t0:0,z:[]});stoLbl();setTimeout(lgFlush,500)};
 function prepCur(){return ls.get('ceker:prep')}
 var prT;function prepBar(){var p=prepCur(),b=$('prBar');clearInterval(prT);if(!p){b.classList.add('hide');$('prepBtn').textContent='⏸ Prepreka';return}
   var f=function(){var m=Math.floor((Date.now()-p.t0)/60000);b.innerHTML='⏸ <b style="display:inline">'+esc(p.r)+'</b> · '+m+' min — dodirni kad nastaviš ▶'};f();prT=setInterval(f,20000);b.classList.remove('hide');$('prepBtn').textContent='▶ Nastavi'}

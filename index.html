@@ -148,7 +148,7 @@ pre{white-space:pre-wrap;background:var(--zone);padding:10px;border-radius:8px;f
 .rh{display:flex;justify-content:space-between;gap:8px;margin:14px 0 6px;padding:7px 10px;border-radius:8px;background:#0b0f1c;color:#fff;font:700 15px "Space Grotesk",sans-serif}.rh small{font:400 12px Inter,sans-serif;opacity:.8;align-self:center}.rtop{font-size:13px;color:var(--mut);margin:0 0 4px}.sd{font-style:normal;display:inline-block;min-width:22px;text-align:center;border-radius:6px;color:#fff;margin-right:6px;font-size:16px;padding:0 4px}
 .bxsel{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:0 0 8px}.bxsel button{border:1px solid var(--line);background:#fff;border-radius:8px;height:32px;min-width:38px;font:700 14px Inter,sans-serif;color:var(--co);cursor:pointer}.bxsel button.on{background:var(--co);color:#fff;border-color:var(--co)}
 .tura{margin:18px 0 4px;padding:9px 12px;border-radius:10px;background:#a05a00;color:#fff;font:700 16px "Space Grotesk",sans-serif}.tura small{display:block;font:400 12px Inter,sans-serif;opacity:.9}
-.loc.ean{font-family:Inter,sans-serif;font-weight:600;font-size:17px;letter-spacing:.02em}.loc.ean b{font:800 26px "Space Grotesk",sans-serif;margin-left:1px}.kupg .it .loc.ean{font-size:15px}.kupg .it .loc.ean b{font-size:22px}.kupg .it.big .loc.ean b{font-size:26px}body.prov .kupg .it .nm{font-size:13px;font-weight:400;-webkit-line-clamp:1}
+.loc.ean{font-family:Inter,sans-serif;font-weight:600;font-size:17px;letter-spacing:.02em}.loc.ean b{font:800 26px "Space Grotesk",sans-serif;margin-left:1px}.kupg .it .loc.ean{font-size:15px}.kupg .it .loc.ean b{font-size:22px}.kupg .it.big .loc.ean b{font-size:26px}body.prov .kupg .it .nm{font-size:13px;font-weight:400;-webkit-line-clamp:1}body.prov .it .loc.ean{font-size:21px}body.prov .it .loc.ean b{font-size:34px}body.prov .it .nm{font-size:13px;font-weight:400}body.prov .kupg .it .loc.ean{font-size:18px}body.prov .kupg .it .loc.ean b{font-size:28px}
 .mode.m3{grid-template-columns:1fr 1fr 1fr}
 body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 .lb{flex:none;background:#0b0f1c;color:#fff;border-radius:8px;padding:4px 8px;font:800 16px "Space Grotesk",sans-serif}
@@ -160,7 +160,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v67</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v68</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -613,7 +613,7 @@ function removeList(k){lg('uklonjeno',{list:k});
   toast('Uklonjeno: '+listTitle(k),'y');
 }
 function card(it,hit,big){
-  var tbl=S.multi&&S.mode!=='get',prov=S.mode==='prov',rem=Math.max(0,it.kol-it[F]),lock=prov&&it.chk===0;
+  var tbl=S.mode!=='get'&&(S.multi||S.mode==='prov'),prov=S.mode==='prov',rem=Math.max(0,it.kol-it[F]),lock=prov&&it.chk===0;
   var cg=it.chg,bd='';
   if(cg&&cg.t==='new')bd='<span class="bdg bn">NOVO — dodato izmenom</span>';
   else if(cg&&cg.t==='more')bd='<span class="bdg bm">+'+cg.d+' (izmena)</span>';

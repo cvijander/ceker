@@ -160,7 +160,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v68</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v69</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -684,6 +684,7 @@ function render(hit){
     if(S.loc)html+='<div class="locf">📍 Mesto <b>'+esc(S.loc)+'</b> — '+vis.filter(atLoc).length+' artikla <button class="btn" id="clrLoc" type="button">✕ Sva mesta</button></div>';
     var rets=(S.returns||[]).filter(function(r){return r.list===S.cur});
     if(!dash&&rets.length)html+=rets.map(function(r){return '<div class="retc"><b>VRATI NA MESTO: '+esc((r.mesto&&r.mesto[0])||'')+' · '+r.n+' kom</b><div>'+esc(r.sifra)+' '+esc(String(r.naziv||'').slice(0,70))+(S.multi?' · '+esc(String(r.rez||'').split(" · ")[0]):'')+'</div><small>Uklonjeno izmenom rezervacije — ne pakuje se.</small><button class="btn" type="button" data-ret="'+esc(r.id)+'">Vraćeno ✓</button></div>'}).join('');
+    if(S.justDone&&!(Date.now()-(S.justDone.at||0)<5000))S.justDone=null;
     if(dash&&S.justDone)html+='<div class="fin" style="margin-bottom:10px"><b>✅ To je to!</b><p>'+esc(S.justDone.t)+(S.justDone.kup?'<br>'+esc(S.justDone.kup):'')+'<br>'+S.justDone.n+' stavki, '+S.justDone.kom+' kom — pakuj.<br><small>Skeniraj sledeći artikal — ideš na Donošenje.</small></p></div>';
     if(dash)html+=dashboard();
     else if(prov){
@@ -827,7 +828,8 @@ function addQty(it,n){
   if(allD){
     if(prov){
       sendStatus(it.list,true);unlockList(it.list);V().forEach(function(x){delete x.chg});lg('gotovo',{list:it.list});
-      var dk=it.list,dm=M(dk);S.justDone={k:dk,t:listTitle(dk),kup:dm.kupac||'',n:V().length,kom:sum(V(),function(x){return x.kol})};
+      var dk=it.list,dm=M(dk);S.justDone={k:dk,t:listTitle(dk),kup:dm.kupac||'',n:V().length,kom:sum(V(),function(x){return x.kol}),at:Date.now()};
+      (function(jd){setTimeout(function(){if(S.justDone===jd){S.justDone=null;save();render()}},5000)})(S.justDone);
       setCur(null);toGet();autoSto('gotovo');
       save();render();
       beep(true,true);

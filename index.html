@@ -160,7 +160,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v69</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v70</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -538,7 +538,7 @@ function M(k){return (k&&S.meta&&S.meta[k])||{type:'rez'}}
 function korpaCap(){var v=ls.get('ceker:korpaCap');return v==='sve'?1e9:(parseInt(v,10)||10)}
 function boxSize(){var n=parseInt(ls.get('ceker:kutija'),10);return n>0?n:8}
 function boxOf(it){return it&&it.br?Math.ceil(it.br/boxSize()):0}
-var bxT;function boxFlash(it){var b=boxOf(it);if(!b)return;S.lastB={b:b,br:it.br,kup:String(it.rez||'').split(' · ')[1]||'',sifra:it.sifra,naziv:it.naziv,n:it[F],kol:it.kol,mesto:(it.mesto&&it.mesto[0])||''};try{$('lb').textContent='📦 K'+b;$('lb').classList.remove('hide')}catch(e){}var e=$('boxf');e.innerHTML='<small>'+esc(String(it.rez||'').split(' · ').slice(0,2).join(' · '))+'</small><b>KUTIJA '+b+'</b>';e.classList.add('show');clearTimeout(bxT);bxT=setTimeout(function(){e.classList.remove('show')},1600)}
+var bxT;function boxFlash(it){var b=boxOf(it);if(!b||S.mode==='get')return;S.lastB={b:b,br:it.br,kup:String(it.rez||'').split(' · ')[1]||'',sifra:it.sifra,naziv:it.naziv,n:it[F],kol:it.kol,mesto:(it.mesto&&it.mesto[0])||''};try{$('lb').textContent='📦 K'+b;$('lb').classList.remove('hide')}catch(e){}var e=$('boxf');e.innerHTML='<small>'+esc(String(it.rez||'').split(' · ').slice(0,2).join(' · '))+'</small><b>KUTIJA '+b+'</b>';e.classList.add('show');clearTimeout(bxT);bxT=setTimeout(function(){e.classList.remove('show')},1600)}
 function listKeys(){
   var ks=[],okMap={};
   S.items.forEach(function(x){
@@ -618,7 +618,7 @@ function card(it,hit,big){
   if(cg&&cg.t==='new')bd='<span class="bdg bn">NOVO — dodato izmenom</span>';
   else if(cg&&cg.t==='more')bd='<span class="bdg bm">+'+cg.d+' (izmena)</span>';
   else if(cg&&cg.t==='less')bd=it[F]>it.kol?'<span class="bdg bl">VRATI '+(it[F]-it.kol)+' kom na mesto, pa pritisni −</span>':'<span class="bdg bl0">−'+cg.d+' (izmena)</span>';
-  if(boxOf(it))bd='<span class="bdg bx">📦 Kutija '+boxOf(it)+' · Br. '+it.br+'</span>'+bd;
+  if(S.mode!=='get'&&boxOf(it))bd='<span class="bdg bx">📦 Kutija '+boxOf(it)+' · Br. '+it.br+'</span>'+bd;
   return '<div class="it '+cls(it)+(cg?' c-'+cg.t:'')+(big?' big':'')+(hit===it.id?' hit':'')+'" data-id="'+esc(it.id)+'"'+(it._pc&&!isDone(it)?' style="border-left:7px solid '+it._pc+'"':'')+'>'+bd+
     (tbl?(it.ean?'<div class="loc ean">'+esc(String(it.ean).slice(0,-5))+'<b>'+esc(String(it.ean).slice(-5))+'</b></div>':'<div class="loc">'+esc(it.sifra)+'</div>'):'')+(tbl?'':(function(){var ml=it._rm||(it.mesto&&it.mesto[0])||'bez mesta',ot=(it.mesto||[]).filter(function(m){return m!==ml});return '<div class="loc">'+(it._sd&&it._pc?'<em class="sd" style="background:'+it._pc+'">'+it._sd+'</em>':'')+esc(ml)+(ot.length?'<small>i '+esc(ot.join(', '))+'</small>':'')+'</div>'})())+
     '<div class="cnt">'+(it.man&&S.mode==='prov'?'<em class="man">✋</em>':'')+it[F]+'<span> / '+it.kol+'</span></div>'+

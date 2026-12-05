@@ -146,6 +146,7 @@ pre{white-space:pre-wrap;background:var(--zone);padding:10px;border-radius:8px;f
 .kupg .it:not(.big) .ctl,.kupg .it:not(.big) .meta{display:none}.kupg .it:not(.big){padding:5px 10px;margin-bottom:4px}.kupg .it:not(.big) .loc{font-size:16px}.kupg .it:not(.big) .cnt{font-size:18px}.kupg .it:not(.big) .nm{-webkit-line-clamp:1;font-size:13px;font-weight:400}
 .kupg .ctl .btn.nob{font-size:13px;line-height:1.15}
 .rh{display:flex;justify-content:space-between;gap:8px;margin:14px 0 6px;padding:7px 10px;border-radius:8px;background:#0b0f1c;color:#fff;font:700 15px "Space Grotesk",sans-serif}.rh small{font:400 12px Inter,sans-serif;opacity:.8;align-self:center}.rtop{font-size:13px;color:var(--mut);margin:0 0 4px}.sd{font-style:normal;display:inline-block;min-width:22px;text-align:center;border-radius:6px;color:#fff;margin-right:6px;font-size:16px;padding:0 4px}
+.bxsel{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:0 0 8px}.bxsel button{border:1px solid var(--line);background:#fff;border-radius:8px;height:32px;min-width:38px;font:700 14px Inter,sans-serif;color:var(--co);cursor:pointer}.bxsel button.on{background:var(--co);color:#fff;border-color:var(--co)}
 .mode.m3{grid-template-columns:1fr 1fr 1fr}
 body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 .lb{flex:none;background:#0b0f1c;color:#fff;border-radius:8px;padding:4px 8px;font:800 16px "Space Grotesk",sans-serif}
@@ -157,7 +158,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v60</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v61</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -584,17 +585,17 @@ function removeList(k){lg('uklonjeno',{list:k});
   toast('Uklonjeno: '+listTitle(k),'y');
 }
 function card(it,hit,big){
-  var prov=S.mode==='prov',rem=Math.max(0,it.kol-it[F]),lock=prov&&it.chk===0;
+  var tbl=S.multi&&S.mode!=='get',prov=S.mode==='prov',rem=Math.max(0,it.kol-it[F]),lock=prov&&it.chk===0;
   var cg=it.chg,bd='';
   if(cg&&cg.t==='new')bd='<span class="bdg bn">NOVO — dodato izmenom</span>';
   else if(cg&&cg.t==='more')bd='<span class="bdg bm">+'+cg.d+' (izmena)</span>';
   else if(cg&&cg.t==='less')bd=it[F]>it.kol?'<span class="bdg bl">VRATI '+(it[F]-it.kol)+' kom na mesto, pa pritisni −</span>':'<span class="bdg bl0">−'+cg.d+' (izmena)</span>';
   if(boxOf(it))bd='<span class="bdg bx">📦 Kutija '+boxOf(it)+' · Br. '+it.br+'</span>'+bd;
   return '<div class="it '+cls(it)+(cg?' c-'+cg.t:'')+(big?' big':'')+(hit===it.id?' hit':'')+'" data-id="'+esc(it.id)+'"'+(it._pc&&!isDone(it)?' style="border-left:7px solid '+it._pc+'"':'')+'>'+bd+
-    (function(){var ml=it._rm||(it.mesto&&it.mesto[0])||'bez mesta',ot=(it.mesto||[]).filter(function(m){return m!==ml});return '<div class="loc">'+(it._sd&&it._pc?'<em class="sd" style="background:'+it._pc+'">'+it._sd+'</em>':'')+esc(ml)+(ot.length?'<small>i '+esc(ot.join(', '))+'</small>':'')+'</div>'})()+
+    (tbl?'<div class="loc">'+esc(it.sifra)+'</div>':'')+(tbl?'':(function(){var ml=it._rm||(it.mesto&&it.mesto[0])||'bez mesta',ot=(it.mesto||[]).filter(function(m){return m!==ml});return '<div class="loc">'+(it._sd&&it._pc?'<em class="sd" style="background:'+it._pc+'">'+it._sd+'</em>':'')+esc(ml)+(ot.length?'<small>i '+esc(ot.join(', '))+'</small>':'')+'</div>'})())+
     '<div class="cnt">'+(it.man&&S.mode==='prov'?'<em class="man">✋</em>':'')+it[F]+'<span> / '+it.kol+'</span></div>'+
     '<div class="nm">'+esc(it.naziv)+'</div>'+
-    '<div class="meta"><span>Šifra <b>'+esc(it.sifra)+'</b></span><span>EAN <b>'+esc(it.ean||'—')+'</b></span>'+(S.multi&&(S.sort!=='rb'||big)?'<span><b>'+esc(it.rez)+'</b></span>':'<span>#'+it.rb+'</span>')+'</div>'+
+    (tbl?'<div class="meta"><span>📍 '+esc((it.mesto||[]).join(', ')||'bez mesta')+'</span><span>EAN '+esc(it.ean||'—')+'</span><span><b>'+esc(it.rez)+'</b></span></div>':'<div class="meta"><span>Šifra <b>'+esc(it.sifra)+'</b></span><span>EAN <b>'+esc(it.ean||'—')+'</b></span>'+(S.multi&&(S.sort!=='rb'||big)?'<span><b>'+esc(it.rez)+'</b></span>':'<span>#'+it.rb+'</span>')+'</div>')+
     '<div class="ctl"><button class="btn" data-a="-" aria-label="Manje">−</button>'+
     (S.mode!=='prov'&&it[F]<it.kol?'<button class="btn nm2" data-a="nema" type="button" aria-label="Nije na lokaciji">🔍</button>':'')+(lock?'<button class="btn nob'+(armNb===it.id?' arm':'')+'" data-a="nob" type="button">'+(armNb===it.id?'Sigurno? Dodirni ponovo':'Nema barkod — potvrdi ručno')+'</button>':'<button class="btn" data-a="+" aria-label="Više">+</button><button class="btn ok" data-a="all"'+(rem?'':' disabled')+'>Uzeo sve ('+rem+')</button>')+'</div></div>';
 }
@@ -650,6 +651,7 @@ function render(hit){
     if(S.pend2&&S.pend2.length&&S.cur)html+=S.pend2.filter(function(p){return p.name===M(S.cur).file}).map(function(p){return '<button type="button" class="lkc pc" data-pend="'+esc(p.name)+'">✋ '+esc(p.ko||'Kolega')+' je poslao izmenu ('+fmtT(p.t).split(' ')[1]+') — čeka tvoju odluku, ništa nije promenjeno. Pogledaj kad stigneš.</button>'}).join('');
     if(S.changes&&S.changes.length)html+='<div class="chg"><b>Šta je promenjeno</b>'+S.changes.map(function(c){return '<div class="c-'+c.c+'">'+esc(c.txt)+'</div>'}).join('')+'<button class="btn" id="okChg" type="button">U redu</button></div>';
     var vis=V();
+    if(S.multi&&!dash)html+='<div class="bxsel">📦 Kupaca po kutiji:'+[2,3,4,5,6,8,10,12].map(function(n){return '<button type="button" data-bx="'+n+'" class="'+(boxSize()===n?'on':'')+'">'+n+'</button>'}).join('')+'</div>';
     if(S.loc)html+='<div class="locf">📍 Mesto <b>'+esc(S.loc)+'</b> — '+vis.filter(atLoc).length+' artikla <button class="btn" id="clrLoc" type="button">✕ Sva mesta</button></div>';
     var rets=(S.returns||[]).filter(function(r){return r.list===S.cur});
     if(!dash&&rets.length)html+=rets.map(function(r){return '<div class="retc"><b>VRATI NA MESTO: '+esc((r.mesto&&r.mesto[0])||'')+' · '+r.n+' kom</b><div>'+esc(r.sifra)+' '+esc(String(r.naziv||'').slice(0,70))+(S.multi?' · '+esc(String(r.rez||'').split(" · ")[0]):'')+'</div><small>Uklonjeno izmenom rezervacije — ne pakuje se.</small><button class="btn" type="button" data-ret="'+esc(r.id)+'">Vraćeno ✓</button></div>'}).join('');
@@ -842,6 +844,7 @@ $('scanForm').addEventListener('submit',function(e){e.preventDefault();clearTime
 function goList(k){try{history.pushState({list:k},'')}catch(e){}setCur(k);save();render();lg('otvori',{list:k})}
 $('back').onclick=function(){lg('spisak',{list:S.cur});if(curDone())toGet();setCur(null);save();render()};
 $('items').addEventListener('click',function(e){
+  var bxB=e.target.closest('[data-bx]');if(bxB){ls.set('ceker:kutija',+bxB.dataset.bx);try{boxLbl()}catch(x){}render();toast('📦 Kutija = '+bxB.dataset.bx+' kupaca (Br. 1–'+bxB.dataset.bx+' u kutiji 1…)','g');return}
   var finB=e.target.closest('[data-fin]');if(finB){finishList(finB.dataset.fin);return}
   var rmB=e.target.closest('[data-rm]');if(rmB){var k=rmB.dataset.rm;if(armDelK!==k){armDelK=k;clearTimeout(armDelT);armDelT=setTimeout(function(){armDelK=null;render()},4000);render();return}armDelK=null;removeList(k);return}
   var lc=e.target.closest('[data-list]');if(lc){goList(lc.dataset.list);return}

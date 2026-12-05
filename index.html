@@ -160,7 +160,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v66</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v67</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -649,7 +649,7 @@ function dashboard(){
     var isArm=armDelK===k;
     html+='<div class="lc-wrap st-'+s.st+'"><button type="button" class="lc" data-list="'+esc(k)+'"><span class="lt">'+esc(listTitle(k))+'<em>'+lab[s.st]+'</em></span>'+
       (m.locked?'<span class="lkd">🔒 Zaključano — pakuješ ti</span>':'')+((S.returns||[]).some(function(r){return r.list===k})?'<span class="lkd rw">🟨 Ima artikala za vraćanje</span>':'')+(s.a.some(function(x){return x.chg})?'<span class="lkd nw">🟪 Izmenjena — pogledaj oznake</span>':'')+((S.pend2||[]).some(function(p){return p.name===m.file})?'<span class="lkd pw">✋ Izmena čeka tvoju odluku</span>':'')+(m.kupac?'<span class="lk">'+(/^MP\s/i.test(m.kupac)?'<i>MP</i> '+esc(m.kupac.replace(/^MP\s+/i,'')):esc(m.kupac))+'</span>':'')+
-      '<span class="ln">'+(orders?orders+' paketa · ':'')+s.a.length+' stavki · '+s.K+' kom</span>'+
+      (m.dIn&&m.dIn<danas()&&s.st!=='ok'?'<span class="lkd pw">📅 od '+esc(m.dIn.slice(8,10)+'.'+m.dIn.slice(5,7)+'.')+'</span>':'')+'<span class="ln">'+(orders?orders+' paketa · ':'')+s.a.length+' stavki · '+s.K+' kom</span>'+
       '<span class="bars"><span>Doneto <s><i style="width:'+(s.K?s.g/s.K*100:0)+'%"></i></s></span><span>Provereno <s><i style="width:'+(s.K?s.c/s.K*100:0)+'%"></i></s></span></span></button>'+
       '<div class="lc-act">'+
       (s.st!=='ok'?'<button type="button" class="btn ok2" style="flex:2" data-fin="'+esc(k)+'">✓ Završeno</button>':((m.dnevnik||(function(){var sf=srvFiles[fileOf(k)];return sf&&sf.stanje&&sf.stanje.spakovano})())?'<span class="lkd" style="flex:2;align-self:center;color:var(--ok)">📒 u dnevniku</span>':'<button type="button" class="btn" style="flex:2" data-fin="'+esc(k)+'">📒 Upiši u dnevnik</button>'))+
@@ -1081,7 +1081,7 @@ function checkSrv(){
     S.pending=ch.length?ch.map(function(s){var f=srvFiles[s.name];return {name:s.name,v:f.v,t:f.t,ko:f.ko}}):null;
     var pd=SS.filter(function(s){var f=srvFiles[s.name];return f&&f.pending});S.pend2=pd.length?pd.map(function(s){var f=srvFiles[s.name];return {name:s.name,ko:f.pending.ko,t:f.pending.t}}):null;
     var pk=pd.map(function(s){return s.name+srvFiles[s.name].pending.sha}).join(',');if(pd.length&&!chgSeen[pk]){chgSeen[pk]=1;toast('✋ Stigla izmena — čeka tvoju odluku (ništa nije promenjeno)','y')}
-    applySrvDone();healDone();syncLocks();save();render();
+    applySrvDone();healDone();syncLocks();cistiStaro();save();render();
     if(ch.length&&!chgSeen[key]){chgSeen[key]=1;beep(false);toast('⚠ Rezervacija je izmenjena na serveru!','r')}
   }).catch(function(){});
 }
@@ -1188,6 +1188,15 @@ function syncLocks(){listKeys().forEach(function(k){var m=M(k),f=fileOf(k),sf=f&
   if(mine&&!m.locked&&st.st!=='ok'){m.locked=true;save()}
   if(!sf.lock&&m.locked){m.locked=false;save()}
   if(st.st!=='ok'&&st.st!=='new'&&!sf.lock&&!m.locked)lockList(k)})}
+function danas(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function cistiStaro(){if(!S.items.length)return;var t=danas(),rm=[],ch=false;
+  listKeys().forEach(function(k){var m=M(k),ok=listStat(k).st==='ok';
+    if(!m.dIn){m.dIn=t;ch=true}
+    if(ok){if(!m.dDone){m.dDone=t;ch=true}else if(m.dDone<t)rm.push(k)}else if(m.dDone){delete m.dDone;ch=true}});
+  if(rm.length){rm.forEach(function(k){lg('auto_uklonjeno',{list:k});var f=fileOf(k);S.items=S.items.filter(function(x){return x.list!==k});if(S.meta)delete S.meta[k];if(f&&S.src)S.src=S.src.filter(function(x){return x.name!==f})});
+    if(S.cur&&rm.indexOf(S.cur)>=0)S.cur=null;if(!S.items.length){S.rez='';ls.set('ceker:last','')}
+    setTimeout(function(){toast('🧹 Sklonjeno '+rm.length+' spakovanih od ranije — ostaju na serveru i u dnevniku','g')},1500);ch=true}
+  if(ch&&S.items.length)save()}
 function healDone(){listKeys().forEach(function(k){var st=listStat(k);if(st.st!=='ok')return;var m=M(k),f=fileOf(k);if(!f)return;var sf=srvFiles[f];if(!sf)return;
   var onSrv=sf.stanje&&sf.stanje.spakovano;if(onSrv){if(!m.dnevnik){m.dnevnik=1;save()}}
   else if(!m.healed){m.healed=1;save();lg('dnevnik_popravka',{list:k});sendStatus(k,true)}
@@ -1280,7 +1289,7 @@ try{
     setCur(sv.cur&&S.items.some(function(x){return x.list===sv.cur})?sv.cur:(listKeys().length===1?listKeys()[0]:null));
   }
 }catch(e){}
-render();
+cistiStaro();render();
 }
 </script>
 </body>

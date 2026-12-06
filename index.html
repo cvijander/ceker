@@ -161,7 +161,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v73</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v74</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -1108,14 +1108,21 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 function loadUpdates(){
   var names=S.src.map(function(s){return s.name});toast('Preuzimam izmene…','y');
   api('list').then(function(j){j.files.forEach(function(f){srvFiles[f.name]=f});
-    var have=names.filter(function(n){return srvFiles[n]});
+    var old={};(S.src||[]).forEach(function(x){old[x.name]=x});
+    // samo fajlovi koji su stvarno promenjeni na serveru; ostale liste se ne diraju
+    var have=names.filter(function(n){var f=srvFiles[n];return f&&(!old[n]||(old[n].sha||'')!==(f.sha||'')||(old[n].v||1)!==(f.v||1))});
+    if(!have.length){toast('Nema novih izmena na serveru','g');return}
     return Promise.all(have.map(function(n){return api('get',{q:'&n='+encodeURIComponent(n),raw:true}).then(function(b){return {name:n,arrayBuffer:function(){return Promise.resolve(b)}}})}))
      .then(function(files){return readPdf(files,{update:true,src:srcOf(have)})});
   }).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')});
 }
 function mergeUpdate(newItems,src,meta){
   var keyOf=function(it){return it.list+'|'+String(it.rez||'').split(' · ')[0]+'|'+(it.ean||it.sifra)};
-  var oldMap={};S.items.forEach(function(it){(oldMap[keyOf(it)]=oldMap[keyOf(it)]||[]).push(it)});
+  // menjaju se samo liste iz ponovo učitanih fajlova; sve ostale ostaju kakve jesu
+  var okF={},aff={};Object.keys(meta||{}).forEach(function(k){aff[k]=1;okF[meta[k].file]=1});
+  Object.keys(S.meta||{}).forEach(function(k){if(okF[S.meta[k].file])aff[k]=1});
+  var keep=S.items.filter(function(it){return !aff[it.list]});
+  var oldMap={};S.items.forEach(function(it){if(aff[it.list])(oldMap[keyOf(it)]=oldMap[keyOf(it)]||[]).push(it)});
   var changes=[];
   newItems.forEach(function(it){var k=keyOf(it),o=oldMap[k]&&oldMap[k].shift();
     if(o){it.got=o.got||0;it.chk=o.chk||0;it.raz=o.raz||0;it.man=o.man;if(o.chg)it.chg=o.chg;if(o.kol!==it.kol){changes.push({t:'kol',it:it,from:o.kol});it.chg={t:it.kol>o.kol?'more':'less',d:Math.abs(it.kol-o.kol)}}}
@@ -1123,7 +1130,10 @@ function mergeUpdate(newItems,src,meta){
   S.returns=S.returns||[];
   S.removed=S.removed||[];var srcBy={};(src||[]).forEach(function(x){srcBy[x.name]=x});
   Object.keys(oldMap).forEach(function(k){oldMap[k].forEach(function(o){changes.push({t:'del',it:o});var sx=srcBy[(S.meta&&S.meta[o.list]&&S.meta[o.list].file)||'']||{};S.removed.push({list:o.list,ean:o.ean,sifra:o.sifra,naziv:o.naziv,ko:sx.ko||'',t:sx.t||Math.round(Date.now()/1000)});var n=Math.max(o.got||0,o.chk||0);if(n>0)S.returns.push({id:'R'+Date.now()+Math.random().toString(36).slice(2,6),list:o.list,rez:o.rez,mesto:o.mesto,sifra:o.sifra,naziv:o.naziv,n:n})})});
-  var oldM=S.meta||{};S.items=newItems;S.meta=meta||S.meta;Object.keys(S.meta).forEach(function(k){if(oldM[k]&&oldM[k].locked)S.meta[k].locked=true});fixItems();S.src=src;S.pending=null;S.changes=changes.map(function(c){var it=c.it;var por=M(it.list).type==='por';
+  var oldM=S.meta||{};Object.keys(oldM).forEach(function(k){if(okF[oldM[k].file]&&!(meta||{})[k])delete oldM[k]});
+  Object.keys(meta||{}).forEach(function(k){var o=oldM[k];if(o){meta[k].order=o.order;['locked','dnevnik','dIn'].forEach(function(f){if(o[f])meta[k][f]=o[f]})}else meta[k].order=1000+meta[k].order;oldM[k]=meta[k]});
+  S.items=keep.concat(newItems);S.meta=oldM;fixItems();
+  var sn={};(src||[]).forEach(function(x){sn[x.name]=1});S.src=(S.src||[]).filter(function(x){return !sn[x.name]}).concat(src||[]);S.pending=null;S.changes=changes.map(function(c){var it=c.it;var por=M(it.list).type==='por';
     var nm=(listKeys().length>1?listTitle(it.list)+' · ':'')+(por?String(it.rez||'').split(' · ')[0]+' · ':'')+((it.mesto&&it.mesto[0])||'')+' · '+it.sifra+' '+String(it.naziv||'').slice(0,40);
     if(c.t==='add')return {c:'add',txt:'Dodato: '+nm+' — '+it.kol+' kom'};
     if(c.t==='kol')return {c:'kol',txt:'Promenjena količina: '+nm+' — bilo '+c.from+', sada '+it.kol+(it.got>it.kol?' (imaš '+it.got+' — vrati '+(it.got-it.kol)+')':'')};

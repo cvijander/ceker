@@ -161,7 +161,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v74</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v75</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -548,6 +548,8 @@ function listKeys(){
     if((x.chk||0)<(x.kol||0))okMap[lk]=false;
   });
   return ks.sort(function(a,b){
+    var va=isVP(a)?1:0,vb=isVP(b)?1:0;
+    if(va!==vb)return va-vb;
     var da=okMap[a]?1:0,db=okMap[b]?1:0;
     if(da!==db)return da-db;
     var ta=M(a).type==='por'?1:0,tb=M(b).type==='por'?1:0;
@@ -638,8 +640,9 @@ function qHit(k){var q=qn(S.q).trim();if(!q)return {ok:true,ord:[]};var m=M(k),w
   var ord=[];S.items.forEach(function(x){if(x.list===k&&x.rez&&ord.indexOf(x.rez)<0&&has(x.rez))ord.push(x.rez)});
   return {ok:ord.length>0,ord:ord}}
 function dashboard(){
-  var ks=listKeys(),done=ks.filter(function(k){return listStat(k).st==='ok'}).length,html='';
-  html+='<div class="dash"><b>Danas: '+done+' / '+ks.length+' spakovano</b><span>Dodirni rezervaciju ili samo skeniraj artikal.</span>'+
+  if(S.showVp==null)S.showVp=!!ls.get('ceker:showvp');
+  var ks=listKeys(),vpN=ks.filter(isVP).length,ks0=ks.filter(function(k){return !isVP(k)}),done=ks0.filter(function(k){return listStat(k).st==='ok'}).length,html='';
+  html+='<div class="dash"><b>Danas: '+done+' / '+ks0.length+' spakovano</b><span>Dodirni rezervaciju ili samo skeniraj artikal.</span>'+
     '<div class="row" style="margin-top:10px">'+
     '<button class="btn k" type="button" id="dashNew" style="flex:1;height:40px;font-size:14px">+ Nova lista / Početna</button>'+
     '<button class="btn srvonly" type="button" id="dashSrv" style="flex:1;height:40px;font-size:14px;justify-content:center;align-items:center">Sa servera</button>'+
@@ -651,12 +654,13 @@ function dashboard(){
   var prevSec=null;
   ks.forEach(function(k){var m=M(k),s=listStat(k);
     var qh=qHit(k);if(!qh.ok)return;
-    var sec=s.st==='ok'?'ok':m.type;
+    var sec=isVP(k)?'vp':s.st==='ok'?'ok':m.type;
     if(sec!==prevSec){
-      html+=sec==='ok'?'<button type="button" class="btn" data-showok="1" style="width:100%;margin-top:16px;justify-content:space-between;display:flex;align-items:center;background:var(--okbg);color:var(--ok)"><span>✅ Spakovano ('+done+')</span><span>'+(S.showOk?'▾ sakrij':'▸ prikaži')+'</span></button>':'<p class="lead sm">'+(sec==='por'?'Maloprodaja (KP, Kupinda, sajt)':'Rezervacije')+'</p>';
+      html+=sec==='vp'?'<button type="button" class="btn" data-showvp="1" style="width:100%;margin-top:16px;justify-content:space-between;display:flex;align-items:center;background:#fff4e6;color:#c25e00"><span>🟧 Veleprodaja — samo pregled ('+vpN+')'+(function(){var n=ks.filter(function(k){return isVP(k)&&(S.items.some(function(x){return x.list===k&&x.chg})||(S.pend2||[]).some(function(p){return p.name===M(k).file}))}).length;return n?' · 🟪 izmenjeno: '+n:''})()+'</span><span>'+(S.showVp||S.q?'▾ sakrij':'▸ prikaži')+'</span></button>':sec==='ok'?'<button type="button" class="btn" data-showok="1" style="width:100%;margin-top:16px;justify-content:space-between;display:flex;align-items:center;background:var(--okbg);color:var(--ok)"><span>✅ Spakovano ('+done+')</span><span>'+(S.showOk?'▾ sakrij':'▸ prikaži')+'</span></button>':'<p class="lead sm">'+(sec==='por'?'Maloprodaja (KP, Kupinda, sajt)':'Rezervacije')+'</p>';
       prevSec=sec;
     }
     if(sec==='ok'&&!S.showOk&&!S.q)return;
+    if(sec==='vp'&&!S.showVp&&!S.q)return;
     var orders=m.type==='por'?(function(){var o=[];s.a.forEach(function(x){if(o.indexOf(x.rez)<0)o.push(x.rez)});return o.length})():0;
     var isArm=armDelK===k;
     html+='<div class="lc-wrap st-'+s.st+(isVP(k)?' vp':'')+'"><button type="button" class="lc" data-list="'+esc(k)+'"><span class="lt">'+esc(listTitle(k))+'<em>'+lab[s.st]+'</em></span>'+
@@ -702,7 +706,7 @@ function render(hit){
     else if(prov){
       var ord=inOrder(),cur=ord.filter(function(x){return !isDone(x)&&(!S.loc||atLoc(x))})[0]||ord.filter(function(x){return !isDone(x)})[0],all=!cur;
       if(S.banner)html+='<div class="ban">'+esc(S.banner)+'</div>';
-      if(all){var nx=listKeys().filter(function(k){return k!==S.cur&&listStat(k).st!=='ok'})[0];
+      if(all){var nx=listKeys().filter(function(k){return k!==S.cur&&listStat(k).st!=='ok'&&isVP(k)===isVP(S.cur)})[0];
         if(rets.length)html+='<div class="retc"><b>Pre pakovanja: vrati '+rets.length+' artikal(a) iznad!</b></div>';
         html+='<div class="fin"><b>To je to!</b><p>'+esc(listTitle(S.cur))+(M(S.cur).kupac?'<br>'+esc(M(S.cur).kupac):'')+'<br>'+vis.length+' stavki, '+sum(vis,function(x){return x.kol})+' kom — možeš da pakuješ.</p>'+
           (nx?'<button class="btn" type="button" data-go="'+esc(nx)+'">Sledeća: '+esc(listTitle(nx))+'</button>':'')+
@@ -809,8 +813,8 @@ function onCode(raw,cam){
   if(S.mode!=='get'&&curDone()){lg('spisak',{list:S.cur,auto:1});setCur(null);toGet();save();render()}
   var prov=S.mode==='prov';
   if(!S.cur){
-    var all=matchIn(S.items,c),open=all.filter(function(x){return x[F]<x.kol}),pick=(open[0]||all[0]);
-    if(!pick){beep(false);toast('NIJE NI U JEDNOJ REZERVACIJI: '+c,'r');return}
+    var all=matchIn(S.items.filter(function(x){return !isVP(x.list)}),c),open=all.filter(function(x){return x[F]<x.kol}),pick=(open[0]||all[0]);
+    if(!pick){var vpx=matchIn(S.items.filter(function(x){return isVP(x.list)}),c)[0];beep(false);toast(vpx?'Ovo je samo u veleprodaji ('+listTitle(vpx.list)+') — ako je pakuješ, otvori je ručno':'NIJE NI U JEDNOJ REZERVACIJI: '+c,'r');return}
     var ls2=[];open.forEach(function(x){if(ls2.indexOf(x.list)<0)ls2.push(x.list)});
     if(ls2.length>1){openPick(c,ls2);return}
     goList(pick.list);toast('Otvoreno: '+listTitle(pick.list),'y');
@@ -894,6 +898,7 @@ $('items').addEventListener('click',function(e){
   var kcB=e.target.closest('[data-kc]');if(kcB){ls.set('ceker:korpaCap',kcB.dataset.kc==='sve'?'sve':+kcB.dataset.kc);render();toast('🧺 Korpa = '+(kcB.dataset.kc==='sve'?'gajba (sve odjednom)':kcB.dataset.kc+' kom'),'g');return}
   var bxB=e.target.closest('[data-bx]');if(bxB){ls.set('ceker:kutija',+bxB.dataset.bx);try{boxLbl()}catch(x){}render();toast('📦 Kutija = '+bxB.dataset.bx+' kupaca (Br. 1–'+bxB.dataset.bx+' u kutiji 1…)','g');return}
   if(e.target.closest('[data-showok]')){S.showOk=!S.showOk;render();return}
+  if(e.target.closest('[data-showvp]')){S.showVp=!S.showVp;ls.set('ceker:showvp',S.showVp?1:0);render();return}
   var finB=e.target.closest('[data-fin]');if(finB){finishList(finB.dataset.fin);return}
   var rmB=e.target.closest('[data-rm]');if(rmB){var k=rmB.dataset.rm;if(armDelK!==k){armDelK=k;clearTimeout(armDelT);armDelT=setTimeout(function(){armDelK=null;render()},4000);render();return}armDelK=null;removeList(k);return}
   var lc=e.target.closest('[data-list]');if(lc){goList(lc.dataset.list);return}

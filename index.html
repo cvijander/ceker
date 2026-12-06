@@ -543,7 +543,7 @@ var DEMO={rezNo:'307516/26/1',items:[
 ]};
 
 var banT,F='got',autoT,armNb=null,armT,armDelK=null,armDelT;
-function V(){return S.cur?S.items.filter(function(x){return x.list===S.cur}):S.items}
+function V(){return S.cur?S.items.filter(function(x){return x.list===S.cur}):(uloga()==='vp'?S.items.filter(function(x){return isVP(x.list)}):S.items)}
 function M(k){return (k&&S.meta&&S.meta[k])||{type:'rez'}}
 function korpaCap(){var v=ls.get('ceker:korpaCap');return v==='sve'?1e9:(parseInt(v,10)||10)}
 function boxSize(){var n=parseInt(ls.get('ceker:kutija'),10);return n>0?n:8}
@@ -726,7 +726,7 @@ function render(hit){
     $('delCur').classList.toggle('hide',dash);
     $('back').classList.toggle('hide',!S.cur);
     $('reset').textContent=prov?'Poništi proveru':raz?'Poništi raspodelu':'Poništi brojanje';
-    $('rez').textContent=!has?'nema rezervacije':S.cur?listTitle(S.cur):listKeys().length+' liste';
+    $('rez').textContent=!has?'nema rezervacije':S.cur?listTitle(S.cur):listKeys().filter(function(k){return uloga()!=='vp'||isVP(k)}).length+' liste';
     var html='';
     if(S.pending&&S.pending.length)html+='<div class="chg warn"><b>⚠ Izmenjeno na serveru</b>'+S.pending.map(function(p){return '<div>'+esc(p.name)+' — v'+esc(p.v)+(p.ko?' · '+esc(p.ko):'')+' · '+fmtT(p.t)+'</div>'}).join('')+'<button class="btn" id="getUpd" type="button">Učitaj izmene</button></div>';
     if(S.pend2&&S.pend2.length&&S.cur)html+=S.pend2.filter(function(p){return p.name===M(S.cur).file}).map(function(p){return '<button type="button" class="lkc pc" data-pend="'+esc(p.name)+'">✋ '+esc(p.ko||'Kolega')+' je poslao izmenu ('+fmtT(p.t).split(' ')[1]+') — čeka tvoju odluku, ništa nije promenjeno. Pogledaj kad stigneš.</button>'}).join('');
@@ -1044,17 +1044,19 @@ function loadSrvNames(names){
   Promise.all(names.map(function(n){return api('get',{q:'&n='+encodeURIComponent(n),raw:true}).then(function(b){return {name:n,arrayBuffer:function(){return Promise.resolve(b)}}})}))
    .then(function(files){return readPdf(files,{src:srcOf(names)})}).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')});
 }
-function loadToday(){api('list').then(function(j){j.files.forEach(function(f){srvFiles[f.name]=f});
+// Uloga Veleprodaja: sa servera se uzimaju samo VP PDF-ovi
+function zaUlogu(f){return uloga()!=='vp'||/^VP-/i.test(f.name||'')}
+function loadToday(){api('list').then(function(j){j.files.forEach(function(f){srvFiles[f.name]=f});j.files=j.files.filter(zaUlogu);
   var t=dayKey(Date.now()/1000),names=j.files.filter(function(f){return dayKey(f.t)===t}).map(function(f){return f.name});
   if(!names.length){toast('Danas još nema PDF-ova na serveru','y');return}loadSrvNames(names)}).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
-function refreshToday(){if(!SRV||!KEY)return;api('list').then(function(j){var t=dayKey(Date.now()/1000),n=j.files.filter(function(f){return dayKey(f.t)===t}).length;
+function refreshToday(){if(!SRV||!KEY)return;api('list').then(function(j){j.files=j.files.filter(zaUlogu);var t=dayKey(Date.now()/1000),n=j.files.filter(function(f){return dayKey(f.t)===t}).length;
   $('todayBtn').textContent=n?('Učitaj današnje ('+n+')'):'Danas nema PDF-ova';$('todayBtn').disabled=!n}).catch(function(){})}
 function listSrv(){
   MODAL='srv';$('srvT').textContent='PDF-ovi na serveru';
   if(!KEY){askKey();return}
   openSrv();$('keyRow').classList.add('hide');$('srvList').innerHTML='<p class="note">Učitavam…</p>';
   api('list').then(function(j){
-    j.files.forEach(function(f){srvFiles[f.name]=f});
+    j.files.forEach(function(f){srvFiles[f.name]=f});j.files=j.files.filter(zaUlogu);
     if(!j.files.length){$('srvList').innerHTML='<p class="note">Nema PDF-ova na serveru. Pošalji ih sa računara dugmetom „Pošalji na server”.</p>';return}
     var groups=[],gmap={};
     j.files.forEach(function(f){var k=dayKey(f.t);if(!gmap[k]){gmap[k]={k:k,label:dayLabel(f.t),files:[]};groups.push(gmap[k])}gmap[k].files.push(f)});

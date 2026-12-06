@@ -1297,6 +1297,10 @@ function showLog(){toast('Učitavam dnevnik…','y');api('dnevnik').then(functio
   var by={};rows.forEach(function(r){(by[r.d]=by[r.d]||[]).push(r)});
   $('dfT').textContent='Dnevnik spakovanog';$('dfS').textContent=rows.length?('Ukupno zapisa: '+rows.length):'Još ništa nije spakovano.';
   $('dfL').innerHTML=Object.keys(by).map(function(d){var p=d.split('-');return '<b>'+esc(p[2]+'.'+p[1]+'.'+p[0])+' — '+by[d].length+' spakovano</b>'+by[d].map(function(r){return '<div class="c-add">'+esc(r.h)+' · '+esc(r.rez)+(r.kup?' · '+esc(r.kup):'')+' · '+esc(r.n)+' st / '+esc(r.kom)+' kom · '+esc(r.ko)+(r.v&&r.v!=='v1'?' · '+esc(r.v):'')+'</div>'}).join('')}).join('');
+  // VP koje je veleprodaja spakovala u Logiku (Verifikovan) – ne upisuju se u Čekeru, pa ih dodajemo odvojeno
+  var vpv=Object.keys(srvFiles).filter(function(n){return /^VP-/i.test(n)&&/^verifikovan$/i.test(String(srvFiles[n].logik||'').trim())}).sort();
+  if(vpv.length)$('dfL').innerHTML+='<b style="display:block;margin-top:14px">✅ Verifikovano u Logiku (veleprodaja) — '+vpv.length+'</b>'+vpv.map(function(n){var mk=Object.keys(S.meta||{}).filter(function(k){return S.meta[k].file===n})[0],kup=mk?(S.meta[mk].kupac||''):'';return '<div class="c-add">'+esc(n.replace(/^VP-|\.pdf$/gi,''))+(kup?' · '+esc(kup):'')+'</div>'}).join('');
+  if(!rows.length&&vpv.length)$('dfS').textContent='U Čekeru još ništa nije završeno — ispod je šta je veleprodaja verifikovala u Logiku.';
   $('dfA').classList.add('hide');$('dfX').textContent='Zatvori';$('diff').classList.remove('hide')}).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
 function ulogaLbl(){['ulogaBtn','ulogaBtn2'].forEach(function(i){try{$(i).textContent='Uloga: '+(uloga()==='vp'?'🟧 Veleprodaja':'Maloprodaja')}catch(e){}})}
 function nameLbl(){ulogaLbl();var n=ls.get('ceker:ime');['nameBtn','nameBtn2'].forEach(function(i){$(i).textContent='Ime uređaja: '+(n||'nije upisano')})}

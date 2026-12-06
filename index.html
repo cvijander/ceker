@@ -162,7 +162,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v80</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v81</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -188,6 +188,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
       <label class="btn" style="display:flex;align-items:center;justify-content:center">Pošalji na server<input type="file" id="up" accept="application/pdf,.pdf" multiple hidden></label>
       <button class="btn" id="logBtn2" type="button">Dnevnik spakovanog</button>
       <button class="btn" id="nameBtn2" type="button">Ime uređaja</button>
+      <button class="btn" id="ulogaBtn" type="button">Uloga</button>
       <button class="btn" id="belBtn2" type="button">📝 Beleška</button>
     </div>
     <p class="note" id="msg"></p>
@@ -557,7 +558,7 @@ function listKeys(){
     if((x.chk||0)<(x.kol||0))okMap[lk]=false;
   });
   return ks.sort(function(a,b){
-    var va=isVP(a)?1:0,vb=isVP(b)?1:0;
+    var va=tudja(a)?1:0,vb=tudja(b)?1:0;
     if(va!==vb)return va-vb;
     var da=okMap[a]?1:0,db=okMap[b]?1:0;
     if(da!==db)return da-db;
@@ -601,6 +602,9 @@ function sum(arr,f){return arr.reduce(function(a,x){return a+f(x)},0)}
 function listStat(k){var a=S.items.filter(function(x){return x.list===k}),K=sum(a,function(x){return x.kol}),g=sum(a,function(x){return Math.min(x.got,x.kol)}),c=sum(a,function(x){return Math.min(x.chk,x.kol)});
   var st=c===K?'ok':g===K?'got':g>0||c>0?'part':'new';return {a:a,K:K,g:g,c:c,st:st}}
 function isVP(k){return /^VP-/i.test(M(k).file||'')}
+// Uloga uređaja: 'mp' (Borko – maloprodaja, VP samo pregled) ili 'vp' (kolega iz veleprodaje – vidi i radi samo VP)
+function uloga(){return ls.get('ceker:uloga')==='vp'?'vp':'mp'}
+function tudja(k){return uloga()==='vp'?!isVP(k):isVP(k)}
 function listTitle(k){var m=M(k);return m.type==='por'?'Maloprodaja · '+String(k).replace(/^Porudžbine\s*/,''):(isVP(k)?'🟧 VP · ':'')+'Rez. '+k}
 function finishList(k){lg('zavrseno_rucno',{list:k});
   var a=S.items.filter(function(x){return x.list===k});
@@ -665,8 +669,9 @@ function srceLbl(){if(!SRCE||!SRCE.t)return '';var now=Date.now()/1000,kas=SRCE.
   return '<div class="srce" style="margin-top:8px;font:600 13px Inter,sans-serif;color:'+(kas?'#c92a2a':'#2b8a3e')+'">'+(kas?'🔴':'🟢')+' Logik→Čeker: poslednji prolaz '+(dan?'':'(ne danas) ')+hm(SRCE.t)+(SRCE.sledeci&&!kas?' · sledeći ~'+hm(SRCE.sledeci):'')+(SRCE.poruka?'<br><span style="font-weight:400;color:var(--mut)">'+esc(SRCE.poruka)+'</span>':'')+'</div>'}
 function dashboard(){
   if(S.showVp==null)S.showVp=!!ls.get('ceker:showvp');
-  var ks=listKeys(),vpN=ks.filter(isVP).length,ks0=ks.filter(function(k){return !isVP(k)}),done=ks0.filter(function(k){return listStat(k).st==='ok'}).length,html='';
-  html+='<div class="dash"><b>Danas: '+done+' / '+ks0.length+' spakovano</b><span>Dodirni rezervaciju ili samo skeniraj artikal.</span>'+srceLbl()+''+
+  var ks=listKeys();if(uloga()==='vp')ks=ks.filter(isVP);
+  var vpN=ks.filter(tudja).length,ks0=ks.filter(function(k){return !tudja(k)}),done=ks0.filter(function(k){return listStat(k).st==='ok'}).length,html='';
+  html+='<div class="dash"><b>Danas: '+done+' / '+ks0.length+' spakovano</b><span>Dodirni rezervaciju ili samo skeniraj artikal.</span>'+(uloga()==='vp'?'<span style="display:block;margin-top:4px;color:#c25e00;font-weight:700">🟧 Uloga: Veleprodaja</span>':'')+srceLbl()+''+
     '<div class="row" style="margin-top:10px">'+
     '<button class="btn k" type="button" id="dashNew" style="flex:1;height:40px;font-size:14px">+ Nova lista / Početna</button>'+
     '<button class="btn srvonly" type="button" id="dashSrv" style="flex:1;height:40px;font-size:14px;justify-content:center;align-items:center">Sa servera</button>'+
@@ -679,9 +684,9 @@ function dashboard(){
   var prevSec=null;
   ks.forEach(function(k){var m=M(k),s=listStat(k);
     var qh=qHit(k);if(!qh.ok)return;
-    var sec=isVP(k)?'vp':s.st==='ok'?'ok':m.type;
+    var sec=tudja(k)?'vp':s.st==='ok'?'ok':m.type;
     if(sec!==prevSec){
-      html+=sec==='vp'?'<button type="button" class="btn" data-showvp="1" style="width:100%;margin-top:16px;justify-content:space-between;display:flex;align-items:center;background:#fff4e6;color:#c25e00"><span>🟧 Veleprodaja — samo pregled ('+vpN+')'+(function(){var n=ks.filter(function(k){return isVP(k)&&(S.items.some(function(x){return x.list===k&&x.chg})||(S.pend2||[]).some(function(p){return p.name===M(k).file}))}).length;return n?' · 🟪 izmenjeno: '+n:''})()+'</span><span>'+(S.showVp||S.q?'▾ sakrij':'▸ prikaži')+'</span></button>':sec==='ok'?'<button type="button" class="btn" data-showok="1" style="width:100%;margin-top:16px;justify-content:space-between;display:flex;align-items:center;background:var(--okbg);color:var(--ok)"><span>✅ Spakovano ('+done+')</span><span>'+(S.showOk?'▾ sakrij':'▸ prikaži')+'</span></button>':'<p class="lead sm">'+(sec==='por'?'Maloprodaja (KP, Kupinda, sajt)':'Rezervacije')+'</p>';
+      html+=sec==='vp'?'<button type="button" class="btn" data-showvp="1" style="width:100%;margin-top:16px;justify-content:space-between;display:flex;align-items:center;background:#fff4e6;color:#c25e00"><span>🟧 Veleprodaja — samo pregled ('+vpN+')'+(function(){var n=ks.filter(function(k){return isVP(k)&&(S.items.some(function(x){return x.list===k&&x.chg})||(S.pend2||[]).some(function(p){return p.name===M(k).file}))}).length;return n?' · 🟪 izmenjeno: '+n:''})()+'</span><span>'+(S.showVp||S.q?'▾ sakrij':'▸ prikaži')+'</span></button>':sec==='ok'?'<button type="button" class="btn" data-showok="1" style="width:100%;margin-top:16px;justify-content:space-between;display:flex;align-items:center;background:var(--okbg);color:var(--ok)"><span>✅ Spakovano ('+done+')</span><span>'+(S.showOk?'▾ sakrij':'▸ prikaži')+'</span></button>':'<p class="lead sm">'+(sec==='por'?'Maloprodaja (KP, Kupinda, sajt)':uloga()==='vp'?'🟧 Veleprodaja':'Rezervacije')+'</p>';
       prevSec=sec;
     }
     if(sec==='ok'&&!S.showOk&&!S.q)return;
@@ -838,8 +843,8 @@ function onCode(raw,cam){
   if(S.mode!=='get'&&curDone()){lg('spisak',{list:S.cur,auto:1});setCur(null);toGet();save();render()}
   var prov=S.mode==='prov';
   if(!S.cur){
-    var all=matchIn(S.items.filter(function(x){return !isVP(x.list)}),c),open=all.filter(function(x){return x[F]<x.kol}),pick=(open[0]||all[0]);
-    if(!pick){var vpx=matchIn(S.items.filter(function(x){return isVP(x.list)}),c)[0];beep(false);toast(vpx?'Ovo je samo u veleprodaji ('+listTitle(vpx.list)+') — ako je pakuješ, otvori je ručno':'NIJE NI U JEDNOJ REZERVACIJI: '+c,'r');return}
+    var all=matchIn(S.items.filter(function(x){return !tudja(x.list)}),c),open=all.filter(function(x){return x[F]<x.kol}),pick=(open[0]||all[0]);
+    if(!pick){var vpx=uloga()==='vp'?null:matchIn(S.items.filter(function(x){return isVP(x.list)}),c)[0];beep(false);toast(vpx?'Ovo je samo u veleprodaji ('+listTitle(vpx.list)+') — ako je pakuješ, otvori je ručno':'NIJE NI U JEDNOJ REZERVACIJI: '+c,'r');return}
     var ls2=[];open.forEach(function(x){if(ls2.indexOf(x.list)<0)ls2.push(x.list)});
     if(ls2.length>1){openPick(c,ls2);return}
     goList(pick.list);toast('Otvoreno: '+listTitle(pick.list),'y');
@@ -1279,8 +1284,10 @@ function showLog(){toast('Učitavam dnevnik…','y');api('dnevnik').then(functio
   $('dfT').textContent='Dnevnik spakovanog';$('dfS').textContent=rows.length?('Ukupno zapisa: '+rows.length):'Još ništa nije spakovano.';
   $('dfL').innerHTML=Object.keys(by).map(function(d){var p=d.split('-');return '<b>'+esc(p[2]+'.'+p[1]+'.'+p[0])+' — '+by[d].length+' spakovano</b>'+by[d].map(function(r){return '<div class="c-add">'+esc(r.h)+' · '+esc(r.rez)+(r.kup?' · '+esc(r.kup):'')+' · '+esc(r.n)+' st / '+esc(r.kom)+' kom · '+esc(r.ko)+(r.v&&r.v!=='v1'?' · '+esc(r.v):'')+'</div>'}).join('')}).join('');
   $('dfA').classList.add('hide');$('dfX').textContent='Zatvori';$('diff').classList.remove('hide')}).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
-function nameLbl(){var n=ls.get('ceker:ime');['nameBtn','nameBtn2'].forEach(function(i){$(i).textContent='Ime uređaja: '+(n||'nije upisano')})}
+function ulogaLbl(){try{$('ulogaBtn').textContent='Uloga: '+(uloga()==='vp'?'🟧 Veleprodaja':'Maloprodaja')}catch(e){}}
+function nameLbl(){ulogaLbl();var n=ls.get('ceker:ime');['nameBtn','nameBtn2'].forEach(function(i){$(i).textContent='Ime uređaja: '+(n||'nije upisano')})}
 nameLbl();
+$('ulogaBtn').onclick=function(){var vp=uloga()!=='vp';if(!confirm(vp?'Prebaci ovaj uređaj na VELEPRODAJU?\n\nVidi i radi samo VP rezervacije, maloprodaja se sakriva.':'Vrati ovaj uređaj na MALOPRODAJU?\n\nVP rezervacije su opet samo pregled na dnu.'))return;ls.set('ceker:uloga',vp?'vp':'mp');lg('uloga',{u:vp?'vp':'mp'});ulogaLbl();toast('Uloga: '+(vp?'Veleprodaja':'Maloprodaja'),'g');render()};
 $('nameBtn').onclick=$('nameBtn2').onclick=function(){askKey(KEY?'Upiši ime ovog uređaja (npr. Borko-PDA, Borko-Unos, Sreten). Ključ ostavi prazan ako je već upisan.':null);setTimeout(function(){try{$('imeIn').focus()}catch(e){}},50)};
 function boxLbl(){$('boxBtn').textContent='Kutija: '+boxSize()+' porudžbina'}boxLbl();
 $('boxBtn').onclick=function(){var opts=[4,5,6,8,10,12],i=opts.indexOf(boxSize());var n=opts[(i+1)%opts.length];ls.set('ceker:kutija',n);boxLbl();render();toast('Kutija = '+n+' porudžbina (Br. 1–'+n+' kutija 1…)','g')};

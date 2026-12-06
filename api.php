@@ -149,7 +149,7 @@ if ($a === 'stanje' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $st['spakovano'] = time(); $st['spak_v'] = $curV;
     $rez = kratko($_POST['rez'] ?? ''); $kup = kratko($_POST['kupac'] ?? '');
     $red = implode(';', [date('Y-m-d'), date('H:i'), $nm, $rez, $kup, $st['ko'], $st['n'], $st['kom'], 'v' . ($META[$nm]['v'] ?? 1)]) . "\n";
-    $dn = preg_match('/^TEST-/i', $nm) ? 'dnevnik-test.csv' : 'dnevnik.csv'; // probni fajlovi ne kvare pravi dnevnik
+    $dn = preg_match('/^TEST-/i', $nm) ? 'dnevnik-test.csv' : (preg_match('/^VP-/i', $nm) ? 'dnevnik-vp.csv' : 'dnevnik.csv'); // probni i veleprodajni fajlovi ne kvare pravi dnevnik
     if (!is_file("$dir/$dn")) file_put_contents("$dir/$dn", "datum;vreme;fajl;rezervacija;kupac;ko;stavki;kom;verzija\n");
     file_put_contents("$dir/$dn", $red, FILE_APPEND | LOCK_EX);
   } elseif (!empty($bilo['spakovano']) && $st['c'] >= $st['n'] && $st['n'] > 0) { $st['spakovano'] = $bilo['spakovano']; if (isset($bilo['spak_v'])) $st['spak_v'] = $bilo['spak_v']; }

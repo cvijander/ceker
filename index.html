@@ -155,12 +155,13 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 .lbp{background:#0b0f1c;color:#fff;border-radius:14px;padding:14px;text-align:center;margin-bottom:10px}.lbp b{display:block;font:800 44px/1.05 "Space Grotesk",sans-serif;margin:4px 0}.lbp span{font-size:16px;font-weight:600}.lbp small{font-size:13px;opacity:.8;display:block}
 .lbp.idle{background:var(--zone);color:var(--ink)}.lbp.idle b{font-size:26px}
 .bxs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.bxs span{background:var(--zone);border-radius:8px;padding:6px 10px;font:700 14px "Space Grotesk",sans-serif}.bxs span.ok{background:var(--ok);color:#fff}
+.lc-wrap.vp .lc{border-left:7px solid #f08c00;background:#fff4e6}.lc-wrap.vp .lt{color:#c25e00}
 </style>
 </head>
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v70</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v71</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -585,7 +586,8 @@ function inOrder(arr){arr=arr||V();var gi={};arr.slice().sort(function(a,b){retu
 function sum(arr,f){return arr.reduce(function(a,x){return a+f(x)},0)}
 function listStat(k){var a=S.items.filter(function(x){return x.list===k}),K=sum(a,function(x){return x.kol}),g=sum(a,function(x){return Math.min(x.got,x.kol)}),c=sum(a,function(x){return Math.min(x.chk,x.kol)});
   var st=c===K?'ok':g===K?'got':g>0||c>0?'part':'new';return {a:a,K:K,g:g,c:c,st:st}}
-function listTitle(k){var m=M(k);return m.type==='por'?'Maloprodaja · '+String(k).replace(/^Porudžbine\s*/,''):'Rez. '+k}
+function isVP(k){return /^VP-/i.test(M(k).file||'')}
+function listTitle(k){var m=M(k);return m.type==='por'?'Maloprodaja · '+String(k).replace(/^Porudžbine\s*/,''):(isVP(k)?'🟧 VP · ':'')+'Rez. '+k}
 function finishList(k){lg('zavrseno_rucno',{list:k});
   var a=S.items.filter(function(x){return x.list===k});
   if(!a.length)return;
@@ -647,7 +649,7 @@ function dashboard(){
     if(sec==='ok'&&!S.showOk)return;
     var orders=m.type==='por'?(function(){var o=[];s.a.forEach(function(x){if(o.indexOf(x.rez)<0)o.push(x.rez)});return o.length})():0;
     var isArm=armDelK===k;
-    html+='<div class="lc-wrap st-'+s.st+'"><button type="button" class="lc" data-list="'+esc(k)+'"><span class="lt">'+esc(listTitle(k))+'<em>'+lab[s.st]+'</em></span>'+
+    html+='<div class="lc-wrap st-'+s.st+(isVP(k)?' vp':'')+'"><button type="button" class="lc" data-list="'+esc(k)+'"><span class="lt">'+esc(listTitle(k))+'<em>'+lab[s.st]+'</em></span>'+
       (m.locked?'<span class="lkd">🔒 Zaključano — pakuješ ti</span>':'')+((S.returns||[]).some(function(r){return r.list===k})?'<span class="lkd rw">🟨 Ima artikala za vraćanje</span>':'')+(s.a.some(function(x){return x.chg})?'<span class="lkd nw">🟪 Izmenjena — pogledaj oznake</span>':'')+((S.pend2||[]).some(function(p){return p.name===m.file})?'<span class="lkd pw">✋ Izmena čeka tvoju odluku</span>':'')+(m.kupac?'<span class="lk">'+(/^MP\s/i.test(m.kupac)?'<i>MP</i> '+esc(m.kupac.replace(/^MP\s+/i,'')):esc(m.kupac))+'</span>':'')+
       (m.dIn&&m.dIn<danas()&&s.st!=='ok'?'<span class="lkd pw">📅 od '+esc(m.dIn.slice(8,10)+'.'+m.dIn.slice(5,7)+'.')+'</span>':'')+'<span class="ln">'+(orders?orders+' paketa · ':'')+s.a.length+' stavki · '+s.K+' kom</span>'+
       '<span class="bars"><span>Doneto <s><i style="width:'+(s.K?s.g/s.K*100:0)+'%"></i></s></span><span>Provereno <s><i style="width:'+(s.K?s.c/s.K*100:0)+'%"></i></s></span></span></button>'+

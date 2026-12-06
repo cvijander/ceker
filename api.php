@@ -73,7 +73,7 @@ if ($a === 'list') {
     if (!$m) { $m = ['v' => 1, 'sha' => sha1_file($f), 't' => filemtime($f), 'ko' => '']; $META[$n] = $m; meta_write($metaF, $META); }
     $lk = aktivan_lock($m);
     $pd = $m['pending'] ?? null; if ($pd && !is_file("$dir/cekanje/$n")) $pd = null;
-    $out[] = ['name' => $n, 'size' => filesize($f), 't' => $m['t'], 'v' => $m['v'], 'sha' => $m['sha'], 'ko' => $m['ko'] ?? '', 'lock' => $lk, 'pending' => $pd, 'hist' => $m['hist'] ?? [], 'stanje' => $m['stanje'] ?? null];
+    $out[] = ['name' => $n, 'size' => filesize($f), 't' => $m['t'], 'v' => $m['v'], 'sha' => $m['sha'], 'ko' => $m['ko'] ?? '', 'lock' => $lk, 'pending' => $pd, 'hist' => $m['hist'] ?? [], 'stanje' => $m['stanje'] ?? null, 'logik' => $m['logik'] ?? null];
   }
   usort($out, fn($x, $y) => $y['t'] <=> $x['t']);
   odgovor(['files' => $out, 'srce' => @json_decode(@file_get_contents("$dir/srce.json"), true)]);
@@ -172,6 +172,25 @@ if ($a === 'stanje' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   } elseif (!empty($bilo['spakovano']) && $st['c'] >= $st['n'] && $st['n'] > 0) { $st['spakovano'] = $bilo['spakovano']; if (isset($bilo['spak_v'])) $st['spak_v'] = $bilo['spak_v']; }
   $META[$nm]['stanje'] = $st; meta_write($metaF, $META);
   odgovor(['ok' => true]);
+}
+
+// Real. status VP rezervacija iz Logika (šalje LogikUCeker): Neverifikovan / Verifikovan
+if ($a === 'status' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+  $st = json_decode((string)($_POST['s'] ?? '{}'), true);
+  if (!is_array($st)) odgovor(['err' => 'Loš status'], 400);
+  $pun = ($_POST['pun'] ?? '') === '1';
+  $n = 0;
+  foreach ($st as $f => $v) {
+    $f = basename((string)$f);
+    if (!isset($META[$f]) || !is_scalar($v)) continue;
+    $META[$f]['logik'] = mb_substr(trim(preg_replace('/[\x00-\x1F<>]+/u', '', (string)$v)), 0, 40); $n++;
+  }
+  // Ceo Neverifikovan spisak je pregledan: VP koje su bile Neverifikovan, a sad ih nema → verifikovane (spakovane)
+  if ($pun) foreach ($META as $f => $m) {
+    if (strncasecmp($f, 'VP-', 3) === 0 && !isset($st[$f]) && strcasecmp($m['logik'] ?? '', 'Neverifikovan') === 0) { $META[$f]['logik'] = 'Verifikovan'; $n++; }
+  }
+  meta_write($metaF, $META);
+  odgovor(['ok' => true, 'n' => $n]);
 }
 
 if ($a === 'dnevnik') {

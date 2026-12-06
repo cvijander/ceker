@@ -1,7 +1,11 @@
 <?php
 // Čeker — prijem i deljenje PDF rezervacija između računara i telefona.
 // PROMENI ključ ispod (bilo koja reč/broj koju ćeš ukucati jednom na računaru i telefonu).
-const KLJUC = 'promeni-me-1234';
+// Ključevi: svako ima svoj. Da ukineš nekome pristup – obriši njegov red.
+const KLJUCEVI = [
+  'promeni-me-1234' => 'Borko',        // tvoj PDA, računar, LogikUCeker
+  'promeni-me-vp'      => 'Veleprodaja',  // kolega iz veleprodaje
+];
 const DANA_CUVANJA = 7;           // PDF-ovi stariji od ovoga se brišu sami
 const MAX_MB = 10;
 
@@ -20,8 +24,10 @@ $a = $_GET['a'] ?? '';
 if ($a === 'ping') odgovor(['ok' => true]);
 
 $key = $_SERVER['HTTP_X_KLJUC'] ?? ($_POST['k'] ?? '');
-if (KLJUC === 'promeni-me-1234') odgovor(['err' => 'Ključ nije podešen u api.php'], 500);
-if (!is_string($key) || !hash_equals(KLJUC, $key)) { usleep(400000); odgovor(['err' => 'Pogrešan ključ'], 403); }
+if (isset(KLJUCEVI['promeni-me-1234'])) odgovor(['err' => 'Ključ nije podešen u api.php'], 500);
+$KO_KLJUC = null;
+if (is_string($key)) foreach (KLJUCEVI as $k => $ime) if (hash_equals((string)$k, $key)) { $KO_KLJUC = $ime; break; }
+if ($KO_KLJUC === null) { usleep(400000); odgovor(['err' => 'Pogrešan ključ'], 403); }
 
 // meta podaci: verzija, otisak sadržaja (sha1), ko je poslao i kada
 $metaF = "$dir/meta.json";

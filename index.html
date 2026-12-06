@@ -162,7 +162,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v86</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v87</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -1292,7 +1292,7 @@ function schedStatus(k){if(!SRV||!KEY)return;clearTimeout(stT[k]);stT[k]=setTime
 function stLine(f){var s=f.stanje;if(!s)return '';var hm=function(t){return fmtT(t).split(' ')[1]};
   if(s.spakovano)return '<em class="stl ok">✅ Spakovano '+hm(s.spakovano)+' · '+esc(s.ko)+'</em>';
   return '<em class="stl">'+esc(s.ko)+' · doneto '+s.g+'/'+s.n+' · provereno '+s.c+'/'+s.n+' · '+hm(s.t)+'</em>'}
-function showLog(){toast('Učitavam dnevnik…','y');api('dnevnik').then(function(j){
+function showLog(){toast('Učitavam dnevnik…','y');api(uloga()==='vp'?'dnevnik&vrsta=vp':'dnevnik').then(function(j){
   var rows=j.rows.slice().reverse().map(function(r){var p=r.split(';');return {d:p[0],h:p[1],f:p[2],rez:p[3],kup:p[4],ko:p[5],n:p[6],kom:p[7],v:p[8]}});
   if(uloga()==='vp')rows=rows.filter(function(r){return /^VP-/i.test(r.f||'')});
   var by={};rows.forEach(function(r){(by[r.d]=by[r.d]||[]).push(r)});

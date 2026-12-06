@@ -194,7 +194,8 @@ if ($a === 'status' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if ($a === 'dnevnik') {
-  $rows = []; if (is_file("$dir/dnevnik.csv")) { $l = file("$dir/dnevnik.csv", FILE_IGNORE_NEW_LINES); array_shift($l); $rows = array_slice($l, -300); }
+  $df = ($_GET['vrsta'] ?? '') === 'vp' ? 'dnevnik-vp.csv' : 'dnevnik.csv';   // veleprodaja ima svoj dnevnik
+  $rows = []; if (is_file("$dir/$df")) { $l = file("$dir/$df", FILE_IGNORE_NEW_LINES); array_shift($l); $rows = array_slice($l, -300); }
   odgovor(['rows' => $rows]);
 }
 

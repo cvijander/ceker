@@ -673,8 +673,9 @@ function srceLbl(){if(!SRCE||!SRCE.t)return '';var now=Date.now()/1000,kas=SRCE.
 function dashboard(){
   if(S.showVp==null)S.showVp=!!ls.get('ceker:showvp');
   var ks=listKeys();if(uloga()==='vp')ks=ks.filter(isVP);
-  var vpN=ks.filter(tudja).length,ks0=ks.filter(function(k){return !tudja(k)&&!vpGotova(k)}),done=ks0.filter(function(k){return listStat(k).st==='ok'}).length,html='';
-  html+='<div class="dash"><b>Danas: '+done+' / '+ks0.length+' spakovano</b><span>Dodirni rezervaciju ili samo skeniraj artikal.</span>'+(uloga()==='vp'?'<span style="display:block;margin-top:4px;color:#c25e00;font-weight:700">🟧 Uloga: Veleprodaja</span>':'')+srceLbl()+''+
+  var vpN=ks.filter(tudja).length,ks0=ks.filter(function(k){return !tudja(k)}),done=ks0.filter(function(k){return listStat(k).st==='ok'}).length,html='';
+  var nGot=ks0.filter(vpGotova).length,dn=ks0.filter(function(k){return vpGotova(k)||listStat(k).st==='ok'}).length;
+  html+='<div class="dash"><b>Danas: '+dn+' / '+ks0.length+' spakovano</b>'+(nGot?'<span style="display:block;color:var(--ok)">od toga ✅ verifikovano u Logiku: '+nGot+'</span>':'')+'<span>Dodirni rezervaciju ili samo skeniraj artikal.</span>'+(uloga()==='vp'?'<span style="display:block;margin-top:4px;color:#c25e00;font-weight:700">🟧 Uloga: Veleprodaja</span>':'')+srceLbl()+''+
     '<div class="row" style="margin-top:10px">'+
     '<button class="btn k" type="button" id="dashNew" style="flex:1;height:40px;font-size:14px">+ Nova lista / Početna</button>'+
     '<button class="btn srvonly" type="button" id="dashSrv" style="flex:1;height:40px;font-size:14px;justify-content:center;align-items:center">Sa servera</button>'+
@@ -682,6 +683,7 @@ function dashboard(){
     (S.q?'<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1;font-weight:700">🔎 „'+esc(S.q)+'” — '+ks.filter(function(k){return qHit(k).ok}).length+' nađeno</span><button class="btn bad" type="button" id="dashQx" style="height:40px;font-size:14px">✕ Poništi</button></div>'
       :'<button class="btn" type="button" id="dashQ" style="width:100%;margin-top:8px;height:40px;font-size:14px">🔎 Traži kupca / rezervaciju</button>')+
     '<button class="btn" type="button" id="dashSort" style="width:100%;margin-top:8px;height:40px;font-size:14px">↕ Redosled: '+({dolazak:'po dolasku',vise:'prvo sa VIŠE stavki',manje:'prvo sa MANJE stavki'})[sortListe()]+'</button>'+
+    '<button class="btn" type="button" id="dashLog" style="width:100%;margin-top:8px;height:40px;font-size:14px">📒 Dnevnik spakovanog</button>'+
     '</div>';
   var lab={new:'Nije počelo',part:'Donosi se',got:'Doneto — čeka proveru',ok:'Provereno — pakuj ✓'};
   var prevSec=null;
@@ -943,6 +945,7 @@ $('items').addEventListener('click',function(e){
   if(e.target.id==='back2'){toGet();setCur(null);save();render();return}
   if(e.target.id==='dashNew'){if(!confirm('Skloniti SVE liste sa ovog uređaja i otići na Početnu?\n\nNa serveru ostaju – vratiš ih sa „Učitaj današnje“.'))return;save();S.items=[];S.cur=null;ls.set('ceker:last','');render();return}
   if(e.target.id==='dashSrv'){listSrv();return}
+  if(e.target.id==='dashLog'){if(!KEY){askKey();return}showLog();return}
   if(e.target.id==='dashQ'){var qq=prompt('Traži kupca, broj rezervacije ili porudžbine:',S.qLast||'');if(qq!=null&&qq.trim()){S.q=qq.trim();S.qLast=S.q}render();return}
   if(e.target.id==='dashQx'){S.q='';render();return}
   if(e.target.id==='dashSort'){var nx={dolazak:'vise',vise:'manje',manje:'dolazak'}[sortListe()];ls.set('ceker:sortListe',nx);render();return}

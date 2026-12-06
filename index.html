@@ -1079,7 +1079,7 @@ $('srvLoad').onclick=function(){
   loadSrvNames(names);
 };
 $('srvClose').onclick=closeSrv;
-$('keySave').onclick=function(){var k=$('keyIn').value.trim();if(k){KEY=k;ls.set('ceker:key',KEY)}var im=$('imeIn').value.trim();if(im){ls.set('ceker:ime',im);try{nameLbl()}catch(e){}toast('Ime uređaja: '+im,'g')}$('keyIn').value='';listSrv()};
+$('keySave').onclick=function(){var k=$('keyIn').value.trim();if(k){KEY=k;ls.set('ceker:key',KEY);if(/^vp-/i.test(k)&&uloga()!=='vp'){ls.set('ceker:uloga','vp');lg('uloga',{u:'vp',auto:1});ulogaLbl();setTimeout(function(){toast('Ključ veleprodaje → uloga: 🟧 Veleprodaja','g')},1500)}}var im=$('imeIn').value.trim();if(im){ls.set('ceker:ime',im);try{nameLbl()}catch(e){}toast('Ime uređaja: '+im,'g')}$('keyIn').value='';listSrv()};
 ['fromSrv','fromSrv2'].forEach(function(id){$(id).onclick=listSrv});
 $('todayBtn').onclick=function(){if(!KEY){askKey();return}loadToday()};
 ['up','up2'].forEach(function(id){$(id).onchange=function(){var inp=this,f=[].slice.call(this.files);if(!f.length)return;
@@ -1300,6 +1300,8 @@ function showLog(){toast('Učitavam dnevnik…','y');api('dnevnik').then(functio
   $('dfA').classList.add('hide');$('dfX').textContent='Zatvori';$('diff').classList.remove('hide')}).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
 function ulogaLbl(){['ulogaBtn','ulogaBtn2'].forEach(function(i){try{$(i).textContent='Uloga: '+(uloga()==='vp'?'🟧 Veleprodaja':'Maloprodaja')}catch(e){}})}
 function nameLbl(){ulogaLbl();var n=ls.get('ceker:ime');['nameBtn','nameBtn2'].forEach(function(i){$(i).textContent='Ime uređaja: '+(n||'nije upisano')})}
+// Ključ veleprodaje (vp-…) → uloga Veleprodaja, ako uloga još nije birana
+try{if(KEY&&/^vp-/i.test(KEY)&&ls.get('ceker:uloga')==null)ls.set('ceker:uloga','vp')}catch(e){}
 nameLbl();
 $('ulogaBtn2').onclick=function(){$('moreP').classList.add('hide');$('moreBtn').textContent='⋯ Više';$('ulogaBtn').onclick()};
 $('ulogaBtn').onclick=function(){var vp=uloga()!=='vp';if(!confirm(vp?'Prebaci ovaj uređaj na VELEPRODAJU?\n\nVidi i radi samo VP rezervacije, maloprodaja se sakriva.':'Vrati ovaj uređaj na MALOPRODAJU?\n\nVP rezervacije su opet samo pregled na dnu.'))return;ls.set('ceker:uloga',vp?'vp':'mp');lg('uloga',{u:vp?'vp':'mp'});ulogaLbl();toast('Uloga: '+(vp?'Veleprodaja':'Maloprodaja'),'g');render()};

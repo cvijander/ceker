@@ -162,7 +162,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v78</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v79</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -331,7 +331,14 @@ function parseRez(items){
     if(a)adresa=a.replace(/^adresa isporuke:?\s*/i,'');
     kupac=lines.find(l=>!/^(adresa|pib|mb|datum|mesto)/i.test(norm(l))&&/[a-z]/i.test(l))||'';
   }catch(e){}
-  return {rezNo,kupac,adresa,items:out,err:out.length?'':'Tabela pronađena, ali nijedna stavka nije prepoznata.'};
+  // Komentar iz Logika = red "Trebovanje/Porudžbenica: …" (do reda "Slovima:")
+  let komentar='';
+  try{
+    const tw=words.find(w=>/^trebovanje/.test(norm(w.s)));
+    if(tw){const sl=words.find(w=>/^slovima/.test(norm(w.s))&&w.p===tw.p&&w.y>tw.y);
+      komentar=words.filter(w=>w!==tw&&w.p===tw.p&&w.y>=tw.y-2&&(sl?w.y<sl.y-2:w.y<=tw.y+2)).sort((a,b)=>a.y-b.y||a.x-b.x).map(w=>w.s).join(' ').trim();}
+  }catch(e){}
+  return {rezNo,kupac,adresa,komentar,items:out,err:out.length?'':'Tabela pronađena, ali nijedna stavka nije prepoznata.'};
 }
 
 function parsePor(items){
@@ -963,7 +970,7 @@ async function readPdf(files,opt){opt=opt||{};
   $('msg').textContent='Čitam PDF…';var raw=[],all=[],nos=[],bad=[],anyM=false,meta={};
   for(var i=0;i<files.length;i++){
     try{var r=await readOne(files[i],raw);if(r.err||!r.items.length){bad.push(files[i].name+' ('+(r.err||'nema stavki')+')');continue}
-      var no=r.rezNo||files[i].name;nos.push(no);meta[no]={type:r.multi?'por':'rez',kupac:r.kupac||'',adresa:r.adresa||'',order:i,file:files[i].name};
+      var no=r.rezNo||files[i].name;nos.push(no);meta[no]={type:r.multi?'por':'rez',kupac:r.kupac||'',adresa:r.adresa||'',komentar:r.komentar||'',order:i,file:files[i].name};
       r.items.forEach(function(it){it.list=no;if(!r.multi){it.rez=no;it.id=no+'#'+it.rb}else{it.id=no+'|'+it.id}all.push(it)});if(r.multi)anyM=true}
     catch(e){bad.push(files[i].name+' (greška: '+(e&&e.message||e)+')')}
   }
@@ -1148,7 +1155,9 @@ function mergeUpdate(newItems,src,meta){
   S.returns=S.returns||[];
   S.removed=S.removed||[];var srcBy={};(src||[]).forEach(function(x){srcBy[x.name]=x});
   Object.keys(oldMap).forEach(function(k){oldMap[k].forEach(function(o){changes.push({t:'del',it:o});var sx=srcBy[(S.meta&&S.meta[o.list]&&S.meta[o.list].file)||'']||{};S.removed.push({list:o.list,ean:o.ean,sifra:o.sifra,naziv:o.naziv,ko:sx.ko||'',t:sx.t||Math.round(Date.now()/1000)});var n=Math.max(o.got||0,o.chk||0);if(n>0)S.returns.push({id:'R'+Date.now()+Math.random().toString(36).slice(2,6),list:o.list,rez:o.rez,mesto:o.mesto,sifra:o.sifra,naziv:o.naziv,n:n})})});
-  var oldM=S.meta||{};Object.keys(oldM).forEach(function(k){if(okF[oldM[k].file]&&!(meta||{})[k])delete oldM[k]});
+  var oldM=S.meta||{};
+  var glava=[];Object.keys(meta||{}).forEach(function(k){if(oldM[k]&&meta[k].type!=='por')glava=glava.concat(diffHead(oldM[k],meta[k],(listKeys().length>1?listTitle(k)+' · ':'')))});
+  Object.keys(oldM).forEach(function(k){if(okF[oldM[k].file]&&!(meta||{})[k])delete oldM[k]});
   Object.keys(meta||{}).forEach(function(k){var o=oldM[k];if(o){meta[k].order=o.order;['locked','dnevnik','dIn'].forEach(function(f){if(o[f])meta[k][f]=o[f]})}else meta[k].order=1000+meta[k].order;oldM[k]=meta[k]});
   S.items=keep.concat(newItems);S.meta=oldM;fixItems();
   var sn={};(src||[]).forEach(function(x){sn[x.name]=1});S.src=(S.src||[]).filter(function(x){return !sn[x.name]}).concat(src||[]);S.pending=null;S.changes=changes.map(function(c){var it=c.it;var por=M(it.list).type==='por';
@@ -1157,6 +1166,7 @@ function mergeUpdate(newItems,src,meta){
     if(c.t==='kol')return {c:'kol',txt:'Promenjena količina: '+nm+' — bilo '+c.from+', sada '+it.kol+(it.got>it.kol?' (imaš '+it.got+' — vrati '+(it.got-it.kol)+')':'')};
     return {c:'del',txt:'Uklonjeno: '+nm+(it.got>0?' — VRATI '+it.got+' kom na mesto':'')};
   });
+  S.changes=glava.concat(S.changes);
   save();render();
   toast(S.changes.length?('Izmene učitane: '+S.changes.length):'Učitano — stavke su iste, nema promena','g');
 }
@@ -1188,6 +1198,10 @@ function diffItems(oldA,newA){
   Object.keys(om).forEach(function(k){om[k].forEach(function(o){out.push({c:'del',txt:'Uklonjeno: '+((o.mesto&&o.mesto[0])||'')+' · '+o.sifra+' '+String(o.naziv||'').slice(0,45)+' — '+o.kol+' kom'})})});
   return out;
 }
+// Promene u zaglavlju rezervacije (kupac, adresa isporuke, komentar) – bitno za pakovanje
+function diffHead(a,b,pre){var out=[];a=a||{};b=b||{};
+  [['kupac','Kupac'],['adresa','Adresa isporuke'],['komentar','Komentar']].forEach(function(f){var x=String(a[f[0]]||'').trim(),y=String(b[f[0]]||'').trim();
+    if(x!==y)out.push({c:'kol',txt:(pre||'')+f[1]+': „'+(x||'—')+'” → „'+(y||'—')+'”'})});return out}
 var dfFile=null;
 function showDiff(title,sub,changes,actions){$('dfT').textContent=title;$('dfS').textContent=sub;
   $('dfL').innerHTML=changes.length?changes.map(function(c){return '<div class="c-'+c.c+'">'+esc(c.txt)+'</div>'}).join(''):'<div>Nema razlike u artiklima i količinama.</div>';
@@ -1195,11 +1209,11 @@ function showDiff(title,sub,changes,actions){$('dfT').textContent=title;$('dfS')
 function closeDiff(){$('diff').classList.add('hide');dfFile=null;setTimeout(focusCode,50)}
 function viewPending(n){var f=srvFiles[n]||{},p=f.pending||{};dfFile=n;toast('Učitavam izmenu…','y');
   Promise.all([getBuf(n),getBuf(n,'&cekanje=1')]).then(function(b){return Promise.all([parseBuf(n,b[0]),parseBuf(n,b[1])])}).then(function(r){
-    showDiff('Izmena na čekanju',(p.ko||'Kolega')+' je poslao izmenu u '+fmtT(p.t||0).split(' ')[1]+' za '+n+'. Možeš da odlučiš i kasnije — „Zatvori” ostavlja izmenu da čeka. Tvoje brojanje ostaje kad prihvatiš.',diffItems(r[0].items,r[1].items),true)})
+    showDiff('Izmena na čekanju',(p.ko||'Kolega')+' je poslao izmenu u '+fmtT(p.t||0).split(' ')[1]+' za '+n+'. Možeš da odlučiš i kasnije — „Zatvori” ostavlja izmenu da čeka. Tvoje brojanje ostaje kad prihvatiš.',diffHead(r[0],r[1]).concat(diffItems(r[0].items,r[1].items)),true)})
    .catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
 function viewHistory(n){var f=srvFiles[n]||{};if(!f.hist||!f.hist.length){toast('Ovo je i dalje početna verzija','y');return}var v0=f.hist[0];
   Promise.all([getBuf(n,'&v='+v0.v),getBuf(n)]).then(function(b){return Promise.all([parseBuf(n,b[0]),parseBuf(n,b[1])])}).then(function(r){
-    showDiff('Početna → sadašnja','v'+v0.v+' ('+fmtT(v0.t)+(v0.ko?', '+v0.ko:'')+') → v'+f.v+' ('+fmtT(f.t)+(f.ko?', '+f.ko:'')+')',diffItems(r[0].items,r[1].items),false)})
+    showDiff('Početna → sadašnja','v'+v0.v+' ('+fmtT(v0.t)+(v0.ko?', '+v0.ko:'')+') → v'+f.v+' ('+fmtT(f.t)+(f.ko?', '+f.ko:'')+')',diffHead(r[0],r[1]).concat(diffItems(r[0].items,r[1].items)),false)})
    .catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
 $('dfOk').onclick=function(){var n=dfFile;if(!n)return;var fd=new FormData();fd.append('n',n);closeDiff();
   api('prihvati',{method:'POST',body:fd}).then(function(){S.pend2=null;toast('Izmena prihvaćena','g');loadUpdates()}).catch(function(e){toast('Greška: '+e.message,'r')})};

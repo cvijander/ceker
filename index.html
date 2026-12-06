@@ -162,7 +162,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v87</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v88</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -608,6 +608,8 @@ function isVP(k){return /^VP-/i.test(M(k).file||'')}
 function uloga(){return ls.get('ceker:uloga')==='vp'?'vp':'mp'}
 function tudja(k){return uloga()==='vp'?!isVP(k):isVP(k)}
 // VP koja je u Logiku Verifikovan = veleprodaja ju je već spakovala (pratimo samo izmene)
+// Neko drugi radi ovu listu (zaključao je na serveru)
+function tudjiLock(k){var sf=srvFiles[fileOf(k)];return sf&&sf.lock&&sf.lock.ko&&sf.lock.ko!==me()?sf.lock:null}
 function vpGotova(k){if(!isVP(k))return false;var sf=srvFiles[fileOf(k)];return !!(sf&&/^verifikovan$/i.test(String(sf.logik||'').trim()))}
 function listTitle(k){var m=M(k);return m.type==='por'?'Maloprodaja · '+String(k).replace(/^Porudžbine\s*/,''):(isVP(k)?'🟧 VP · ':'')+'Rez. '+k}
 function finishList(k){lg('zavrseno_rucno',{list:k});
@@ -701,7 +703,7 @@ function dashboard(){
     var orders=m.type==='por'?(function(){var o=[];s.a.forEach(function(x){if(o.indexOf(x.rez)<0)o.push(x.rez)});return o.length})():0;
     var isArm=armDelK===k;
     html+='<div class="lc-wrap st-'+s.st+(isVP(k)?' vp':'')+'"><button type="button" class="lc" data-list="'+esc(k)+'"><span class="lt">'+esc(listTitle(k))+'<em>'+lab[s.st]+'</em></span>'+
-      (qh.ord.length?'<span class="lkd" style="color:#1864ab">🔎 '+qh.ord.slice(0,4).map(esc).join('<br>🔎 ')+(qh.ord.length>4?'<br>… još '+(qh.ord.length-4):'')+'</span>':'')+(vpGotova(k)?'<span class="lkd" style="color:var(--ok)">✅ Verifikovano u Logiku — ne pakuje se, samo pratimo izmene</span>':'')+(m.locked?'<span class="lkd">🔒 Zaključano — pakuješ ti</span>':'')+((S.returns||[]).some(function(r){return r.list===k})?'<span class="lkd rw">🟨 Ima artikala za vraćanje</span>':'')+(s.a.some(function(x){return x.chg})?'<span class="lkd nw">🟪 Izmenjena — pogledaj oznake</span>':'')+((S.pend2||[]).some(function(p){return p.name===m.file})?'<span class="lkd pw">✋ Izmena čeka tvoju odluku</span>':'')+(m.kupac?'<span class="lk">'+(/^MP\s/i.test(m.kupac)?'<i>MP</i> '+esc(m.kupac.replace(/^MP\s+/i,'')):esc(m.kupac))+'</span>':'')+
+      (qh.ord.length?'<span class="lkd" style="color:#1864ab">🔎 '+qh.ord.slice(0,4).map(esc).join('<br>🔎 ')+(qh.ord.length>4?'<br>… još '+(qh.ord.length-4):'')+'</span>':'')+(function(){var tl=tudjiLock(k);return tl?'<span class="lkd" style="color:#c92a2a">👤 Radi: '+esc(tl.ko)+(tl.t?' od '+esc(fmtT(tl.t).split(' ')[1]||''):'')+' — ne diraj</span>':''})()+(vpGotova(k)?'<span class="lkd" style="color:var(--ok)">✅ Verifikovano u Logiku — ne pakuje se, samo pratimo izmene</span>':'')+(m.locked?'<span class="lkd">🔒 Zaključano — pakuješ ti</span>':'')+((S.returns||[]).some(function(r){return r.list===k})?'<span class="lkd rw">🟨 Ima artikala za vraćanje</span>':'')+(s.a.some(function(x){return x.chg})?'<span class="lkd nw">🟪 Izmenjena — pogledaj oznake</span>':'')+((S.pend2||[]).some(function(p){return p.name===m.file})?'<span class="lkd pw">✋ Izmena čeka tvoju odluku</span>':'')+(m.kupac?'<span class="lk">'+(/^MP\s/i.test(m.kupac)?'<i>MP</i> '+esc(m.kupac.replace(/^MP\s+/i,'')):esc(m.kupac))+'</span>':'')+
       (m.dIn&&m.dIn<danas()&&s.st!=='ok'?'<span class="lkd pw">📅 od '+esc(m.dIn.slice(8,10)+'.'+m.dIn.slice(5,7)+'.')+'</span>':'')+'<span class="ln">'+(orders?orders+' paketa · ':'')+s.a.length+' stavki · '+s.K+' kom</span>'+
       '<span class="bars"><span>Doneto <s><i style="width:'+(s.K?s.g/s.K*100:0)+'%"></i></s></span><span>Provereno <s><i style="width:'+(s.K?s.c/s.K*100:0)+'%"></i></s></span></span></button>'+
       '<div class="lc-act">'+
@@ -853,7 +855,7 @@ function onCode(raw,cam){
   if(S.mode!=='get'&&curDone()){lg('spisak',{list:S.cur,auto:1});setCur(null);toGet();save();render()}
   var prov=S.mode==='prov';
   if(!S.cur){
-    var all=matchIn(S.items.filter(function(x){return !tudja(x.list)&&!vpGotova(x.list)}),c),open=all.filter(function(x){return x[F]<x.kol}),pick=(open[0]||all[0]);
+    var all=matchIn(S.items.filter(function(x){return !tudja(x.list)&&!vpGotova(x.list)&&!tudjiLock(x.list)}),c),open=all.filter(function(x){return x[F]<x.kol}),pick=(open[0]||all[0]);
     if(!pick){var vpx=uloga()==='vp'?null:matchIn(S.items.filter(function(x){return isVP(x.list)}),c)[0];beep(false);toast(vpx?'Ovo je samo u veleprodaji ('+listTitle(vpx.list)+') — ako je pakuješ, otvori je ručno':'NIJE NI U JEDNOJ REZERVACIJI: '+c,'r');return}
     var ls2=[];open.forEach(function(x){if(ls2.indexOf(x.list)<0)ls2.push(x.list)});
     if(ls2.length>1){openPick(c,ls2);return}

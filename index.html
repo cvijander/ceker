@@ -162,7 +162,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v79</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v80</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -657,10 +657,16 @@ function qHit(k){var q=qn(S.q).trim();if(!q)return {ok:true,ord:[]};var m=M(k),w
   if(has(listTitle(k)+' '+(m.kupac||'')+' '+k+' '+(m.file||'')))return {ok:true,ord:[]};
   var ord=[];S.items.forEach(function(x){if(x.list===k&&x.rez&&ord.indexOf(x.rez)<0&&has(x.rez))ord.push(x.rez)});
   return {ok:ord.length>0,ord:ord}}
+// "Srce" LogikUCeker-a: kad je poslednji put prošao i kad je sledeći prolaz
+var SRCE=null;
+function srceLbl(){if(!SRCE||!SRCE.t)return '';var now=Date.now()/1000,kas=SRCE.sledeci?now>SRCE.sledeci+15*60:now>SRCE.t+40*60;
+  var hm=function(t){var d=new Date(t*1000);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)};
+  var dan=new Date(SRCE.t*1000).toDateString()===new Date().toDateString();
+  return '<div class="srce" style="margin-top:8px;font:600 13px Inter,sans-serif;color:'+(kas?'#c92a2a':'#2b8a3e')+'">'+(kas?'🔴':'🟢')+' Logik→Čeker: poslednji prolaz '+(dan?'':'(ne danas) ')+hm(SRCE.t)+(SRCE.sledeci&&!kas?' · sledeći ~'+hm(SRCE.sledeci):'')+(SRCE.poruka?'<br><span style="font-weight:400;color:var(--mut)">'+esc(SRCE.poruka)+'</span>':'')+'</div>'}
 function dashboard(){
   if(S.showVp==null)S.showVp=!!ls.get('ceker:showvp');
   var ks=listKeys(),vpN=ks.filter(isVP).length,ks0=ks.filter(function(k){return !isVP(k)}),done=ks0.filter(function(k){return listStat(k).st==='ok'}).length,html='';
-  html+='<div class="dash"><b>Danas: '+done+' / '+ks0.length+' spakovano</b><span>Dodirni rezervaciju ili samo skeniraj artikal.</span>'+
+  html+='<div class="dash"><b>Danas: '+done+' / '+ks0.length+' spakovano</b><span>Dodirni rezervaciju ili samo skeniraj artikal.</span>'+srceLbl()+''+
     '<div class="row" style="margin-top:10px">'+
     '<button class="btn k" type="button" id="dashNew" style="flex:1;height:40px;font-size:14px">+ Nova lista / Početna</button>'+
     '<button class="btn srvonly" type="button" id="dashSrv" style="flex:1;height:40px;font-size:14px;justify-content:center;align-items:center">Sa servera</button>'+
@@ -1119,6 +1125,7 @@ function checkSrv(){
   if(!SRV||!KEY||!S.items.length||document.visibilityState==='hidden'||busy()||!$('diff').classList.contains('hide'))return;
   api('list').then(function(j){
     j.files.forEach(function(f){srvFiles[f.name]=f});
+    SRCE=j.srce||null;
     var SS=S.src||[];var ch=SS.filter(function(s){var f=srvFiles[s.name];return f&&f.sha&&s.sha&&f.sha!==s.sha});
     var key=ch.map(function(s){return s.name+srvFiles[s.name].sha}).join(',');
     S.pending=ch.length?ch.map(function(s){var f=srvFiles[s.name];return {name:s.name,v:f.v,t:f.t,ko:f.ko}}):null;

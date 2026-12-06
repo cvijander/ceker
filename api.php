@@ -49,6 +49,17 @@ function ime($n) {
   return $n === '' ? '' : substr($n, 0, 80) . '.pdf';
 }
 
+// "Srce" LogikUCeker-a: posle svakog prolaza javi da je živ (Čeker na PDA prikazuje 🟢/🔴)
+if ($a === 'srce') {
+  if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $s = ['t' => time(), 'ko' => kratko($_POST['ko'] ?? ''), 'sledeci' => (int)($_POST['sledeci'] ?? 0),
+          'poruka' => mb_substr(trim(preg_replace('/[\x00-\x1F<>]+/u', '', (string)($_POST['poruka'] ?? ''))), 0, 160)];
+    file_put_contents("$dir/srce.json", json_encode($s, JSON_UNESCAPED_UNICODE), LOCK_EX);
+    odgovor(['ok' => true]);
+  }
+  odgovor(['srce' => @json_decode(@file_get_contents("$dir/srce.json"), true)]);
+}
+
 if ($a === 'list') {
   $out = [];
   foreach (glob("$dir/*.pdf") as $f) {
@@ -59,7 +70,7 @@ if ($a === 'list') {
     $out[] = ['name' => $n, 'size' => filesize($f), 't' => $m['t'], 'v' => $m['v'], 'sha' => $m['sha'], 'ko' => $m['ko'] ?? '', 'lock' => $lk, 'pending' => $pd, 'hist' => $m['hist'] ?? [], 'stanje' => $m['stanje'] ?? null];
   }
   usort($out, fn($x, $y) => $y['t'] <=> $x['t']);
-  odgovor(['files' => $out]);
+  odgovor(['files' => $out, 'srce' => @json_decode(@file_get_contents("$dir/srce.json"), true)]);
 }
 
 if ($a === 'get') {

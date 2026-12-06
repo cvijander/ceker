@@ -118,7 +118,7 @@ pre{white-space:pre-wrap;background:var(--zone);padding:10px;border-radius:8px;f
 .scan{margin-top:6px!important}.scan input,.scan .btn{height:44px!important}
 .tools .btn.more{margin-left:auto}#moreP{background:var(--zone);border-radius:10px;padding:6px}
 .toast{bottom:auto!important;top:120px;opacity:0;transform:translateY(-12px)!important;transition:opacity .15s,transform .15s!important;pointer-events:none}
-.toast.show{opacity:1;transform:none!important}
+.toast.show{opacity:1;transform:none!important;pointer-events:auto;cursor:pointer}
 .alarm .btn.lk{background:transparent;color:#fff;border:2px solid #fff;margin-top:10px;height:52px;font-size:16px}
 #lnkL{max-height:55vh;overflow:auto}.lnk{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px;margin-bottom:6px;font:inherit;font-size:14px;cursor:pointer}
 .lnk small{float:right;color:var(--mut)}.lnk.dn{opacity:.5}
@@ -162,7 +162,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v83</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v84</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -815,7 +815,10 @@ function render(hit){
 function normLoc(x){return String(x||'').toUpperCase().replace(/[\s\-_.]/g,'')}
 function atLoc(it){return Array.isArray(it.mesto)&&it.mesto.some(function(m){return normLoc(m)===normLoc(S.loc)})}
 var tT;
-function toast(t,c){var e=$('toast');try{e.style.top=(Math.max(0,$('top').getBoundingClientRect().bottom)+6)+'px'}catch(x){}e.textContent=t;e.className='toast show '+c;clearTimeout(tT);tT=setTimeout(function(){e.className='toast'},2600)}
+// Poruka: dodir je zatvara (i ne prolazi do dugmeta ispod). Ako ima akciju (fn), dodir je izvrši.
+var TFN=null;
+function toast(t,c,fn){var e=$('toast');try{e.style.top=(Math.max(0,$('top').getBoundingClientRect().bottom)+6)+'px'}catch(x){}TFN=fn||null;e.textContent=t+(fn?' — dodirni':'');e.className='toast show '+c;clearTimeout(tT);tT=setTimeout(function(){e.className='toast';TFN=null},fn?7000:2600)}
+$('toast').addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();var f=TFN;TFN=null;clearTimeout(tT);this.className='toast';if(f)try{f()}catch(x){}});
 var ac;
 function beep(ok,fin){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();var t0=ac.currentTime;(fin?[880,1175,1568]:[ok?1250:220]).forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type=ok?'sine':'square';g.gain.value=ok?.2:.3;o.connect(g);g.connect(ac.destination);o.start(t0+i*.13);o.stop(t0+i*.13+(ok?.12:.6))})}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(fin?[80,60,80,60,200]:ok?60:[300,100,300])}catch(e){}}
@@ -1143,7 +1146,7 @@ function checkSrv(){
     var key=ch.map(function(s){return s.name+srvFiles[s.name].sha}).join(',');
     S.pending=ch.length?ch.map(function(s){var f=srvFiles[s.name];return {name:s.name,v:f.v,t:f.t,ko:f.ko}}):null;
     var pd=SS.filter(function(s){var f=srvFiles[s.name];return f&&f.pending});S.pend2=pd.length?pd.map(function(s){var f=srvFiles[s.name];return {name:s.name,ko:f.pending.ko,t:f.pending.t}}):null;
-    var pk=pd.map(function(s){return s.name+srvFiles[s.name].pending.sha}).join(',');if(pd.length&&!chgSeen[pk]){chgSeen[pk]=1;toast('✋ Stigla izmena — čeka tvoju odluku (ništa nije promenjeno)','y')}
+    var pk=pd.map(function(s){return s.name+srvFiles[s.name].pending.sha}).join(',');if(pd.length&&!chgSeen[pk]){chgSeen[pk]=1;var pn=pd[0].name;toast('✋ Stigla izmena — čeka tvoju odluku (ništa nije promenjeno)','y',function(){viewPending(pn)})}
     applySrvDone();healDone();syncLocks();cistiStaro();save();render();
     if(ch.length&&!chgSeen[key]){chgSeen[key]=1;beep(false);toast('⚠ Rezervacija je izmenjena na serveru!','r')}
   }).catch(function(){});

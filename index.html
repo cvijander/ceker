@@ -214,6 +214,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
       <button class="btn" id="pdaBtn" type="button">Skener uređaja</button>
       <button class="btn srvonly" id="logBtn" type="button">Dnevnik spakovanog</button>
       <button class="btn srvonly" id="nameBtn" type="button">Ime uređaja</button>
+      <button class="btn" id="ulogaBtn2" type="button">Uloga</button>
       <button class="btn" id="boxBtn" type="button">Kutija: 8 porudžbina</button>
       <button class="btn" id="belBtn" type="button">📝 Beleška</button>
       <button class="btn" id="prepBtn2" type="button">⏸ Prepreka</button>
@@ -1297,9 +1298,10 @@ function showLog(){toast('Učitavam dnevnik…','y');api('dnevnik').then(functio
   $('dfT').textContent='Dnevnik spakovanog';$('dfS').textContent=rows.length?('Ukupno zapisa: '+rows.length):'Još ništa nije spakovano.';
   $('dfL').innerHTML=Object.keys(by).map(function(d){var p=d.split('-');return '<b>'+esc(p[2]+'.'+p[1]+'.'+p[0])+' — '+by[d].length+' spakovano</b>'+by[d].map(function(r){return '<div class="c-add">'+esc(r.h)+' · '+esc(r.rez)+(r.kup?' · '+esc(r.kup):'')+' · '+esc(r.n)+' st / '+esc(r.kom)+' kom · '+esc(r.ko)+(r.v&&r.v!=='v1'?' · '+esc(r.v):'')+'</div>'}).join('')}).join('');
   $('dfA').classList.add('hide');$('dfX').textContent='Zatvori';$('diff').classList.remove('hide')}).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
-function ulogaLbl(){try{$('ulogaBtn').textContent='Uloga: '+(uloga()==='vp'?'🟧 Veleprodaja':'Maloprodaja')}catch(e){}}
+function ulogaLbl(){['ulogaBtn','ulogaBtn2'].forEach(function(i){try{$(i).textContent='Uloga: '+(uloga()==='vp'?'🟧 Veleprodaja':'Maloprodaja')}catch(e){}})}
 function nameLbl(){ulogaLbl();var n=ls.get('ceker:ime');['nameBtn','nameBtn2'].forEach(function(i){$(i).textContent='Ime uređaja: '+(n||'nije upisano')})}
 nameLbl();
+$('ulogaBtn2').onclick=function(){$('moreP').classList.add('hide');$('moreBtn').textContent='⋯ Više';$('ulogaBtn').onclick()};
 $('ulogaBtn').onclick=function(){var vp=uloga()!=='vp';if(!confirm(vp?'Prebaci ovaj uređaj na VELEPRODAJU?\n\nVidi i radi samo VP rezervacije, maloprodaja se sakriva.':'Vrati ovaj uređaj na MALOPRODAJU?\n\nVP rezervacije su opet samo pregled na dnu.'))return;ls.set('ceker:uloga',vp?'vp':'mp');lg('uloga',{u:vp?'vp':'mp'});ulogaLbl();toast('Uloga: '+(vp?'Veleprodaja':'Maloprodaja'),'g');render()};
 $('nameBtn').onclick=$('nameBtn2').onclick=function(){askKey(KEY?'Upiši ime ovog uređaja (npr. Borko-PDA, Borko-Unos, Sreten). Ključ ostavi prazan ako je već upisan.':null);setTimeout(function(){try{$('imeIn').focus()}catch(e){}},50)};
 function boxLbl(){$('boxBtn').textContent='Kutija: '+boxSize()+' porudžbina'}boxLbl();

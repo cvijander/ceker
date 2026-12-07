@@ -165,7 +165,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v93</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v94</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -1198,7 +1198,7 @@ function mergeUpdate(newItems,src,meta){
   S.removed=S.removed||[];var srcBy={};(src||[]).forEach(function(x){srcBy[x.name]=x});
   Object.keys(oldMap).forEach(function(k){oldMap[k].forEach(function(o){changes.push({t:'del',it:o});var sx=srcBy[(S.meta&&S.meta[o.list]&&S.meta[o.list].file)||'']||{};S.removed.push({list:o.list,ean:o.ean,sifra:o.sifra,naziv:o.naziv,ko:sx.ko||'',t:sx.t||Math.round(Date.now()/1000)});var n=Math.max(o.got||0,o.chk||0);if(n>0)S.returns.push({id:'R'+Date.now()+Math.random().toString(36).slice(2,6),list:o.list,rez:o.rez,mesto:o.mesto,sifra:o.sifra,naziv:o.naziv,n:n})})});
   var oldM=S.meta||{};
-  var glava=[];Object.keys(meta||{}).forEach(function(k){if(oldM[k]&&meta[k].type!=='por')glava=glava.concat(diffHead(oldM[k],meta[k],(listKeys().length>1?listTitle(k)+' · ':'')))});
+  var glava=[];Object.keys(meta||{}).forEach(function(k){if(oldM[k]&&meta[k].type!=='por')glava=glava.concat(diffHead(oldM[k],meta[k],(listKeys().length>1?listTitle(k)+' · ':''),/^VP-/i.test(meta[k].file||'')))});
   Object.keys(oldM).forEach(function(k){if(okF[oldM[k].file]&&!(meta||{})[k])delete oldM[k]});
   Object.keys(meta||{}).forEach(function(k){var o=oldM[k];if(o){meta[k].order=o.order;['locked','dnevnik','dIn'].forEach(function(f){if(o[f])meta[k][f]=o[f]})}else meta[k].order=1000+meta[k].order;oldM[k]=meta[k]});
   S.items=keep.concat(newItems);S.meta=oldM;fixItems();
@@ -1241,8 +1241,9 @@ function diffItems(oldA,newA){
   return out;
 }
 // Promene u zaglavlju rezervacije (kupac, adresa isporuke, komentar) – bitno za pakovanje
-function diffHead(a,b,pre){var out=[];a=a||{};b=b||{};
-  [['kupac','Kupac'],['adresa','Adresa isporuke'],['komentar','Komentar']].forEach(function(f){var x=String(a[f[0]]||'').trim(),y=String(b[f[0]]||'').trim();
+// bezKom: kod veleprodaje komentar nije bitan (tu upisuju broj kutija pri verifikaciji)
+function diffHead(a,b,pre,bezKom){var out=[];a=a||{};b=b||{};
+  [['kupac','Kupac'],['adresa','Adresa isporuke']].concat(bezKom?[]:[['komentar','Komentar']]).forEach(function(f){var x=String(a[f[0]]||'').trim(),y=String(b[f[0]]||'').trim();
     if(x!==y)out.push({c:'kol',txt:(pre||'')+f[1]+': „'+(x||'—')+'” → „'+(y||'—')+'”'})});return out}
 var dfFile=null;
 function showDiff(title,sub,changes,actions){$('dfT').textContent=title;$('dfS').textContent=sub;

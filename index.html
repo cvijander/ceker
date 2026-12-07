@@ -174,9 +174,10 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 </head>
 <body>
 <header class="top" id="top">
+  <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v111</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v112</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -193,6 +194,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
     <div class="row">
       <label class="btn k" style="display:flex;align-items:center;justify-content:center">Izaberi PDF<input type="file" id="pdf" accept="application/pdf,.pdf" multiple hidden></label>
       <button class="btn" id="demo" type="button">Probaj na primeru</button>
+      <button class="btn k testonly" id="uciBtn" type="button" style="flex:1 1 100%;height:52px;font-size:17px">📷 Test od mojih artikala</button>
       <button class="btn ok2 testonly" id="testLoad" type="button" style="flex:1 1 100%;height:56px;font-size:18px">🧪 Učitaj test primer</button>
     </div>
     <div class="row dbonly" style="margin-top:8px"><button class="btn k" id="myL" type="button">Moje liste</button></div>
@@ -894,6 +896,7 @@ function openPick(c,lists){pickCode=c;linkCode=null;beep(true);$('lnkT').textCon
   $('link').classList.remove('hide')}
 function onCode(raw,cam){
   var c=String(raw).replace(/\s/g,'');if(!c)return;
+  if(UCI){uciAdd(c);return}
   var now=Date.now();
   if(alarmOpen())return;
   if(cam){
@@ -1480,6 +1483,22 @@ $('dfL').addEventListener('click',function(e){var b=e.target.closest('[data-kut]
   var k=e.target.closest('[data-kur]');if(k){var d=new Date(KUR.d+'T12:00:00');d.setDate(d.getDate()+(+k.dataset.kur));showKurir(ymd(d));return}
   if(e.target.id==='kurCsv'){kurCsv();return}if(e.target.id==='kurPrint'){kurPrint();return}if(e.target.id==='kurOsv'){showKurir(KUR.d);return}
   var r=e.target.closest('[data-kid]');if(r){var en=(KUR.a||[]).filter(function(x){return x.id===r.dataset.kid})[0];if(en){KUT[en.id]=+en.kut;var dd=KUR.d;kutBiraj({id:en.id,rez:en.rez,kup:en.kup,vr:en.vr},dd,function(){setTimeout(function(){showKurir(dd)},400)})}}});
+// 🧪 Test od mojih artikala: skeniraš 2–6 svojih artikala, Čeker napravi porudžbine (3 kupca, isti artikal kod više kupaca) + 1 MP rezervaciju
+var UCI=null,UCIN={'8716309024860':'CCA-458-2.5M Gembird audio kabl 3.5mm na 2xRCA 2.5m'};
+function uciShow(){var b=$('uciBox');if(!UCI){b.classList.add('hide');return}b.classList.remove('hide');
+  b.innerHTML='<b>📷 Skeniraj svoje artikle ('+UCI.a.length+')</b><div style="font-size:13px;margin:4px 0">'+(UCI.a.length?UCI.a.map(function(x,i){return (i+1)+'. '+esc(x.naziv)}).join('<br>'):'Skeniraj ili ukucaj EAN gore, jedan po jedan (2–6 komada).')+'</div><div class="row" style="gap:6px"><button class="btn ok2" type="button" id="uciOk"'+(UCI.a.length<2?' disabled':'')+'>Napravi test</button><button class="btn" type="button" id="uciNe">Odustani</button></div>'}
+function uciAdd(c){if(UCI.a.some(function(x){return x.ean===c})){toast('Već dodato','y');return}if(UCI.a.length>=6){toast('Dosta je 6','y');return}
+  UCI.a.push({ean:c,naziv:UCIN[c]||('Artikal '+(UCI.a.length+1)+' · …'+c.slice(-5)),sifra:'A'+(UCI.a.length+1)});beep(true);uciShow()}
+function uciNapravi(){var a=UCI.a,M0=['RC197','RD273','RA011','RE023','RJ008','RF012'],items=[],meta={},L='Porudžbine MOJ TEST',rb=0;
+  var kup=[[0,1],[2<a.length?2:0],[3<a.length?3:1]];for(var i=4;i<a.length;i++)kup[2].push(i);if(a.length>=3)kup[2].push(0);
+  meta[L]={type:'por',order:1,file:'T-moj-test.pdf'};
+  kup.forEach(function(ix,k){var br=k+1;ix.forEach(function(j){var x=a[j];rb++;items.push({br:br,pla:'Test',kupac:'Kupac '+br,ean:x.ean,naziv:x.naziv,sifra:x.sifra,kol:1,mesto:[M0[j%6]],rb:rb,id:L+'|M'+rb,rez:'Br. '+br+' · Kupac '+br+' · Test',list:L})})});
+  var R='T-MOJ-MP';meta[R]={type:'rez',kupac:'MP Moj Test',order:0,file:'T-moj-mp.pdf'};
+  a.forEach(function(x,j){items.push({rb:j+1,sifra:x.sifra,ean:x.ean,naziv:x.naziv,kol:1,mesto:[M0[j%6]],list:R,rez:R,id:R+'#'+(j+1)})});
+  UCI=null;uciShow();S.items=[];S.meta={};S.grp=null;S.cur=null;load({rezNo:'MOJTEST',items:items,meta:meta});
+  toast('🧪 Napravljeno: porudžbine sa 3 kupca + MP rezervacija','g')}
+$('uciBtn').onclick=function(){if(S.items.length&&!confirm('Ovo zamenjuje trenutne test liste. Nastavi?'))return;UCI={a:[]};uciShow();focusCode()};
+$('uciBox').addEventListener('click',function(e){if(e.target.id==='uciOk'){uciNapravi();return}if(e.target.id==='uciNe'){UCI=null;uciShow()}});
 if(TEST){document.body.classList.add('test');$('testBar').classList.remove('hide')}
 $('testBtn').onclick=function(){location.href=location.pathname+'?test=1'};
 $('testIzlaz').onclick=function(){location.href=location.pathname};

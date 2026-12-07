@@ -165,7 +165,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v95</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v96</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -1002,7 +1002,9 @@ async function readOne(file,raw){
   raw.push('### '+file.name);
   for(var p=1;p<=doc.numPages;p++){var pg=await doc.getPage(p),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
     tc.items.forEach(function(it){if(!it.str||!it.str.trim())return;var o={s:fixCp(it.str),x:it.transform[4],y:vp.height-it.transform[5],w:it.width,p:p};items.push(o);raw.push(p+'|'+o.x.toFixed(0)+'|'+o.y.toFixed(0)+'|'+o.s)})}
-  return items.some(function(it){return /pakovanja\s*:?/i.test(String(it.s||'').replace(/[Εε]/g,'E').replace(/[Αα]/g,'A'))})?parsePor(items):parseRez(items);
+  // Lista porudžbina ima zaglavlje (Ime i Prezime / Platforma). Sama reč „pakovanja” u komentaru rezervacije nije dovoljna.
+  var zagl=items.some(function(it){return /^(Platforma|Ime i Prezime)$/i.test(String(it.s||'').trim())});
+  return zagl&&items.some(function(it){return /pakovanja\s*:?/i.test(String(it.s||'').replace(/[Εε]/g,'E').replace(/[Αα]/g,'A'))})?parsePor(items):parseRez(items);
 }
 // Logik ponekad izveze PDF gde su slova iz CP1250 pročitana kao Latin-1 (Č→È, Ć→Æ, Đ→Ð…). U srpskom se È/Æ/Ð ne koriste, pa ih vraćamo.
 function fixCp(t){return String(t).replace(/[ÈèÆæÐð\u008a\u009a\u008e\u009e]/g,function(c){return {'È':'Č','è':'č','Æ':'Ć','æ':'ć','Ð':'Đ','ð':'đ','\u008a':'Š','\u009a':'š','\u008e':'Ž','\u009e':'ž'}[c]})}

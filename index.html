@@ -176,7 +176,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <header class="top" id="top">
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v110</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v111</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -1448,11 +1448,13 @@ var PKQ=ls.get('ceker:pkq')||[],KUT=ls.get('ceker:kut')||{},KUR={d:''};
 function kutKey(it){return M(it.list).type==='por'?it.list+'|'+it.br:it.list}
 function kutInfo(it){var por=M(it.list).type==='por';return {id:kutKey(it),rez:por?'Br. '+it.br+' · '+String(it.list).replace(/^Porudžbine\s*/,''):String(it.list),kup:por?(it.kupac||String(it.rez||'').split(' · ')[1]||''):(M(it.list).kupac||'')}}
 function kutSet(x,n,d){n=Math.max(1,Math.min(99,parseInt(n,10)||1));KUT[x.id]=n;ls.set('ceker:kut',KUT);
-  PKQ=PKQ.filter(function(q){return q.id!==x.id});PKQ.push({id:x.id,rez:x.rez,kup:x.kup,kut:n,d:d||ymd(new Date()),ko:ls.get('ceker:ime')||'PDA'});ls.set('ceker:pkq',PKQ);lg('kutije',{list:x.id,n:n});pkSend()}
+  PKQ=PKQ.filter(function(q){return q.id!==x.id});PKQ.push({id:x.id,rez:x.rez,kup:x.kup,vr:x.vr||(/\|/.test(x.id)?'por':'mp'),kut:n,d:d||ymd(new Date()),ko:ls.get('ceker:ime')||'PDA'});ls.set('ceker:pkq',PKQ);lg('kutije',{list:x.id,n:n});pkSend()}
 function pkSend(){if(!PKQ.length||(!TEST&&(!SRV||!KEY)))return;var x=PKQ[0],fd=new FormData();for(var k in x)fd.append(k,x[k]);
   api('paket',{method:'POST',body:fd}).then(function(){PKQ=PKQ.filter(function(q){return q!==x});ls.set('ceker:pkq',PKQ);if(PKQ.length)pkSend()}).catch(function(){})}
 setInterval(pkSend,60000);
-function kutGotovo(it){var x=kutInfo(it);if(!KUT[x.id])kutSet(x,1);
+// Kutije samo za MP rezervacije (sa izborom) i porudžbine (tiho 1 po kupcu); Jakov/firme/VP se ne beleže
+function kutGotovo(it){var por=M(it.list).type==='por',mp=!por&&!isVP(it.list)&&/^MP\s/i.test(M(it.list).kupac||'');if(!por&&!mp)return;
+  var x=kutInfo(it);if(!KUT[x.id])kutSet(x,1);if(por)return;
   setTimeout(function(){toast('📦 '+x.rez.split(' · ')[0]+': '+KUT[x.id]+' kut. · promeni','g',function(){kutBiraj(x)})},1300)}
 var KB=null;
 function kutBiraj(x,d,posle){KB={x:x,d:d,posle:posle};var cur=KUT[x.id]||1,h='<div class="kutg">';for(var i=1;i<=8;i++)h+='<button type="button" class="btn'+(i===cur?' ok2':'')+'" data-kut="'+i+'">'+i+'</button>';
@@ -1463,19 +1465,21 @@ function showKurir(dan){$('moreP').classList.add('hide');$('moreBtn').textConten
   api('paketi',{q:'&d='+KUR.d}).then(function(j){var a=(j.paketi||[]).sort(function(x,y){return (+x.t)-(+y.t)});KUR.a=a;
     var uk=a.reduce(function(s,e){return s+(+e.kut||0)},0);
     var h='<div class="row" style="gap:6px;margin-bottom:8px"><button class="btn" type="button" data-kur="-1">◀</button><b style="flex:1;text-align:center;align-self:center">'+esc(KUR.d.split('-').reverse().join('.'))+'</b><button class="btn" type="button" data-kur="1">▶</button></div>';
-    h+=a.length?'<p style="margin:0 0 6px;font-size:17px"><b>'+a.length+' paketa · '+uk+' kutija</b></p><table class="kurt"><tr><th>Vreme</th><th>Kupac</th><th>Kut.</th></tr>'+a.map(kurRed).join('')+'</table><p class="note">Dodirni red da promeniš broj kutija.</p>':'<p class="note">Za ovaj dan još nema spakovanih paketa.</p>';
+    var aM=a.filter(function(e){return e.vr!=='por'}),aP=a.filter(function(e){return e.vr==='por'});
+    var tb=function(x){return '<table class="kurt"><tr><th>Vreme</th><th>Kupac</th><th>Kut.</th></tr>'+x.map(kurRed).join('')+'</table>'};
+    h+=a.length?'<p style="margin:0 0 6px;font-size:17px"><b>'+a.length+' paketa · '+uk+' kutija</b></p>'+(aM.length?'<p class="lead sm" style="margin:10px 0 4px">MP rezervacije ('+aM.length+')</p>'+tb(aM):'')+(aP.length?'<p class="lead sm" style="margin:14px 0 4px">Maloprodaja — porudžbine ('+aP.length+', po 1 osim izuzetaka)</p>'+tb(aP):'')+'<p class="note">Dodirni red da promeniš broj kutija.</p>':'<p class="note">Za ovaj dan još nema spakovanih paketa.</p>';
     h+='<div class="row" style="gap:6px;margin-top:10px"><button class="btn k" type="button" id="kurPrint">🖨 Štampaj</button><button class="btn" type="button" id="kurCsv">⬇ CSV</button><button class="btn" type="button" id="kurOsv">↻ Osveži</button></div>';
     MODAL='diff';$('dfT').textContent='📦 Za kurira';$('dfS').textContent='Spakovano danas — kupac i broj kutija.';$('dfL').innerHTML=h;$('dfA').classList.add('hide');$('dfX').textContent='Zatvori';$('diff').classList.remove('hide');
   }).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
 function kurCsv(){var r=[['Vreme','Kupac','Rezervacija','Kutija','Ko']].concat((KUR.a||[]).map(function(e){return [hhmm(tms(e.t)),e.kup||'',e.rez||'',e.kut,e.ko||'']}));
   var t='﻿'+r.map(function(x){return x.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='za-kurira-'+KUR.d+'.csv';a.click()}
-function kurPrint(){var a=KUR.a||[],uk=a.reduce(function(s,e){return s+(+e.kut||0)},0),w=window.open('','_blank');if(!w)return;
+function kurPrint(){var a=(KUR.a||[]).filter(function(e){return e.vr!=='por'}).concat((KUR.a||[]).filter(function(e){return e.vr==='por'})),uk=a.reduce(function(s,e){return s+(+e.kut||0)},0),w=window.open('','_blank');if(!w)return;
   w.document.write('<html><head><meta charset="utf-8"><title>Za kurira '+KUR.d+'</title><style>body{font-family:sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px;text-align:left}td.k{text-align:center;font-size:20px;font-weight:bold}</style></head><body><h2>Za kurira — '+esc(KUR.d.split('-').reverse().join('.'))+'</h2><p><b>'+a.length+' paketa · '+uk+' kutija</b></p><table><tr><th>#</th><th>Kupac</th><th>Rezervacija</th><th>Kutija</th></tr>'+a.map(function(e,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(e.kup||'')+'</td><td>'+esc(e.rez||'')+'</td><td class="k">'+esc(e.kut)+'</td></tr>'}).join('')+'</table></body></html>');w.document.close();w.focus();w.print()}
 $('kurBtn').onclick=function(){if(!KEY&&!TEST){askKey();return}pkSend();showKurir(ymd(new Date()))};$('kurBtn2').onclick=function(){$('kurBtn').onclick()};
 $('dfL').addEventListener('click',function(e){var b=e.target.closest('[data-kut]');if(b&&KB){var n=b.dataset.kut==='in'?$('kutIn').value:b.dataset.kut;if(!(parseInt(n,10)>0))return;kutSet(KB.x,n,KB.d);var po=KB.posle;KB=null;closeDiff();toast('📦 '+n+' kutija','g');if(po)po();return}
   var k=e.target.closest('[data-kur]');if(k){var d=new Date(KUR.d+'T12:00:00');d.setDate(d.getDate()+(+k.dataset.kur));showKurir(ymd(d));return}
   if(e.target.id==='kurCsv'){kurCsv();return}if(e.target.id==='kurPrint'){kurPrint();return}if(e.target.id==='kurOsv'){showKurir(KUR.d);return}
-  var r=e.target.closest('[data-kid]');if(r){var en=(KUR.a||[]).filter(function(x){return x.id===r.dataset.kid})[0];if(en){KUT[en.id]=+en.kut;var dd=KUR.d;kutBiraj({id:en.id,rez:en.rez,kup:en.kup},dd,function(){setTimeout(function(){showKurir(dd)},400)})}}});
+  var r=e.target.closest('[data-kid]');if(r){var en=(KUR.a||[]).filter(function(x){return x.id===r.dataset.kid})[0];if(en){KUT[en.id]=+en.kut;var dd=KUR.d;kutBiraj({id:en.id,rez:en.rez,kup:en.kup,vr:en.vr},dd,function(){setTimeout(function(){showKurir(dd)},400)})}}});
 if(TEST){document.body.classList.add('test');$('testBar').classList.remove('hide')}
 $('testBtn').onclick=function(){location.href=location.pathname+'?test=1'};
 $('testIzlaz').onclick=function(){location.href=location.pathname};

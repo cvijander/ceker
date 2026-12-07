@@ -170,8 +170,9 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 .lbp.idle{background:var(--zone);color:var(--ink)}.lbp.idle b{font-size:26px}
 .bxs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.bxs span{background:var(--zone);border-radius:8px;padding:6px 10px;font:700 14px "Space Grotesk",sans-serif}.bxs span.ok{background:var(--ok);color:#fff}
 .lc-wrap.vp .lc{border-left:7px solid #f08c00;background:#fff4e6}.lc-wrap.vp .lt{color:#c25e00}
-@media (min-width:1000px){main{max-width:min(1600px,96vw)}.lc-wrap{display:inline-block;vertical-align:top;width:calc(50% - 8px);margin-right:8px}.it{display:inline-grid;vertical-align:top;width:calc(50% - 8px);margin-right:8px}.it.big{display:grid;width:auto;margin-right:0}#home,.card0{max-width:900px}}
+@media (min-width:1000px){main{max-width:none;padding-left:24px;padding-right:24px}.lc-wrap{display:inline-block;vertical-align:top;width:calc(50% - 8px);margin-right:8px}.it{display:inline-grid;vertical-align:top;width:calc(50% - 8px);margin-right:8px}.it.big{display:grid;width:auto;margin-right:0}#home,.card0{max-width:900px}}
 @media (min-width:1500px){.lc-wrap,.it{width:calc(33.33% - 8px)}}
+@media (min-width:1800px){.lc-wrap,.it{width:calc(25% - 8px)}}
 </style>
 </head>
 <body>
@@ -180,7 +181,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v123</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v124</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">

@@ -57,6 +57,8 @@ main{padding:12px max(4vw,12px) 90px;max-width:760px;margin:0 auto}
 .cnt{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:26px;text-align:right;white-space:nowrap;line-height:1}
 .cnt span{font-size:16px;color:var(--mut)}
 .ctl{grid-column:1/-1;display:flex;gap:6px;margin-top:4px}
+/* kompaktan prikaz (podrazumevano): više artikala na ekranu, manje teksta; pun opis samo za aktivni artikal */
+body.kom .it:not(.big) .meta{display:none}body.kom .it:not(.big){padding:7px 10px;margin-bottom:6px}body.kom .it:not(.big) .loc{font-size:18px}body.kom .it:not(.big) .nm{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}body.kom .it:not(.big) .ctl{margin-top:2px}body.kom .it:not(.big) .ctl .btn{height:34px;font-size:16px}body.kom .it:not(.big) .ctl .btn.ok{font-size:13px}
 .ctl .btn{flex:1;height:44px;font-size:18px}
 .ctl .btn.ok{background:var(--ok);color:#fff;font-size:15px}
 .grp{display:flex;justify-content:space-between;gap:8px;font-size:16px;margin:16px 0 8px;padding:8px 10px;background:var(--zone);border-radius:8px;border-left:4px solid var(--co)}.grp span{white-space:nowrap}.grp.gd{background:var(--okbg);border-left-color:var(--ok)}
@@ -123,7 +125,7 @@ pre{white-space:pre-wrap;background:var(--zone);padding:10px;border-radius:8px;f
 #lnkL{max-height:55vh;overflow:auto}.lnk{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px;margin-bottom:6px;font:inherit;font-size:14px;cursor:pointer}
 .lnk small{float:right;color:var(--mut)}.lnk.dn{opacity:.5}
 .btn.nob{flex:2;font-size:13px;background:var(--wbg);color:var(--warn)}.btn.nob.arm{background:var(--warn);color:#fff}.man{font-style:normal;font-size:18px;margin-right:4px}
-.lkd{font-size:12px;font-weight:600;color:var(--co)}.lkc{display:block;width:100%;border:1px dashed var(--co);background:var(--zone);color:var(--co);border-radius:8px;padding:8px;font:600 13px Inter,sans-serif;margin-bottom:8px;cursor:pointer}.vb.lockb{background:var(--zone);color:var(--co)}
+.lkd{font-size:12px;font-weight:600;color:var(--co)}.lkc{display:block;width:100%;border:1px dashed var(--co);background:var(--zone);color:var(--co);border-radius:8px;padding:5px 8px;font:600 12px Inter,sans-serif;margin-bottom:6px;cursor:pointer}.vb.lockb{background:var(--zone);color:var(--co)}
 .lkc.hc{border-color:var(--warn);color:var(--warn);background:var(--wbg)}.x.hb{background:var(--zone);color:var(--co);font-size:20px}
 .lkc.pc{border-style:solid;border-color:var(--warn);color:var(--warn);background:var(--wbg);text-align:left}.lkd.pw{color:var(--warn)}
 .bdg{grid-column:1/-1;justify-self:start;font:700 12px Inter,sans-serif;border-radius:6px;padding:2px 8px}
@@ -145,10 +147,11 @@ pre{white-space:pre-wrap;background:var(--zone);padding:10px;border-radius:8px;f
 .kupg .it .meta{font-size:12px}.kupg .ctl{margin-top:2px}.kupg .ctl .btn{height:36px;font-size:15px}.kupg .it.big{border-width:3px}.kupg .lead{font-size:13px;margin:2px 4px 6px}.kupg .kupb{padding:8px 12px;font-size:17px}.kupg .kupb small{font-size:13px;margin-top:2px}
 .kupg .it:not(.big) .ctl,.kupg .it:not(.big) .meta{display:none}.kupg .it:not(.big){padding:5px 10px;margin-bottom:4px}.kupg .it:not(.big) .loc{font-size:16px}.kupg .it:not(.big) .cnt{font-size:18px}.kupg .it:not(.big) .nm{-webkit-line-clamp:1;font-size:13px;font-weight:400}
 .kupg .ctl .btn.nob{font-size:13px;line-height:1.15}
-.rh{display:flex;justify-content:space-between;gap:8px;margin:14px 0 6px;padding:7px 10px;border-radius:8px;background:#0b0f1c;color:#fff;font:700 15px "Space Grotesk",sans-serif}.rh small{font:400 12px Inter,sans-serif;opacity:.8;align-self:center}.rtop{font-size:13px;color:var(--mut);margin:0 0 4px}.vis{display:inline-block;font:700 14px Inter,sans-serif;border-radius:6px;padding:1px 7px;margin-left:8px;vertical-align:middle}.vis.v-gore{background:#ffe8cc;color:#c25e00}.vis.v-ruka{background:#d3f9d8;color:#2b8a3e}.vis.v-dole{background:#e7f5ff;color:#1864ab}
+.rh{display:flex;justify-content:space-between;gap:8px;margin:8px 0 4px;padding:5px 10px;border-radius:8px;background:#0b0f1c;color:#fff;font:700 15px "Space Grotesk",sans-serif}.rh small{font:400 12px Inter,sans-serif;opacity:.8;align-self:center}.rtop{font-size:13px;color:var(--mut);margin:0 0 4px}.vis{display:inline-block;font:700 14px Inter,sans-serif;border-radius:6px;padding:1px 7px;margin-left:8px;vertical-align:middle}.vis.v-gore{background:#ffe8cc;color:#c25e00}.vis.v-ruka{background:#d3f9d8;color:#2b8a3e}.vis.v-dole{background:#e7f5ff;color:#1864ab}
 .sd{font-style:normal;display:inline-block;min-width:22px;text-align:center;border-radius:6px;color:#fff;margin-right:6px;font-size:16px;padding:0 4px}
 .bxsel{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:0 0 8px}.bxsel button{border:1px solid var(--line);background:#fff;border-radius:8px;height:32px;min-width:38px;font:700 14px Inter,sans-serif;color:var(--co);cursor:pointer}.bxsel button.on{background:var(--co);color:#fff;border-color:var(--co)}
-.tura{margin:18px 0 4px;padding:9px 12px;border-radius:10px;background:#a05a00;color:#fff;font:700 16px "Space Grotesk",sans-serif}.tura small{display:block;font:400 12px Inter,sans-serif;opacity:.9}
+.tura{margin:10px 0 4px;padding:6px 10px;border-radius:10px;background:#a05a00;color:#fff;font:700 15px "Space Grotesk",sans-serif}
+.kcmini{display:flex;justify-content:space-between;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;margin:0 0 6px;font:600 13px Inter,sans-serif;color:var(--mut);cursor:pointer}.kcmini span{color:var(--co)}.tura small{display:block;font:400 12px Inter,sans-serif;opacity:.9}
 .loc.ean{font-family:Inter,sans-serif;font-weight:600;font-size:17px;letter-spacing:.02em}.loc.ean b{font:800 26px "Space Grotesk",sans-serif;margin-left:1px}.kupg .it .loc.ean{font-size:15px}.kupg .it .loc.ean b{font-size:22px}.kupg .it.big .loc.ean b{font-size:26px}body.prov .kupg .it .nm{font-size:13px;font-weight:400;-webkit-line-clamp:1}body.prov .it .loc.ean{font-size:21px}body.prov .it .loc.ean b{font-size:34px}body.prov .it .nm{font-size:13px;font-weight:400}body.prov .kupg .it .loc.ean{font-size:18px}body.prov .kupg .it .loc.ean b{font-size:28px}
 .mode.m3{grid-template-columns:1fr 1fr 1fr}
 body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
@@ -162,7 +165,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v89</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v90</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -215,6 +218,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
       <button class="btn srvonly" id="logBtn" type="button">Dnevnik spakovanog</button>
       <button class="btn srvonly" id="nameBtn" type="button">Ime uređaja</button>
       <button class="btn" id="ulogaBtn2" type="button">Uloga</button>
+      <button class="btn" id="prikazBtn" type="button">Prikaz</button>
       <button class="btn" id="boxBtn" type="button">Kutija: 8 porudžbina</button>
       <button class="btn" id="belBtn" type="button">📝 Beleška</button>
       <button class="btn" id="prepBtn2" type="button">⏸ Prepreka</button>
@@ -651,7 +655,7 @@ function card(it,hit,big){
     '<div class="nm">'+esc(it.naziv)+'</div>'+
     (tbl?'<div class="meta"><span>📍 '+esc((it.mesto||[]).join(', ')||'bez mesta')+'</span><span>Šifra '+esc(it.sifra)+'</span><span><b>'+esc(it.rez)+'</b></span></div>':'<div class="meta"><span>Šifra <b>'+esc(it.sifra)+'</b></span><span>EAN <b>'+esc(it.ean||'—')+'</b></span>'+(S.multi&&(S.sort!=='rb'||big)?'<span><b>'+esc(it.rez)+'</b></span>':'<span>#'+it.rb+'</span>')+'</div>')+
     '<div class="ctl"><button class="btn" data-a="-" aria-label="Manje">−</button>'+
-    (S.mode!=='prov'&&it[F]<it.kol?'<button class="btn nm2" data-a="nema" type="button" aria-label="Nije na lokaciji">🔍</button>':'')+(lock?'<button class="btn nob'+(armNb===it.id?' arm':'')+'" data-a="nob" type="button">'+(armNb===it.id?'Sigurno? Dodirni ponovo':'Nema barkod — potvrdi ručno')+'</button>':'<button class="btn" data-a="+" aria-label="Više">+</button><button class="btn ok" data-a="all"'+(rem?'':' disabled')+'>Uzeo sve ('+rem+')</button>')+'</div></div>';
+    (S.mode!=='prov'&&it[F]<it.kol?'<button class="btn nm2" data-a="nema" type="button" aria-label="Nije na lokaciji">🔍</button>':'')+(lock?'<button class="btn nob'+(armNb===it.id?' arm':'')+'" data-a="nob" type="button">'+(armNb===it.id?'Sigurno? Dodirni ponovo':'Nema barkod — potvrdi ručno')+'</button>':'<button class="btn" data-a="+" aria-label="Više">+</button><button class="btn ok" data-a="all"'+(rem?'':' disabled')+'>'+(ls.get('ceker:pun')!=='1'?'Sve':'Uzeo sve')+' ('+rem+')</button>')+'</div></div>';
 }
 // Visina police. RJ/RK (toneri): trojke. RA/RB/RE/RF: zadnja cifra 1 = iznad glave, 2 = visina ruke, 3-4 = dole. Ostali regali: dodaćemo kad stigne pravilo.
 function visina(loc){var L=String(loc||'').trim(),t=/^(RJ|RK)\s*-?\s*(\d+)$/i.exec(L);
@@ -721,7 +725,7 @@ function render(hit){
     $('empty').classList.toggle('hide',has);$('list').classList.toggle('hide',!has);
     var raz=S.mode==='raz';
     $('mGet').classList.toggle('on',S.mode==='get');$('mChk').classList.toggle('on',prov);$('mRaz').classList.toggle('on',raz);$('mRaz').classList.toggle('hide',!S.multi);
-    document.querySelector('.mode').classList.toggle('m3',!!S.multi);document.body.classList.toggle('prov',prov);document.body.classList.toggle('raz',raz);
+    document.querySelector('.mode').classList.toggle('m3',!!S.multi);document.body.classList.toggle('prov',prov);document.body.classList.toggle('kom',ls.get('ceker:pun')!=='1');document.body.classList.toggle('raz',raz);
     if(!S.multi)$('lb').classList.add('hide');
     ['sMesto','sRb','sOpen'].forEach(function(i){$(i).classList.toggle('hide',prov||raz||dash||(i==='sRb'&&!S.multi))});$('sRuta').classList.toggle('hide',prov||raz||dash||!RUTA.ready());var naS=prov||raz;$('stoBtn').classList.toggle('hide',naS);$('prepBtn').classList.toggle('hide',naS&&!prepCur());$('sRuta').classList.toggle('on',S.sort==='ruta');
     $('reset').classList.toggle('hide',dash);
@@ -792,7 +796,8 @@ function render(hit){
       var prev=null,prevBox=0;
       html+=lockChip(S.cur);var sf=srvFiles[fileOf(S.cur)];if(sf&&sf.hist&&sf.hist.length)html+='<button type="button" class="lkc hc" data-hist="'+esc(M(S.cur).file)+'">📄 Izmenjena (v'+esc(sf.v)+') — uporedi sa početnom</button>';
       if(!S.multi&&M(S.cur).kupac)html+='<div class="kup">'+esc(M(S.cur).kupac)+(M(S.cur).adresa?'<small>'+esc(M(S.cur).adresa)+'</small>':'')+'</div>';
-      if(RT){var kc=ls.get('ceker:korpaCap')||10;html+='<div class="bxsel">🧺 Korpa:'+[6,8,10,12,15,'sve'].map(function(n){return '<button type="button" data-kc="'+n+'" class="'+(String(kc)===String(n)?'on':'')+'">'+(n==='sve'?'Gajba (sve)':n)+'</button>'}).join('')+'</div>';
+      if(RT&&!S.kcOpen){var kc0=ls.get('ceker:korpaCap')||10;html+='<button type="button" class="kcmini" data-kcopen="1">🧺 Korpa '+(kc0==='sve'?'gajba':kc0)+' · '+RT.ture.length+' tur'+(RT.ture.length===1?'a':'e')+' · ≈ '+RT.m+' m <span>promeni ▸</span></button>'}
+      else if(RT){var kc=ls.get('ceker:korpaCap')||10;html+='<div class="bxsel">🧺 Korpa:'+[6,8,10,12,15,'sve'].map(function(n){return '<button type="button" data-kc="'+n+'" class="'+(String(kc)===String(n)?'on':'')+'">'+(n==='sve'?'Gajba (sve)':n)+'</button>'}).join('')+'</div>';
         html+='<p class="rtop">🧭 '+RT.ture.length+' tur'+(RT.ture.length===1?'a':'e')+' · ukupno ≈ <b>'+RT.m+' m</b> · obe strane prolaza zajedno</p>'}
       var prevZ=null,prevT=null;
       html+=arr.length?arr.map(function(it,ix){
@@ -944,7 +949,8 @@ $('scanForm').addEventListener('submit',function(e){e.preventDefault();clearTime
 function goList(k){try{history.pushState({list:k},'')}catch(e){}setCur(k);save();render();lg('otvori',{list:k})}
 $('back').onclick=function(){lg('spisak',{list:S.cur});if(curDone())toGet();setCur(null);save();render()};
 $('items').addEventListener('click',function(e){
-  var kcB=e.target.closest('[data-kc]');if(kcB){ls.set('ceker:korpaCap',kcB.dataset.kc==='sve'?'sve':+kcB.dataset.kc);render();toast('🧺 Korpa = '+(kcB.dataset.kc==='sve'?'gajba (sve odjednom)':kcB.dataset.kc+' kom'),'g');return}
+  if(e.target.closest('[data-kcopen]')){S.kcOpen=true;render();return}
+  var kcB=e.target.closest('[data-kc]');if(kcB){S.kcOpen=false;ls.set('ceker:korpaCap',kcB.dataset.kc==='sve'?'sve':+kcB.dataset.kc);render();toast('🧺 Korpa = '+(kcB.dataset.kc==='sve'?'gajba (sve odjednom)':kcB.dataset.kc+' kom'),'g');return}
   var bxB=e.target.closest('[data-bx]');if(bxB){ls.set('ceker:kutija',+bxB.dataset.bx);try{boxLbl()}catch(x){}render();toast('📦 Kutija = '+bxB.dataset.bx+' kupaca (Br. 1–'+bxB.dataset.bx+' u kutiji 1…)','g');return}
   if(e.target.closest('[data-showok]')){S.showOk=!S.showOk;render();return}
   if(e.target.closest('[data-showvpok]')){S.showVpOk=!S.showVpOk;render();return}
@@ -1317,6 +1323,8 @@ function nameLbl(){ulogaLbl();var n=ls.get('ceker:ime');['nameBtn','nameBtn2'].f
 // Ključ veleprodaje (vp-…) → uloga Veleprodaja, ako uloga još nije birana
 try{if(KEY&&/^vp-/i.test(KEY)&&ls.get('ceker:uloga')==null)ls.set('ceker:uloga','vp')}catch(e){}
 nameLbl();
+function prikazLbl(){try{$('prikazBtn').textContent='Prikaz: '+(ls.get('ceker:pun')==='1'?'pun':'kompaktan')}catch(e){}}prikazLbl();
+$('prikazBtn').onclick=function(){ls.set('ceker:pun',ls.get('ceker:pun')==='1'?'0':'1');prikazLbl();$('moreP').classList.add('hide');$('moreBtn').textContent='⋯ Više';render()};
 $('ulogaBtn2').onclick=function(){$('moreP').classList.add('hide');$('moreBtn').textContent='⋯ Više';$('ulogaBtn').onclick()};
 $('ulogaBtn').onclick=function(){var vp=uloga()!=='vp';if(!confirm(vp?'Prebaci ovaj uređaj na VELEPRODAJU?\n\nVidi i radi samo VP rezervacije, maloprodaja se sakriva.':'Vrati ovaj uređaj na MALOPRODAJU?\n\nVP rezervacije su opet samo pregled na dnu.'))return;ls.set('ceker:uloga',vp?'vp':'mp');lg('uloga',{u:vp?'vp':'mp'});ulogaLbl();toast('Uloga: '+(vp?'Veleprodaja':'Maloprodaja'),'g');render()};
 $('nameBtn').onclick=$('nameBtn2').onclick=function(){askKey(KEY?'Upiši ime ovog uređaja (npr. Borko-PDA, Borko-Unos, Sreten). Ključ ostavi prazan ako je već upisan.':null);setTimeout(function(){try{$('imeIn').focus()}catch(e){}},50)};

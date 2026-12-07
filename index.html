@@ -175,7 +175,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v100</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v101</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -564,7 +564,9 @@ function V(){return S.cur?S.items.filter(function(x){return x.list===S.cur}):(ul
 function M(k){return (k&&S.meta&&S.meta[k])||{type:'rez'}}
 function korpaCap(){var v=ls.get('ceker:korpaCap');return v==='sve'?1e9:(parseInt(v,10)||10)}
 function boxSize(){var n=parseInt(ls.get('ceker:kutija'),10);return n>0?n:8}
-function boxOf(it){return it&&it.br?Math.ceil(it.br/boxSize()):0}
+// Kutija po REDOSLEDU kupaca koji su stvarno na listi (ne po „Br.” iz PDF-a – tu ima preskočenih brojeva)
+function kupRank(it){var br=[];S.items.forEach(function(x){if(x.list===it.list&&x.br&&br.indexOf(x.br)<0)br.push(x.br)});br.sort(function(a,b){return a-b});return br.indexOf(it.br)+1}
+function boxOf(it){if(!it||!it.br)return 0;var r=kupRank(it);return r>0?Math.ceil(r/boxSize()):Math.ceil(it.br/boxSize())}
 var bxT;function boxFlash(it){var b=boxOf(it);if(!b||S.mode==='get')return;S.lastB={b:b,br:it.br,kup:String(it.rez||'').split(' · ')[1]||'',sifra:it.sifra,naziv:it.naziv,n:it[F],kol:it.kol,mesto:(it.mesto&&it.mesto[0])||''};try{$('lb').textContent='📦 K'+b;$('lb').classList.remove('hide')}catch(e){}var e=$('boxf');e.innerHTML='<small>'+esc(String(it.rez||'').split(' · ').slice(0,2).join(' · '))+'</small><b>KUTIJA '+b+'</b>';e.classList.add('show');clearTimeout(bxT);bxT=setTimeout(function(){e.classList.remove('show')},1600)}
 function listKeys(){
   var ks=[],okMap={},cnt={};
@@ -819,7 +821,7 @@ function render(hit){
         if(RT&&!isDone(it)&&it._zk!==prevZ){prevZ=it._zk;var ps=[],cnt=0;for(var j=ix;j<arr.length&&!isDone(arr[j])&&arr[j]._zk===it._zk;j++){cnt++;var pp=String(arr[j]._rm||'').toUpperCase().match(/^[A-Z]+/);pp=pp?pp[0]:'';if(pp&&ps.indexOf(pp)<0)ps.push(pp)}
           var zk=String(it._zk).replace(/^T\d+:/,'');var zl=zk==='sprat'?'Sprat':zk==='garaza'?'Garaža (dopuna)':zk==='ostalo'?'Bez mesta na mapi':zk==='HAL'?'HAL':zk==='VN'?'Video nadzor':/^P/.test(zk)?'Prolaz '+ps.join(' / '):ps.join(' / ')||'Usput';
           gh+='<div class="rh">🧭 '+esc(zl)+'<small>'+cnt+' stavki</small></div>'}
-        if(RT&&isDone(it)&&prevZ!=='✓'){prevZ='✓';gh='<div class="rh" style="background:var(--ok)">✓ Doneto</div>'}if(S.sort==='rb'&&S.multi&&it.rez!==prev){var nb=boxOf(it);if(nb&&nb!==prevBox){prevBox=nb;gh='<div class="boxh">📦 KUTIJA '+nb+' <small>Br. '+((nb-1)*boxSize()+1)+'–'+(nb*boxSize())+'</small></div>'}prev=it.rez;gh+=grpHead(it.rez);if(grpOf(it.rez).every(isDone))return gh}
+        if(RT&&isDone(it)&&prevZ!=='✓'){prevZ='✓';gh='<div class="rh" style="background:var(--ok)">✓ Doneto</div>'}if(S.sort==='rb'&&S.multi&&it.rez!==prev){var nb=boxOf(it);if(nb&&nb!==prevBox){prevBox=nb;gh='<div class="boxh">📦 KUTIJA '+nb+' <small>kupci '+((nb-1)*boxSize()+1)+'–'+(nb*boxSize())+' po redu</small></div>'}prev=it.rez;gh+=grpHead(it.rez);if(grpOf(it.rez).every(isDone))return gh}
         else if(S.sort==='rb'&&S.multi&&grpOf(it.rez).every(isDone))return '';
         return gh+card(it,hit);
       }).join(''):'<p class="note">Sve stavke su završene.</p>';
@@ -964,7 +966,7 @@ $('back').onclick=function(){lg('spisak',{list:S.cur});if(curDone())toGet();setC
 $('items').addEventListener('click',function(e){
   if(e.target.closest('[data-kcopen]')){S.kcOpen=true;render();return}
   var kcB=e.target.closest('[data-kc]');if(kcB){S.kcOpen=false;ls.set('ceker:korpaCap',kcB.dataset.kc==='sve'?'sve':+kcB.dataset.kc);render();toast('🧺 Korpa = '+(kcB.dataset.kc==='sve'?'gajba (sve odjednom)':kcB.dataset.kc+' kom'),'g');return}
-  var bxB=e.target.closest('[data-bx]');if(bxB){ls.set('ceker:kutija',+bxB.dataset.bx);try{boxLbl()}catch(x){}render();toast('📦 Kutija = '+bxB.dataset.bx+' kupaca (Br. 1–'+bxB.dataset.bx+' u kutiji 1…)','g');return}
+  var bxB=e.target.closest('[data-bx]');if(bxB){ls.set('ceker:kutija',+bxB.dataset.bx);try{boxLbl()}catch(x){}render();toast('📦 Kutija = '+bxB.dataset.bx+' kupaca (prvih '+bxB.dataset.bx+' sa liste u kutiji 1…)','g');return}
   if(e.target.closest('[data-showok]')){S.showOk=!S.showOk;render();return}
   if(e.target.closest('[data-showvpok]')){S.showVpOk=!S.showVpOk;render();return}
   if(e.target.closest('[data-showvp]')){S.showVp=!S.showVp;ls.set('ceker:showvp',S.showVp?1:0);render();return}

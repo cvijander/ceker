@@ -162,7 +162,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v88</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v89</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -731,7 +731,14 @@ function render(hit){
     $('reset').textContent=prov?'Poništi proveru':raz?'Poništi raspodelu':'Poništi brojanje';
     $('rez').textContent=!has?'nema rezervacije':S.cur?listTitle(S.cur):listKeys().filter(function(k){return uloga()!=='vp'||isVP(k)}).length+' liste';
     var html='';
-    if(S.pending&&S.pending.length)html+='<div class="chg warn"><b>⚠ Izmenjeno na serveru</b>'+S.pending.map(function(p){return '<div>'+esc(p.name)+' — v'+esc(p.v)+(p.ko?' · '+esc(p.ko):'')+' · '+fmtT(p.t)+'</div>'}).join('')+'<button class="btn" id="getUpd" type="button">Učitaj izmene</button></div>';
+    if(S.pending&&S.pending.length){
+      // Glasno (crveno) samo izmena liste koju upravo radiš; sve ostalo diskretno, jedan red
+      var curF=S.cur?M(S.cur).file:'',ktF=function(n){var r=null;listKeys().forEach(function(k){if(M(k).file===n)r=k});return r};
+      var glasne=S.pending.filter(function(p){return p.name===curF}),tihe=S.pending.filter(function(p){return p.name!==curF});
+      var nTudje=tihe.filter(function(p){var k=ktF(p.name);return k&&tudja(k)}).length,nMoje=tihe.length-nTudje;
+      if(glasne.length)html+='<div class="chg warn"><b>⚠ Ova rezervacija je izmenjena na serveru</b>'+glasne.map(function(p){return '<div>'+esc(p.name)+' — v'+esc(p.v)+(p.ko?' · '+esc(p.ko):'')+' · '+fmtT(p.t)+'</div>'}).join('')+'<button class="btn" id="getUpd" type="button">Učitaj izmene</button></div>';
+      else if(tihe.length)html+='<button type="button" class="lkc" id="getUpd" style="font-size:14px;padding:6px 10px;opacity:.85">🔄 Novo na serveru: '+(nMoje?nMoje+(nTudje?' · ':''):'')+(nTudje?(uloga()==='vp'?'MP ':'VP ')+nTudje:'')+' — dodirni da učitaš</button>';
+    }
     if(S.pend2&&S.pend2.length&&S.cur)html+=S.pend2.filter(function(p){return p.name===M(S.cur).file}).map(function(p){return '<button type="button" class="lkc pc" data-pend="'+esc(p.name)+'">✋ '+esc(p.ko||'Kolega')+' je poslao izmenu ('+fmtT(p.t).split(' ')[1]+') — čeka tvoju odluku, ništa nije promenjeno. Pogledaj kad stigneš.</button>'}).join('');
     if(S.changes&&S.changes.length)html+='<div class="chg"><b>Šta je promenjeno</b>'+S.changes.map(function(c){return '<div class="c-'+c.c+'">'+esc(c.txt)+'</div>'}).join('')+'<button class="btn" id="okChg" type="button">U redu</button></div>';
     var vis=V();

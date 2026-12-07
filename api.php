@@ -214,6 +214,24 @@ if ($a === 'log' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   odgovor(['ok' => true, 'n' => count($ev)]);
 }
 
+// 📦 Za kurira: broj kutija po paketu (rezervacija ili kupac iz porudžbina), jedan fajl po danu
+if ($a === 'paket' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+  $d = preg_replace('/[^0-9-]/', '', (string)($_POST['d'] ?? '')); if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) $d = date('Y-m-d');
+  $id = mb_substr(trim((string)($_POST['id'] ?? '')), 0, 160); if ($id === '') odgovor(['err' => 'Nema id'], 400);
+  @mkdir("$dir/paketi", 0755, true);
+  $fp = fopen("$dir/paketi/$d.json", 'c+'); if (!$fp) odgovor(['err' => 'Ne mogu da pišem'], 500);
+  flock($fp, LOCK_EX); $j = json_decode(stream_get_contents($fp), true); if (!is_array($j)) $j = [];
+  $old = $j[$id] ?? [];
+  $j[$id] = ['id' => $id, 'rez' => mb_substr((string)($_POST['rez'] ?? ''), 0, 120), 'kup' => mb_substr((string)($_POST['kup'] ?? ''), 0, 120),
+    'kut' => max(1, min(99, (int)($_POST['kut'] ?? 1))), 'ko' => mb_substr((string)($_POST['ko'] ?? $KO_KLJUC), 0, 60), 't' => $old['t'] ?? time(), 'izm' => time()];
+  ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($j, JSON_UNESCAPED_UNICODE)); fflush($fp); flock($fp, LOCK_UN); fclose($fp);
+  odgovor(['ok' => 1]);
+}
+if ($a === 'paketi') {
+  $d = preg_replace('/[^0-9-]/', '', (string)($_GET['d'] ?? date('Y-m-d')));
+  $f = "$dir/paketi/$d.json"; $j = is_file($f) ? json_decode((string)file_get_contents($f), true) : [];
+  odgovor(['paketi' => array_values(is_array($j) ? $j : [])]);
+}
 if ($a === 'logdan') {
   $d = preg_replace('/[^0-9-]/', '', (string)($_GET['d'] ?? date('Y-m-d')));
   $f = "$dir/log/$d.jsonl";

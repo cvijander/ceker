@@ -87,7 +87,7 @@ body.prov .top{background:#0b5a35}body.prov .mode button.on{color:#0b5a35}
 .fin{background:var(--ok);color:#fff;border-radius:14px;padding:24px 18px;text-align:center;margin-top:6px}
 .fin b{font:700 34px/1.05 "Space Grotesk",sans-serif;display:block}.fin p{font-size:16px;margin:10px 0 16px}.fin .btn{background:#fff;color:var(--ok)}
 .dg{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 4px;padding:8px 10px;background:var(--zone);border-radius:8px;font-weight:700}.dg small{font-weight:400;color:var(--mut)}.dg .btn{height:40px;font-size:14px;flex:none}
-.srvonly,.dbonly{display:none!important}.testonly{display:none!important}body.test .testonly{display:flex!important}body.test #radBtn,body.test #radBtn2{display:flex!important}body.test #demo,body.test #testBtn{display:none!important}.testbar{background:#7048e8;color:#fff;font-weight:700;font-size:13px;padding:6px 8px;margin:0 0 6px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}.testbar.hide{display:none}.testbar button{background:#fff;color:#7048e8;border:0;border-radius:6px;padding:4px 10px;font-weight:700}body.dbok .dbonly{display:flex!important}body.dbok p.dbonly{display:block!important}body.srv .srvonly{display:flex!important}
+.srvonly,.dbonly{display:none!important}.testonly{display:none!important}body.test #kurBtn,body.test #kurBtn2{display:flex!important}.kutg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kutg .btn{height:60px;font-size:24px;font-weight:800}table.kurt{width:100%;border-collapse:collapse}table.kurt td,table.kurt th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:middle}table.kurt tr[data-kid]{cursor:pointer}body.test .testonly{display:flex!important}body.test #radBtn,body.test #radBtn2{display:flex!important}body.test #demo,body.test #testBtn{display:none!important}.testbar{background:#7048e8;color:#fff;font-weight:700;font-size:13px;padding:6px 8px;margin:0 0 6px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}.testbar.hide{display:none}.testbar button{background:#fff;color:#7048e8;border:0;border-radius:6px;padding:4px 10px;font-weight:700}body.dbok .dbonly{display:flex!important}body.dbok p.dbonly{display:block!important}body.srv .srvonly{display:flex!important}
 #srvList{max-height:55vh;overflow:auto;margin-top:6px}
 .sf{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .sf input{width:24px;height:24px;flex:none}.sf span{flex:1;overflow-wrap:anywhere;font-weight:600;font-size:15px}.sf small{display:block;font-weight:400;color:var(--mut);font-size:13px}
@@ -176,7 +176,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <header class="top" id="top">
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v109</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v110</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -207,6 +207,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
       <button class="btn" id="belBtn2" type="button">📝 Beleška</button>
       <button class="btn srvonly" id="belAll2" type="button">📒 Sve beleške</button>
       <button class="btn srvonly" id="radBtn2" type="button">📊 Dnevnik rada</button>
+      <button class="btn srvonly" id="kurBtn2" type="button">📦 Za kurira</button>
     </div>
     <p class="note" id="msg"></p>
   </section>
@@ -231,6 +232,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
       <button class="btn" id="pdaBtn" type="button">Skener uređaja</button>
       <button class="btn srvonly" id="logBtn" type="button">Dnevnik spakovanog</button>
       <button class="btn srvonly" id="radBtn" type="button">📊 Dnevnik rada</button>
+      <button class="btn srvonly" id="kurBtn" type="button">📦 Za kurira</button>
       <button class="btn srvonly" id="nameBtn" type="button">Ime uređaja</button>
       <button class="btn" id="ulogaBtn2" type="button">Uloga</button>
       <button class="btn" id="testBtn" type="button">🧪 Test režim</button>
@@ -940,10 +942,12 @@ function addQty(it,n){
   if(!(S.mode==='prov'&&n>0&&it.chk+n>=it.kol&&V().every(function(x){return x===it||x.chk>=x.kol})))setTimeout(function(){schedStatus(it.list)},0);
   it[F]+=n;S.banner='';if(S.cur==='GRP'&&n>0)setTimeout(function(){toast('🧺 Gomila '+gomila(it)+' — '+String(it.list).split('/')[0]+(M(it.list).kupac?' · '+String(M(it.list).kupac).slice(0,24):''),'g')},30);lg('sken',{m:S.mode,list:it.list,br:it.br,mesto:(it.mesto&&it.mesto[0])||'',sifra:it.sifra,n:n,st:it[F]+'/'+it.kol,man:it.man?1:undefined});if(S.mode!=='prov'&&n>0){var kk=korpa();kk.n++;kk.kom+=n;if(!kk.t0)kk.t0=Date.now();if(kk.z.indexOf(zonaOf(it))<0)kk.z.push(zonaOf(it));ls.set('ceker:korpa',kk);stoLbl();if(S.mode==='get'&&kk.kom>=korpaCap()&&kk.kom-n<korpaCap())setTimeout(function(){beep(true,true);toast('🧺 Korpa puna ('+kk.kom+' kom) — nosi na sto, pa pritisni 🧺 Na sto','y')},900)}
   var allD=V().every(isDone),gD=!wasG&&grpOf(it.rez).every(isDone);
+  if(prov&&gD&&S.multi&&!allD)kutGotovo(it);
   if(prov&&gD&&S.multi&&!allD){S.banner='✓ '+String(it.rez||'').split(' · ').slice(0,2).join(' · ')+' — pakuj!';clearTimeout(banT);var bn=S.banner;banT=setTimeout(function(){if(S.banner===bn){S.banner='';render()}},3000)}
   if(it[F]>it.kol){save();render(it[F]<it.kol?it.id:null);alarm('VIŠAK!',((it.mesto&&it.mesto[0])||'')+' · '+it.sifra+' '+String(it.naziv||'').slice(0,50)+' — treba '+it.kol+', '+(prov?'skenirano ':'uzeto ')+it[F]+'. '+(prov?'Vrati višak.':'Ako je greška, pritisni − na kartici.'));return}
   if(allD){
     if(prov){
+      kutGotovo(it);
       sendStatus(it.list,true);unlockList(it.list);V().forEach(function(x){delete x.chg});lg('gotovo',{list:it.list});
       var dk=it.list,dm=M(dk);S.justDone={k:dk,t:listTitle(dk),kup:dm.kupac||'',n:V().length,kom:sum(V(),function(x){return x.kol}),at:Date.now()};
       (function(jd){setTimeout(function(){if(S.justDone===jd){S.justDone=null;save();render()}},5000)})(S.justDone);
@@ -1118,6 +1122,8 @@ function api(a,opt){opt=opt||{};if(TEST)return testApi(a,opt);opt.headers={'X-Kl
 function testApi(a,opt){
   if(a==='logdan'){var t=LGQ.map(function(x){return JSON.stringify(x)}).join('\n');return Promise.resolve(new TextEncoder().encode(t).buffer)}
   if(a==='list')return Promise.resolve({files:[]});
+  if(a==='paket'){var pk=ls.get('ceker:tpak')||{},o={};opt.body.forEach(function(v,k){o[k]=v});var d=o.d;pk[d]=pk[d]||{};o.t=(pk[d][o.id]&&pk[d][o.id].t)||Math.floor(Date.now()/1000);pk[d][o.id]=o;ls.set('ceker:tpak',pk);return Promise.resolve({ok:1})}
+  if(a==='paketi'){var pk2=ls.get('ceker:tpak')||{},dd=(opt.q||'').replace(/.*d=/,'');return Promise.resolve({paketi:Object.keys(pk2[dd]||{}).map(function(k){return pk2[dd][k]})})}
   return new Promise(function(){})}
 function askKey(msg){MODAL='srv';$('srvT').textContent='PDF-ovi na serveru';openSrv();$('keyRow').classList.remove('hide');$('imeIn').value=ls.get('ceker:ime')||'';$('srvList').innerHTML='<p class="note">'+esc(msg||'Ukucaj ključ (isti kao u api.php). Pamti se na ovom uređaju.')+'</p>';$('keyIn').focus()}
 function openSrv(){$('srv').classList.remove('hide')}
@@ -1437,6 +1443,39 @@ function showRad(dan){
     h+='<div class="row" style="gap:6px;margin-top:10px"><button class="btn k" type="button" id="radCsv">⬇ CSV (svi zapisi)</button></div>';
     MODAL='diff';$('dfT').textContent='📊 Dnevnik rada';$('dfS').textContent='Po rezervaciji: kad je doneto, raspoređeno i provereno.';$('dfL').innerHTML=h;$('dfA').classList.add('hide');$('dfX').textContent='Zatvori';$('diff').classList.remove('hide');
   }).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
+// 📦 Kutije za kurira: posle provere se upiše 1 kutija (promenljivo); Sreten vidi „Za kurira” na serveru
+var PKQ=ls.get('ceker:pkq')||[],KUT=ls.get('ceker:kut')||{},KUR={d:''};
+function kutKey(it){return M(it.list).type==='por'?it.list+'|'+it.br:it.list}
+function kutInfo(it){var por=M(it.list).type==='por';return {id:kutKey(it),rez:por?'Br. '+it.br+' · '+String(it.list).replace(/^Porudžbine\s*/,''):String(it.list),kup:por?(it.kupac||String(it.rez||'').split(' · ')[1]||''):(M(it.list).kupac||'')}}
+function kutSet(x,n,d){n=Math.max(1,Math.min(99,parseInt(n,10)||1));KUT[x.id]=n;ls.set('ceker:kut',KUT);
+  PKQ=PKQ.filter(function(q){return q.id!==x.id});PKQ.push({id:x.id,rez:x.rez,kup:x.kup,kut:n,d:d||ymd(new Date()),ko:ls.get('ceker:ime')||'PDA'});ls.set('ceker:pkq',PKQ);lg('kutije',{list:x.id,n:n});pkSend()}
+function pkSend(){if(!PKQ.length||(!TEST&&(!SRV||!KEY)))return;var x=PKQ[0],fd=new FormData();for(var k in x)fd.append(k,x[k]);
+  api('paket',{method:'POST',body:fd}).then(function(){PKQ=PKQ.filter(function(q){return q!==x});ls.set('ceker:pkq',PKQ);if(PKQ.length)pkSend()}).catch(function(){})}
+setInterval(pkSend,60000);
+function kutGotovo(it){var x=kutInfo(it);if(!KUT[x.id])kutSet(x,1);
+  setTimeout(function(){toast('📦 '+x.rez.split(' · ')[0]+': '+KUT[x.id]+' kut. · promeni','g',function(){kutBiraj(x)})},1300)}
+var KB=null;
+function kutBiraj(x,d,posle){KB={x:x,d:d,posle:posle};var cur=KUT[x.id]||1,h='<div class="kutg">';for(var i=1;i<=8;i++)h+='<button type="button" class="btn'+(i===cur?' ok2':'')+'" data-kut="'+i+'">'+i+'</button>';
+  h+='</div><div class="row" style="gap:6px;margin-top:8px"><input id="kutIn" type="number" inputmode="numeric" min="1" placeholder="više…" style="flex:1;height:48px;font-size:18px;padding:0 10px;border:1px solid var(--line);border-radius:10px"><button type="button" class="btn k" data-kut="in">OK</button></div>';
+  MODAL='diff';$('dfT').textContent='📦 Koliko kutija?';$('dfS').textContent=x.rez+(x.kup?' · '+x.kup:'');$('dfL').innerHTML=h;$('dfA').classList.add('hide');$('dfX').textContent='Zatvori';$('diff').classList.remove('hide')}
+function kurRed(e){return '<tr data-kid="'+esc(e.id)+'"><td>'+esc(hhmm(tms(e.t)))+'</td><td><b>'+esc(e.kup||'')+'</b><div style="font-size:12px;color:var(--mut)">'+esc(e.rez||'')+'</div></td><td style="text-align:center;font-size:20px;font-weight:800">'+esc(e.kut)+'</td></tr>'}
+function showKurir(dan){$('moreP').classList.add('hide');$('moreBtn').textContent='⋯ Više';KUR.d=dan||KUR.d||ymd(new Date());
+  api('paketi',{q:'&d='+KUR.d}).then(function(j){var a=(j.paketi||[]).sort(function(x,y){return (+x.t)-(+y.t)});KUR.a=a;
+    var uk=a.reduce(function(s,e){return s+(+e.kut||0)},0);
+    var h='<div class="row" style="gap:6px;margin-bottom:8px"><button class="btn" type="button" data-kur="-1">◀</button><b style="flex:1;text-align:center;align-self:center">'+esc(KUR.d.split('-').reverse().join('.'))+'</b><button class="btn" type="button" data-kur="1">▶</button></div>';
+    h+=a.length?'<p style="margin:0 0 6px;font-size:17px"><b>'+a.length+' paketa · '+uk+' kutija</b></p><table class="kurt"><tr><th>Vreme</th><th>Kupac</th><th>Kut.</th></tr>'+a.map(kurRed).join('')+'</table><p class="note">Dodirni red da promeniš broj kutija.</p>':'<p class="note">Za ovaj dan još nema spakovanih paketa.</p>';
+    h+='<div class="row" style="gap:6px;margin-top:10px"><button class="btn k" type="button" id="kurPrint">🖨 Štampaj</button><button class="btn" type="button" id="kurCsv">⬇ CSV</button><button class="btn" type="button" id="kurOsv">↻ Osveži</button></div>';
+    MODAL='diff';$('dfT').textContent='📦 Za kurira';$('dfS').textContent='Spakovano danas — kupac i broj kutija.';$('dfL').innerHTML=h;$('dfA').classList.add('hide');$('dfX').textContent='Zatvori';$('diff').classList.remove('hide');
+  }).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
+function kurCsv(){var r=[['Vreme','Kupac','Rezervacija','Kutija','Ko']].concat((KUR.a||[]).map(function(e){return [hhmm(tms(e.t)),e.kup||'',e.rez||'',e.kut,e.ko||'']}));
+  var t='﻿'+r.map(function(x){return x.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='za-kurira-'+KUR.d+'.csv';a.click()}
+function kurPrint(){var a=KUR.a||[],uk=a.reduce(function(s,e){return s+(+e.kut||0)},0),w=window.open('','_blank');if(!w)return;
+  w.document.write('<html><head><meta charset="utf-8"><title>Za kurira '+KUR.d+'</title><style>body{font-family:sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px;text-align:left}td.k{text-align:center;font-size:20px;font-weight:bold}</style></head><body><h2>Za kurira — '+esc(KUR.d.split('-').reverse().join('.'))+'</h2><p><b>'+a.length+' paketa · '+uk+' kutija</b></p><table><tr><th>#</th><th>Kupac</th><th>Rezervacija</th><th>Kutija</th></tr>'+a.map(function(e,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(e.kup||'')+'</td><td>'+esc(e.rez||'')+'</td><td class="k">'+esc(e.kut)+'</td></tr>'}).join('')+'</table></body></html>');w.document.close();w.focus();w.print()}
+$('kurBtn').onclick=function(){if(!KEY&&!TEST){askKey();return}pkSend();showKurir(ymd(new Date()))};$('kurBtn2').onclick=function(){$('kurBtn').onclick()};
+$('dfL').addEventListener('click',function(e){var b=e.target.closest('[data-kut]');if(b&&KB){var n=b.dataset.kut==='in'?$('kutIn').value:b.dataset.kut;if(!(parseInt(n,10)>0))return;kutSet(KB.x,n,KB.d);var po=KB.posle;KB=null;closeDiff();toast('📦 '+n+' kutija','g');if(po)po();return}
+  var k=e.target.closest('[data-kur]');if(k){var d=new Date(KUR.d+'T12:00:00');d.setDate(d.getDate()+(+k.dataset.kur));showKurir(ymd(d));return}
+  if(e.target.id==='kurCsv'){kurCsv();return}if(e.target.id==='kurPrint'){kurPrint();return}if(e.target.id==='kurOsv'){showKurir(KUR.d);return}
+  var r=e.target.closest('[data-kid]');if(r){var en=(KUR.a||[]).filter(function(x){return x.id===r.dataset.kid})[0];if(en){KUT[en.id]=+en.kut;var dd=KUR.d;kutBiraj({id:en.id,rez:en.rez,kup:en.kup},dd,function(){setTimeout(function(){showKurir(dd)},400)})}}});
 if(TEST){document.body.classList.add('test');$('testBar').classList.remove('hide')}
 $('testBtn').onclick=function(){location.href=location.pathname+'?test=1'};
 $('testIzlaz').onclick=function(){location.href=location.pathname};

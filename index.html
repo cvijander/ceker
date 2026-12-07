@@ -68,7 +68,7 @@ body.kom .it.big{padding:9px 11px;border-width:3px}body.kom .it.big .loc{font-si
 .cnt span{font-size:16px;color:var(--mut)}
 .ctl{grid-column:1/-1;display:flex;gap:6px;margin-top:4px}
 /* kompaktan prikaz (podrazumevano): više artikala na ekranu, manje teksta; pun opis samo za aktivni artikal */
-body.kom .it:not(.big) .msf{display:none}body.kom .it:not(.big) .dop{display:none}body.kom .it:not(.big) .meta{font-size:13px}body.kom .mean b{font:800 16px "Space Grotesk",sans-serif;color:var(--ink)}body.kom .it:not(.big){padding:7px 10px;margin-bottom:6px}body.kom .it:not(.big) .loc{font-size:20px}body.kom .it.big .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}body.kom .it:not(.big) .nm{font-size:13px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}body.kom .it:not(.big) .ctl{margin-top:2px}body.kom .it:not(.big) .ctl .btn{height:34px;font-size:16px}body.kom .it:not(.big) .ctl .btn.ok{font-size:13px}
+body.kom .it:not(.big) .msf{display:none}body.kom .it:not(.big):not(.nfc) .dop{display:none}.it.nfc{border-color:#5c3d99}.it.nfc .dop{display:block;font-size:15px;font-weight:700;color:#5c3d99}body.kom .it:not(.big) .meta{font-size:13px}body.kom .mean b{font:800 16px "Space Grotesk",sans-serif;color:var(--ink)}body.kom .it:not(.big){padding:7px 10px;margin-bottom:6px}body.kom .it:not(.big) .loc{font-size:20px}body.kom .it.big .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}body.kom .it:not(.big) .nm{font-size:13px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}body.kom .it:not(.big) .ctl{margin-top:2px}body.kom .it:not(.big) .ctl .btn{height:34px;font-size:16px}body.kom .it:not(.big) .ctl .btn.ok{font-size:13px}
 .ctl .btn{flex:1;height:44px;font-size:18px}
 .ctl .btn.ok{background:var(--ok);color:#fff;font-size:15px}
 .grp{display:flex;justify-content:space-between;gap:8px;font-size:16px;margin:16px 0 8px;padding:8px 10px;background:var(--zone);border-radius:8px;border-left:4px solid var(--co)}.grp span{white-space:nowrap}.grp.gd{background:var(--okbg);border-left-color:var(--ok)}
@@ -175,7 +175,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v103</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v104</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -663,7 +663,7 @@ function card(it,hit,big){
   else if(cg&&cg.t==='more')bd='<span class="bdg bm">+'+cg.d+' (izmena)</span>';
   else if(cg&&cg.t==='less')bd=it[F]>it.kol?'<span class="bdg bl">VRATI '+(it[F]-it.kol)+' kom na mesto, pa pritisni −</span>':'<span class="bdg bl0">−'+cg.d+' (izmena)</span>';
   if(S.mode!=='get'&&boxOf(it))bd='<span class="bdg bx">📦 Kutija '+boxOf(it)+' · Br. '+it.br+'</span>'+bd;
-  return '<div class="it '+cls(it)+(cg?' c-'+cg.t:'')+(big?' big':'')+(hit===it.id?' hit':'')+(S.selId===it.id?' sel':'')+'" data-id="'+esc(it.id)+'"'+(it._pc&&!isDone(it)?' style="border-left:7px solid '+it._pc+'"':'')+'>'+bd+
+  return '<div class="it '+cls(it)+(cg?' c-'+cg.t:'')+(big?' big':'')+(hit===it.id?' hit':'')+(S.selId===it.id?' sel':'')+(it.nf&&!isDone(it)?' nfc':'')+'" data-id="'+esc(it.id)+'"'+(it._pc&&!isDone(it)?' style="border-left:7px solid '+it._pc+'"':'')+'>'+bd+
     (tbl?(it.ean?'<div class="loc ean">'+esc(String(it.ean).slice(0,-5))+'<b>'+esc(String(it.ean).slice(-5))+'</b></div>':'<div class="loc">'+esc(it.sifra)+'</div>'):'')+(tbl?'':(function(){var ml=it._rm||(it.mesto&&it.mesto[0])||'bez mesta',ot=(it.mesto||[]).filter(function(m){return m!==ml});return '<div class="loc">'+(it._pc?'<em class="sd" style="background:'+it._pc+'">&nbsp;</em>':'')+esc(ml)+visLbl(ml)+(ot.length?'<small class="dop">rezerva: '+esc(ot.join(', '))+'</small>':'')+'</div>'})())+
     '<div class="cnt">'+(it.man&&S.mode==='prov'?'<em class="man">✋</em>':'')+it[F]+'<span> / '+it.kol+'</span></div>'+
     '<div class="nm">'+esc(it.naziv)+'</div>'+
@@ -827,7 +827,7 @@ function render(hit){
         else if(S.sort==='rb'&&S.multi&&grpOf(it.rez).every(isDone))return '';
         return gh+card(it,hit);
       }).join(''):'<p class="note">Sve stavke su završene.</p>';
-      if(nfA.length)html+='<button type="button" class="btn" data-shownf="1" style="width:100%;margin-top:12px;display:flex;justify-content:space-between;background:#5c3d99;color:#fff"><span>🚫 Nije nađeno — javljeno ('+nfA.length+')</span><span>'+(S.showNf?'▾ sakrij':'▸ prikaži')+'</span></button>'+(S.showNf?nfA.map(function(it){return card(it,hit)}).join(''):'');
+      if(nfA.length)html+='<button type="button" class="btn" data-shownf="1" style="width:100%;margin-top:12px;display:flex;justify-content:space-between;background:#5c3d99;color:#fff"><span>🚫 Nije na mestu — pokupi sa dopune ('+nfA.length+')</span><span>'+(S.showNf?'▾ sakrij':'▸ prikaži')+'</span></button>'+(S.showNf?nfA.map(function(it){return card(it,hit)}).join(''):'');
       if(!raz&&vis.length&&vis.every(isDone))html='<div class="fin blue"><b>✓ Sve doneto</b><p>Prebaci na <b>Provera</b> i skeniraj dok pakuješ.</p></div>'+html;
     }
     $('items').innerHTML=html;
@@ -1008,7 +1008,7 @@ $('items').addEventListener('click',function(e){
   var id=b.closest('.it').dataset.id,it=S.items.filter(function(x){return x.id===id})[0];
   if(!it)return;
   if(b.dataset.a==='nema'){openNema(it);return}
-  if(b.dataset.a==='nf'){it.nf={t:Date.now()};S.selId=null;lg('nije_nadjeno',{list:it.list,sifra:it.sifra,mesto:(it.mesto&&it.mesto[0])||'',kol:it.kol-it[F]});save();render();toast('🚫 '+it.sifra+' — nije nađeno, javi dalje. Nastavi sa ostalim.','y');return}
+  if(b.dataset.a==='nf'){it.nf={t:Date.now()};S.selId=null;lg('nije_nadjeno',{list:it.list,sifra:it.sifra,mesto:(it.mesto&&it.mesto[0])||'',kol:it.kol-it[F]});save();render();toast('🚫 '+it.sifra+' — ostavljeno za dopunu'+((it.mesto||[]).length>1?' ('+it.mesto.slice(1).join(', ')+')':'')+'. Nastavi sa ostalim.','y');return}
   if(b.dataset.a==='nfx'){delete it.nf;lg('nije_nadjeno_vraceno',{list:it.list,sifra:it.sifra});save();render();toast('↩ Vraćeno u listu: '+it.sifra,'g');return}
   if(b.dataset.a==='-'){lg('minus',{m:S.mode,list:it.list,mesto:(it.mesto&&it.mesto[0])||'',sifra:it.sifra});it[F]=Math.max(0,it[F]-1);save();render();schedStatus(it.list);return}
   if(b.dataset.a==='nob'){if(armNb!==it.id){armNb=it.id;clearTimeout(armT);armT=setTimeout(function(){armNb=null;render()},4000);render();return}

@@ -177,7 +177,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v116</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v117</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -681,8 +681,7 @@ function card(it,hit,big){
   else if(cg&&cg.t==='more')bd='<span class="bdg bm">+'+cg.d+' (izmena)</span>';
   else if(cg&&cg.t==='less')bd=it[F]>it.kol?'<span class="bdg bl">VRATI '+(it[F]-it.kol)+' kom na mesto, pa pritisni −</span>':'<span class="bdg bl0">−'+cg.d+' (izmena)</span>';
   if(S.mode!=='get'&&boxOf(it))bd='<span class="bdg bx">📦 Kutija '+boxOf(it)+' · Br. '+it.br+'</span>'+bd;
-  var pk=/(?:pakovanj\w*|\bpak)\.?\s*(?:od\s*)?:?\s*(\d{1,3})\b/i.exec(it.naziv||'')||/\b(\d{1,3})\s*(?:kom\.?\s*)?(?:u\s*)?(?:pakovanj\w*|pak\b)/i.exec(it.naziv||'');
-  if(pk&&+pk[1]>1)bd='<span class="bdg" style="background:#e67700;color:#fff">📦 pakovanje '+pk[1]+' kom — skeniraj pakovanje, ne otvaraj</span>'+bd;
+  var pkn=pakN(it);if(pkn>1)bd='<span class="bdg" style="background:#e67700;color:#fff">📦 pakovanje '+pkn+' kom — 1 sken = '+pkn+'</span>'+bd;
   if(it._n)bd='<span class="bdg bx" style="background:#1b1b1b">Σ zbirno za '+it._n+' kupca — u Raspodeli se deli</span>'+bd;
   if(S.cur==='GRP')bd='<span class="bdg bx">🧺 Gomila '+gomila(it)+' · '+esc(String(it.list).split('/')[0])+(M(it.list).kupac?' · '+esc(String(M(it.list).kupac).slice(0,22)):'')+'</span>'+bd;
   return '<div class="it '+cls(it)+(cg?' c-'+cg.t:'')+(big?' big':'')+(hit===it.id?' hit':'')+(S.selId===it.id?' sel':'')+(it.nf&&!isDone(it)?' nfc':'')+'" data-id="'+esc(it.id)+'"'+(it._pc&&!isDone(it)?' style="border-left:7px solid '+it._pc+'"':'')+'>'+bd+
@@ -948,10 +947,13 @@ function onCode(raw,cam){
       else{var kt=String(tek.rez||'').split(' · ')[1]||'';alarm('NIJE NA REDU','Ovaj artikal je za Br. '+it.br+(boxOf(it)?' (📦 K'+boxOf(it)+')':'')+'. Prvo završi Br. '+tek.br+' '+kt+(boxOf(tek)?' (📦 K'+boxOf(tek)+')':'')+'. Ostavi ga sa strane.');return}
     }
   }
+  var pn=pakN(it);if(pn>1){addQty(it,pn);return}
   if(!PDA&&it.kol-it[F]>1){askQty(it);return}
   addQty(it,1);
 }
 var e2Preskok=false;   // rezerva: ako ikad zatreba isključiti redosled
+// Pakovanje iz naziva („pakovanje 4”, „pak 2”, „4 kom u pakovanju”): kol je u komadima, a skenira se celo pakovanje
+function pakN(it){var t=String(it&&it.naziv||''),m=/(?:pakovanj\w*|\bpak)\.?\s*(?:od\s*)?:?\s*(\d{1,3})\b/i.exec(t)||/\b(\d{1,3})\s*(?:kom\.?\s*)?(?:u\s*)?(?:pakovanj\w*|pak\b)/i.exec(t);var n=m?+m[1]:1;return n>1&&n<=100?n:1}
 function addQty(it,n){
   var prov=S.mode==='prov',wasG=grpOf(it.rez).every(isDone);
   if(n>0&&it[F]>=it.kol){alarm('VIŠAK!',((it.mesto&&it.mesto[0])||'')+' · '+it.sifra+' '+String(it.naziv||'').slice(0,50)+' — treba '+it.kol+', već '+(prov?'provereno':'uzeto')+' '+it[F]+'. Ovaj komad NIJE upisan — vrati ga.');return}
@@ -1066,7 +1068,7 @@ $('items').addEventListener('click',function(e){
     if(ga==='nema'){openNema(gm[0]);return}
     if(ga==='nf'||ga==='nfx'){gm.forEach(function(x){if(ga==='nf')x.nf={t:Date.now()};else delete x.nf});S.selId=null;lg(ga==='nf'?'nije_nadjeno':'nije_nadjeno_vraceno',{list:gm[0].list,sifra:gm[0].sifra,mesto:(gm[0].mesto&&gm[0].mesto[0])||''});save();render();toast(ga==='nf'?'🚫 '+gm[0].sifra+' — ostavljeno za dopunu':'↩ Vraćeno: '+gm[0].sifra,ga==='nf'?'y':'g');return}
     if(ga==='-'){var lm=gm.filter(function(x){return x[F]>0}).pop();if(lm){lm[F]--;lg('minus',{m:S.mode,list:lm.list,sifra:lm.sifra});save();render()}return}
-    if(ga==='+'){if(op[0])addQty(op[0],1);return}
+    if(ga==='+'){if(op[0])addQty(op[0],pakN(op[0]));return}
     if(ga==='all'){if(!op.length)return;op.slice(0,-1).forEach(function(x){x[F]=x.kol;lg('sken',{m:S.mode,list:x.list,br:x.br,sifra:x.sifra,n:1,rucno:1})});var la=op[op.length-1];addQty(la,la.kol-la[F]);return}
     return}
   var it=S.items.filter(function(x){return x.id===id})[0];
@@ -1078,7 +1080,7 @@ $('items').addEventListener('click',function(e){
   if(b.dataset.a==='nob'){if(armNb!==it.id){armNb=it.id;clearTimeout(armT);armT=setTimeout(function(){armNb=null;render()},4000);render();return}
     armNb=null;it.man=true;addQty(it,Math.max(1,it.kol-it.chk));return}
   if(S.mode==='prov'&&it.chk===0){alarm('PRVO SKENIRAJ','U proveri artikal mora bar jednom da se skenira, ili pritisni „Nema barkod”.');return}
-  addQty(it,b.dataset.a==='+'?1:Math.max(0,it.kol-it[F]))});
+  addQty(it,b.dataset.a==='+'?pakN(it):Math.max(0,it.kol-it[F]))});
 $('moreBtn').onclick=function(){var h=$('moreP').classList.toggle('hide');this.setAttribute('aria-expanded',String(!h));this.textContent=h?'⋯ Više':'✕ Zatvori'};
 $('sMesto').onclick=function(){S.sort='mesto';render()};$('sRuta').onclick=function(){S.sort='ruta';render()};$('sRb').onclick=function(){S.sort='rb';render()};
 $('sOpen').onclick=function(){S.open=!S.open;render()};

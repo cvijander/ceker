@@ -87,7 +87,7 @@ body.prov .top{background:#0b5a35}body.prov .mode button.on{color:#0b5a35}
 .fin{background:var(--ok);color:#fff;border-radius:14px;padding:24px 18px;text-align:center;margin-top:6px}
 .fin b{font:700 34px/1.05 "Space Grotesk",sans-serif;display:block}.fin p{font-size:16px;margin:10px 0 16px}.fin .btn{background:#fff;color:var(--ok)}
 .dg{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 4px;padding:8px 10px;background:var(--zone);border-radius:8px;font-weight:700}.dg small{font-weight:400;color:var(--mut)}.dg .btn{height:40px;font-size:14px;flex:none}
-.srvonly,.dbonly{display:none!important}.testonly{display:none!important}.pakr{grid-column:1/-1;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;margin:6px 0 2px;clear:both;width:100%}.pakr button{min-width:34px;height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:800;font-size:15px}.pakr button.on{background:#e67700;color:#fff;border-color:#e67700}body.test #kurBtn,body.test #kurBtn2{display:flex!important}.kutg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kutg .btn{height:60px;font-size:24px;font-weight:800}table.kurt{width:100%;border-collapse:collapse}table.kurt td,table.kurt th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:middle}table.kurt tr[data-kid]{cursor:pointer}body.test .testonly{display:flex!important}body.test #radBtn,body.test #radBtn2{display:flex!important}body.test #demo,body.test #testBtn{display:none!important}.testbar{background:#7048e8;color:#fff;font-weight:700;font-size:13px;padding:6px 8px;margin:0 0 6px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}.testbar.hide{display:none}.testbar button{background:#fff;color:#7048e8;border:0;border-radius:6px;padding:4px 10px;font-weight:700}body.dbok .dbonly{display:flex!important}body.dbok p.dbonly{display:block!important}body.srv .srvonly{display:flex!important}
+.srvonly,.dbonly{display:none!important}.testonly{display:none!important}.pauzaov{position:fixed;inset:0;z-index:9999;background:rgba(20,20,40,.96);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}.pauzaov.hide{display:none}.pauzaov h2{margin:0;font-size:30px}.pauzaov .pz{font:800 48px 'Space Grotesk',sans-serif}.pauzaov .btn{min-width:240px;height:64px;font-size:22px}.pzr{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:360px}.pzr .btn{min-width:0;height:64px;font-size:18px}.pakr{grid-column:1/-1;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;margin:6px 0 2px;clear:both;width:100%}.pakr button{min-width:34px;height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:800;font-size:15px}.pakr button.on{background:#e67700;color:#fff;border-color:#e67700}body.test #kurBtn,body.test #kurBtn2{display:flex!important}.kutg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kutg .btn{height:60px;font-size:24px;font-weight:800}table.kurt{width:100%;border-collapse:collapse}table.kurt td,table.kurt th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:middle}table.kurt tr[data-kid]{cursor:pointer}body.test .testonly{display:flex!important}body.test #radBtn,body.test #radBtn2{display:flex!important}body.test #demo,body.test #testBtn{display:none!important}.testbar{background:#7048e8;color:#fff;font-weight:700;font-size:13px;padding:6px 8px;margin:0 0 6px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}.testbar.hide{display:none}.testbar button{background:#fff;color:#7048e8;border:0;border-radius:6px;padding:4px 10px;font-weight:700}body.dbok .dbonly{display:flex!important}body.dbok p.dbonly{display:block!important}body.srv .srvonly{display:flex!important}
 #srvList{max-height:55vh;overflow:auto;margin-top:6px}
 .sf{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .sf input{width:24px;height:24px;flex:none}.sf span{flex:1;overflow-wrap:anywhere;font-weight:600;font-size:15px}.sf small{display:block;font-weight:400;color:var(--mut);font-size:13px}
@@ -173,11 +173,12 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 </style>
 </head>
 <body>
+<div class="pauzaov hide" id="pauzaOv"></div>
 <header class="top" id="top">
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v119</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v120</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -209,6 +210,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
       <button class="btn" id="belBtn2" type="button">📝 Beleška</button>
       <button class="btn srvonly" id="belAll2" type="button">📒 Sve beleške</button>
       <button class="btn srvonly" id="radBtn2" type="button">📊 Dnevnik rada</button>
+      <button class="btn" id="pauzaBtn2" type="button">☕ Pauza</button>
       <button class="btn srvonly" id="kurBtn2" type="button">📦 Za kurira</button>
     </div>
     <p class="note" id="msg"></p>
@@ -220,6 +222,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
       <button class="btn" id="sRb" type="button">Po redu</button>
       <button class="btn" id="sOpen" type="button">✓ Doneto</button>
       <button class="btn" id="stoBtn" type="button">🧺 Na sto</button>
+      <button class="btn" id="pauzaBtn" type="button">☕ Pauza</button>
       <button class="btn" id="prepBtn" type="button">⏸ Prepreka</button>
       <button class="btn more" id="moreBtn" type="button" aria-expanded="false">⋯ Više</button>
     </div>
@@ -910,6 +913,7 @@ function openPick(c,lists){pickCode=c;linkCode=null;beep(true);$('lnkT').textCon
 function onCode(raw,cam){
   var c=String(raw).replace(/\s/g,'');if(!c)return;
   if(UCI){uciAdd(c);return}
+  var pzs=ls.get('ceker:pauza');if(pzs&&pzs.t)pauzaKraj();else if(pzs==='izbor'){ls.set('ceker:pauza',null);pauzaShow()}
   var now=Date.now();
   if(alarmOpen())return;
   if(cam){
@@ -954,7 +958,7 @@ function onCode(raw,cam){
 var e2Preskok=false;   // rezerva: ako ikad zatreba isključiti redosled
 // Pakovanje iz naziva („pakovanje 4”, „pak 2”, „4 kom u pakovanju”): kol je u komadima, a skenira se celo pakovanje
 function jeBat(it){return /bater|battery|\beg-ba/i.test(String(it.naziv||'')+' '+String(it.sifra||''))}
-function pakN(it){var pz=ls.get('ceker:pak')||{},k=it&&(it.ean||it.sifra);if(k&&pz[k])return +pz[k];var t=String(it&&it.naziv||''),m=/(?:pakovanj\w*|\bpak)\.?\s*(?:od\s*)?:?\s*(\d{1,3})\b/i.exec(t)||/\b(\d{1,3})\s*(?:kom\.?\s*)?(?:u\s*)?(?:pakovanj\w*|pak\b)/i.exec(t);var n=m?+m[1]:1;return n>1&&n<=100?n:1}
+function pakN(it){var pz=ls.get('ceker:pak')||{},k=it&&(it.ean||it.sifra);if(k&&pz[k])return +pz[k];var t=String(it&&it.naziv||''),m=/(?:pakovanj\w*|\bpak)\.?\s*(?:od\s*)?:?\s*(\d{1,3})\b/i.exec(t)||/\b(\d{1,3})\s*(?:kom\.?\s*)?(?:u\s*)?(?:pakovanj\w*|pak\b)/i.exec(t);var n=m?+m[1]:1;if(/cena\s+pakovanj/i.test(t))return 1;var k=+it.kol||0;return n>1&&n<=100&&k>=n&&k%n===0?n:1}
 function addQty(it,n){
   var prov=S.mode==='prov',wasG=grpOf(it.rez).every(isDone);
   if(n>0&&it[F]>=it.kol){alarm('VIŠAK!',((it.mesto&&it.mesto[0])||'')+' · '+it.sifra+' '+String(it.naziv||'').slice(0,50)+' — treba '+it.kol+', već '+(prov?'provereno':'uzeto')+' '+it[F]+'. Ovaj komad NIJE upisan — vrati ga.');return}
@@ -1456,6 +1460,8 @@ function showRad(dan){
     if(uloga()==='vp')ev=ev.filter(function(e){return !e.list||/^VP-/i.test(M(e.list).file||'')||/^3\d{5}\//.test(e.list)});
     ev.forEach(function(e){e.t=tms(e.t)});ev.sort(function(a,b){return a.t-b.t});RAD.ev=ev;
     var L={},red=[],faze={get:'Donošenje',raz:'Raspodela',prov:'Provera'};
+    var PZ=[],po=null;ev.forEach(function(e){if(e.e==='pauza'){po={od:e.t,r:e.razlog||''}}else if(e.e==='pauza_kraj'&&po){po.do=e.t;PZ.push(po);po=null}});if(po){po.do=po.od===ev[ev.length-1].t?Date.now():Math.max(po.od,ev[ev.length-1].t);PZ.push(po)}
+    var bezP=function(a,b){var d=b-a;PZ.forEach(function(p){d-=Math.max(0,Math.min(b,p.do)-Math.max(a,p.od))});return Math.max(0,d)};
     ev.forEach(function(e){if(!e.list)return;var x=L[e.list]||(L[e.list]={list:e.list,ko:{},f:{},prep:0,nema:0,alarm:0,kraj:null});if(!L[e.list].r){L[e.list].r=1;red.push(e.list)}
       if(e.ko)x.ko[e.ko]=1;
       if(e.e==='sken'&&e.m){var f=x.f[e.m]||(x.f[e.m]={od:e.t,do:e.t,n:0,kom:0});f.od=Math.min(f.od,e.t);f.do=Math.max(f.do,e.t);f.n++;f.kom+=(+e.n||0)}
@@ -1465,10 +1471,11 @@ function showRad(dan){
     if(!red.length)h+='<p class="note">Za ovaj dan nema zapisa.</p>';
     var uk={get:0,raz:0,prov:0};
     red.forEach(function(k){var x=L[k];h+='<div style="border-top:1px solid var(--line);padding:8px 0"><b>'+esc(listTitle(k)||k)+'</b><div style="font-size:12px;color:var(--mut)">'+esc(Object.keys(x.ko).join(', '))+(x.kraj?' · ✅ završeno '+hhmm(x.kraj):'')+'</div>';
-      ['get','raz','prov'].forEach(function(m){var f=x.f[m];if(!f)return;uk[m]+=f.do-f.od;h+='<div style="font-size:14px">'+faze[m]+': <b>'+hhmm(f.od)+'–'+hhmm(f.do)+'</b> · '+trajanje(f.do-f.od)+' · '+f.n+' sken / '+f.kom+' kom</div>'});
+      ['get','raz','prov'].forEach(function(m){var f=x.f[m];if(!f)return;var fd=bezP(f.od,f.do),fp=(f.do-f.od)-fd;uk[m]+=fd;h+='<div style="font-size:14px">'+faze[m]+': <b>'+hhmm(f.od)+'–'+hhmm(f.do)+'</b> · '+trajanje(fd)+(fp>60000?' <span style="color:var(--mut)">(+ pauza '+trajanje(fp)+')</span>':'')+' · '+f.n+' sken / '+f.kom+' kom</div>'});
       if(x.prep||x.nema||x.alarm)h+='<div style="font-size:13px;color:var(--warn)">'+(x.prep?'⏸ prepreka '+x.prep+' ':'')+(x.nema?'🔍 nije na lokaciji '+x.nema+' ':'')+(x.alarm?'🚨 alarm '+x.alarm:'')+'</div>';
       h+='</div>'});
     if(red.length)h='<p style="margin:0 0 8px"><b>'+red.length+' rezervacija</b> · donošenje '+trajanje(uk.get)+' · raspodela '+trajanje(uk.raz)+' · provera '+trajanje(uk.prov)+'</p>'+h;
+    if(PZ.length){var pt=PZ.reduce(function(t,p){return t+(p.do-p.od)},0);h+='<div style="border-top:2px solid var(--line);padding:8px 0"><b>☕ Pauze: '+PZ.length+' · '+trajanje(pt)+'</b>'+PZ.map(function(p){return '<div style="font-size:14px">'+hhmm(p.od)+'–'+hhmm(p.do)+' · '+esc(pzLbl(p.r))+' · '+trajanje(p.do-p.od)+'</div>'}).join('')+'</div>'}
     h+='<div class="row" style="gap:6px;margin-top:10px"><button class="btn k" type="button" id="radCsv">⬇ CSV (svi zapisi)</button></div>';
     MODAL='diff';$('dfT').textContent='📊 Dnevnik rada';$('dfS').textContent='Po rezervaciji: kad je doneto, raspoređeno i provereno.';$('dfL').innerHTML=h;$('dfA').classList.add('hide');$('dfX').textContent='Zatvori';$('diff').classList.remove('hide');
   }).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
@@ -1526,6 +1533,20 @@ function uciNapravi(){var a=UCI.a,M0=['RC197','RD273','RA011','RE023','RJ008','R
   toast('🧪 Napravljeno: porudžbine sa 3 kupca + MP rezervacija','g')}
 $('uciBtn').onclick=function(){if(S.items.length&&!confirm('Ovo zamenjuje trenutne test liste. Nastavi?'))return;UCI={a:[]};uciShow();focusCode()};
 $('uciBox').addEventListener('click',function(e){if(e.target.id==='uciOk'){uciNapravi();return}if(e.target.id==='uciNe'){UCI=null;uciShow()}});
+// ☕ Pauza: jelo, WC, kompjuter… Vreme pauze se ne računa u donošenje/raspodelu/proveru u Dnevniku rada
+var PZR=[['jelo','🍽 Jelo'],['wc','🚻 WC'],['komp','💻 Kompjuter / izmene'],['telefon','📞 Telefon / kupac'],['kafa','☕ Kafa'],['ostalo','… Ostalo']],pzT=null;
+function pzLbl(r){var x=PZR.filter(function(p){return p[0]===r})[0];return x?x[1]:r}
+function pauzaShow(){var p=ls.get('ceker:pauza'),o=$('pauzaOv');clearInterval(pzT);
+  if(p===false||p===null){o.classList.add('hide');o.innerHTML='';return}
+  if(p==='izbor'){o.innerHTML='<h2>☕ Pauza — zašto?</h2><div class="pzr">'+PZR.map(function(x){return '<button class="btn" type="button" data-pz="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><button class="btn" type="button" data-pz="x" style="background:none;color:#fff;border:1px solid #fff;height:48px;font-size:16px">Odustani</button>';o.classList.remove('hide');return}
+  var tick=function(){var m=Math.floor((Date.now()-p.t)/60000);o.innerHTML='<h2>'+pzLbl(p.r)+'</h2><div>od '+hhmm(p.t)+'</div><div class="pz">'+m+' min</div><button class="btn ok2" type="button" data-pz="kraj">▶ Nastavi rad</button><div style="font-size:13px;opacity:.7">Sken barkoda takođe nastavlja.</div>'};
+  tick();o.classList.remove('hide');pzT=setInterval(tick,20000)}
+function pauzaKraj(){var p=ls.get('ceker:pauza');if(p&&p.t){lg('pauza_kraj',{razlog:p.r,min:Math.round((Date.now()-p.t)/60000)});toast('▶ Nastavljeno — pauza '+Math.round((Date.now()-p.t)/60000)+' min','g')}ls.set('ceker:pauza',null);pauzaShow();focusCode()}
+$('pauzaBtn').onclick=$('pauzaBtn2').onclick=function(){ls.set('ceker:pauza','izbor');pauzaShow()};
+$('pauzaOv').addEventListener('click',function(e){var b=e.target.closest('[data-pz]');if(!b)return;var v=b.dataset.pz;
+  if(v==='x'){ls.set('ceker:pauza',null);pauzaShow();return}if(v==='kraj'){pauzaKraj();return}
+  ls.set('ceker:pauza',{t:Date.now(),r:v});lg('pauza',{razlog:v,list:S.cur||''});pauzaShow()});
+pauzaShow();
 if(TEST){document.body.classList.add('test');$('testBar').classList.remove('hide')}
 $('testBtn').onclick=function(){location.href=location.pathname+'?test=1'};
 $('testIzlaz').onclick=function(){location.href=location.pathname};

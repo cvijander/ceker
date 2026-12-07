@@ -178,7 +178,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v121</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v122</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -1465,7 +1465,7 @@ function showRad(dan){
     var bezP=function(a,b){var d=b-a;PZ.forEach(function(p){d-=Math.max(0,Math.min(b,p.do)-Math.max(a,p.od))});return Math.max(0,d)};
     ev.forEach(function(e){if(!e.list)return;var x=L[e.list]||(L[e.list]={list:e.list,ko:{},f:{},prep:0,nema:0,alarm:0,kraj:null});if(!L[e.list].r){L[e.list].r=1;red.push(e.list)}
       if(e.ko)x.ko[e.ko]=1;
-      if(e.e==='sken'&&e.m){var f=x.f[e.m]||(x.f[e.m]={od:e.t,do:e.t,n:0,kom:0,ko:{}});if(e.ko)f.ko[e.ko]=1;f.od=Math.min(f.od,e.t);f.do=Math.max(f.do,e.t);f.n++;f.kom+=(+e.n||0)}
+      if(e.e==='sken'&&e.m){var f=x.f[e.m]||(x.f[e.m]={od:e.t,do:e.t,n:0,kom:0,ko:{}});if(e.ko)f.ko[e.ko]=1;var kk=e.ko||'?',pf=(x.pk=x.pk||{})[kk+'|'+e.m]||(x.pk[kk+'|'+e.m]={ko:kk,m:e.m,od:e.t,do:e.t,n:0,kom:0});pf.od=Math.min(pf.od,e.t);pf.do=Math.max(pf.do,e.t);pf.n++;pf.kom+=(+e.n||0);f.od=Math.min(f.od,e.t);f.do=Math.max(f.do,e.t);f.n++;f.kom+=(+e.n||0)}
       if(e.e==='prepreka')x.prep++;if(e.e==='nema')x.nema++;if(e.e==='alarm')x.alarm++;
       if(e.e==='predato')x.pred={t:e.t,ko:e.ko};
       if(e.e==='gotovo'||e.e==='zavrseno_rucno'||e.e==='dnevnik_ok')x.kraj=e.t});
@@ -1476,6 +1476,8 @@ function showRad(dan){
       ['get','raz','prov'].forEach(function(m){var f=x.f[m];if(!f)return;var fd=bezP(f.od,f.do),fp=(f.do-f.od)-fd;uk[m]+=fd;h+='<div style="font-size:14px">'+faze[m]+': <b>'+hhmm(f.od)+'–'+hhmm(f.do)+'</b> · '+trajanje(fd)+(fp>60000?' <span style="color:var(--mut)">(+ pauza '+trajanje(fp)+')</span>':'')+' · '+f.n+' sken / '+f.kom+' kom'+(Object.keys(f.ko||{}).length?' · <b>'+esc(Object.keys(f.ko).join(', '))+'</b>':'')+'</div>'});
       if(x.prep||x.nema||x.alarm)h+='<div style="font-size:13px;color:var(--warn)">'+(x.prep?'⏸ prepreka '+x.prep+' ':'')+(x.nema?'🔍 nije na lokaciji '+x.nema+' ':'')+(x.alarm?'🚨 alarm '+x.alarm:'')+'</div>';
       h+='</div>'});
+    var OS={};red.forEach(function(k){var x=L[k];Object.keys(x.pk||{}).forEach(function(q){var p=x.pk[q],o=OS[p.ko]=OS[p.ko]||{get:0,raz:0,prov:0,kom:0,rez:{}};o[p.m]+=bezP(p.od,p.do);o.kom+=p.kom;o.rez[k]=1})});
+    if(Object.keys(OS).length>1)h='<div style="background:var(--okbg);border-radius:10px;padding:8px 10px;margin-bottom:8px"><b>👥 Ko je šta radio</b>'+Object.keys(OS).map(function(n){var o=OS[n];return '<div style="font-size:14px"><b>'+esc(n)+'</b>: '+Object.keys(o.rez).length+' rez. · '+o.kom+' kom'+(o.get?' · donošenje '+trajanje(o.get):'')+(o.raz?' · raspodela '+trajanje(o.raz):'')+(o.prov?' · provera '+trajanje(o.prov):'')+'</div>'}).join('')+'</div>'+h;
     if(red.length)h='<p style="margin:0 0 8px"><b>'+red.length+' rezervacija</b> · donošenje '+trajanje(uk.get)+' · raspodela '+trajanje(uk.raz)+' · provera '+trajanje(uk.prov)+'</p>'+h;
     if(PZ.length){var pt=PZ.reduce(function(t,p){return t+(p.do-p.od)},0);h+='<div style="border-top:2px solid var(--line);padding:8px 0"><b>☕ Pauze: '+PZ.length+' · '+trajanje(pt)+'</b>'+PZ.map(function(p){return '<div style="font-size:14px">'+hhmm(p.od)+'–'+hhmm(p.do)+' · '+esc(pzLbl(p.r))+' · '+trajanje(p.do-p.od)+'</div>'}).join('')+'</div>'}
     h+='<div class="row" style="gap:6px;margin-top:10px"><button class="btn k" type="button" id="radCsv">⬇ CSV (svi zapisi)</button></div>';

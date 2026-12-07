@@ -175,7 +175,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v101</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v102</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -898,9 +898,19 @@ function onCode(raw,cam){
     var rmv=(S.removed||[]).filter(function(r){return r.list===S.cur&&(r.ean===c||r.ean==='0'+c||r.sifra===c)})[0];
     if(rmv){alarm('IZBAČENO IZ REZERVACIJE',rmv.sifra+' '+String(rmv.naziv||'').slice(0,50)+' je izbačen izmenom'+(rmv.ko?' ('+rmv.ko+', '+fmtT(rmv.t).split(' ')[1]+')':'')+'. Ne pakuje se — vrati ga na mesto.');return}
     lastUnknown=c;alarm(prov?'POGREŠAN ARTIKAL':'NEPOZNAT BARKOD','Barkod '+c+' nije u ovoj '+(S.multi?'listi':'rezervaciji')+'. '+(prov?'Ako je to pogrešan artikal, vrati ga.':'')+' Ako artikal ima drugi barkod nego u PDF-u, pritisni „Poveži”.',true);return}
+  // Pakovanje (provera) maloprodajne liste ide strogo po redu kupaca: dok tekući kupac nije gotov, ne prelazi se na sledećeg
+  if(prov&&S.multi&&!e2Preskok){
+    var tek=null;V().slice().sort(function(a,b){return kupRank(a)-kupRank(b)}).some(function(x){if(!grpOf(x.rez).every(isDone)){tek=x;return true}});
+    if(tek&&it.rez!==tek.rez){
+      var zaTek=m.filter(function(x){return x.rez===tek.rez&&x[F]<x.kol})[0];
+      if(zaTek)it=zaTek;
+      else{var kt=String(tek.rez||'').split(' · ')[1]||'';alarm('NIJE NA REDU','Ovaj artikal je za Br. '+it.br+(boxOf(it)?' (📦 K'+boxOf(it)+')':'')+'. Prvo završi Br. '+tek.br+' '+kt+(boxOf(tek)?' (📦 K'+boxOf(tek)+')':'')+'. Ostavi ga sa strane.');return}
+    }
+  }
   if(!PDA&&it.kol-it[F]>1){askQty(it);return}
   addQty(it,1);
 }
+var e2Preskok=false;   // rezerva: ako ikad zatreba isključiti redosled
 function addQty(it,n){
   var prov=S.mode==='prov',wasG=grpOf(it.rez).every(isDone);
   if(n>0&&it[F]>=it.kol){alarm('VIŠAK!',((it.mesto&&it.mesto[0])||'')+' · '+it.sifra+' '+String(it.naziv||'').slice(0,50)+' — treba '+it.kol+', već '+(prov?'provereno':'uzeto')+' '+it[F]+'. Ovaj komad NIJE upisan — vrati ga.');return}

@@ -165,7 +165,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v91</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v92</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -796,7 +796,8 @@ function render(hit){
       var prev=null,prevBox=0;
       html+=lockChip(S.cur);var sf=srvFiles[fileOf(S.cur)];if(sf&&sf.hist&&sf.hist.length)html+='<button type="button" class="lkc hc" data-hist="'+esc(M(S.cur).file)+'">📄 Izmenjena (v'+esc(sf.v)+') — uporedi sa početnom</button>';
       if(!S.multi&&M(S.cur).kupac)html+='<div class="kup">'+esc(M(S.cur).kupac)+(M(S.cur).adresa?'<small>'+esc(M(S.cur).adresa)+'</small>':'')+'</div>';
-      if(RT&&!S.kcOpen){var kc0=ls.get('ceker:korpaCap')||10;html+='<button type="button" class="kcmini" data-kcopen="1">🧺 Korpa '+(kc0==='sve'?'gajba':kc0)+' · '+RT.ture.length+' tur'+(RT.ture.length===1?'a':'e')+' · ≈ '+RT.m+' m <span>promeni ▸</span></button>'}
+      if(RT&&!S.kcOpen&&!RT.ture.length){}
+      else if(RT&&!S.kcOpen){var kc0=ls.get('ceker:korpaCap')||10;html+='<button type="button" class="kcmini" data-kcopen="1">🧺 Korpa '+(kc0==='sve'?'gajba':kc0)+' · '+RT.ture.length+' tur'+(RT.ture.length===1?'a':'e')+' · ≈ '+RT.m+' m <span>promeni ▸</span></button>'}
       else if(RT){var kc=ls.get('ceker:korpaCap')||10;html+='<div class="bxsel">🧺 Korpa:'+[6,8,10,12,15,'sve'].map(function(n){return '<button type="button" data-kc="'+n+'" class="'+(String(kc)===String(n)?'on':'')+'">'+(n==='sve'?'Gajba (sve)':n)+'</button>'}).join('')+'</div>';
         html+='<p class="rtop">🧭 '+RT.ture.length+' tur'+(RT.ture.length===1?'a':'e')+' · ukupno ≈ <b>'+RT.m+' m</b> · obe strane prolaza zajedno</p>'}
       var prevZ=null,prevT=null;

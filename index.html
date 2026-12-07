@@ -175,7 +175,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v99</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v100</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -226,6 +226,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
       <button class="btn" id="reset" type="button">Poništi brojanje</button>
       <button class="btn" id="pdaBtn" type="button">Skener uređaja</button>
       <button class="btn srvonly" id="logBtn" type="button">Dnevnik spakovanog</button>
+      <button class="btn srvonly" id="radBtn" type="button">📊 Dnevnik rada</button>
       <button class="btn srvonly" id="nameBtn" type="button">Ime uređaja</button>
       <button class="btn" id="ulogaBtn2" type="button">Uloga</button>
       <button class="btn" id="prikazBtn" type="button">Prikaz</button>
@@ -1347,6 +1348,41 @@ $('nameBtn').onclick=$('nameBtn2').onclick=function(){askKey(KEY?'Upiši ime ovo
 function boxLbl(){$('boxBtn').textContent='Kutija: '+boxSize()+' porudžbina'}boxLbl();
 $('boxBtn').onclick=function(){var opts=[4,5,6,8,10,12],i=opts.indexOf(boxSize());var n=opts[(i+1)%opts.length];ls.set('ceker:kutija',n);boxLbl();render();toast('Kutija = '+n+' porudžbina (Br. 1–'+n+' kutija 1…)','g')};
 $('logBtn').onclick=$('logBtn2').onclick=function(){if(!KEY){askKey();return}showLog()};
+// 📊 Dnevnik rada: za izabrani dan, po rezervaciji – donošenje, raspodela, provera (od–do, trajanje, skenova), prepreke, alarmi; + CSV
+var RAD={d:null,ev:[]};
+function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function hhmm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function trajanje(ms){var m=Math.round(ms/60000);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'}
+function showRad(dan){
+  $('moreP').classList.add('hide');$('moreBtn').textContent='⋯ Više';
+  RAD.d=dan||RAD.d||ymd(new Date());toast('Učitavam dnevnik rada…','y');
+  api('logdan',{q:'&d='+RAD.d,raw:true}).then(function(buf){
+    var txt=new TextDecoder('utf-8').decode(buf),ev=[];
+    txt.split('\n').forEach(function(l){if(!l.trim())return;try{ev.push(JSON.parse(l))}catch(e){}});
+    if(uloga()==='vp')ev=ev.filter(function(e){return !e.list||/^VP-/i.test(M(e.list).file||'')||/^3\d{5}\//.test(e.list)});
+    ev.sort(function(a,b){return a.t-b.t});RAD.ev=ev;
+    var L={},red=[],faze={get:'Donošenje',raz:'Raspodela',prov:'Provera'};
+    ev.forEach(function(e){if(!e.list)return;var x=L[e.list]||(L[e.list]={list:e.list,ko:{},f:{},prep:0,nema:0,alarm:0,kraj:null});if(!L[e.list].r){L[e.list].r=1;red.push(e.list)}
+      if(e.ko)x.ko[e.ko]=1;
+      if(e.e==='sken'&&e.m){var f=x.f[e.m]||(x.f[e.m]={od:e.t,do:e.t,n:0,kom:0});f.od=Math.min(f.od,e.t);f.do=Math.max(f.do,e.t);f.n++;f.kom+=(+e.n||0)}
+      if(e.e==='prepreka')x.prep++;if(e.e==='nema')x.nema++;if(e.e==='alarm')x.alarm++;
+      if(e.e==='gotovo'||e.e==='zavrseno_rucno'||e.e==='dnevnik_ok')x.kraj=e.t});
+    var h='<div class="row" style="gap:6px;margin-bottom:8px"><button class="btn" type="button" data-rad="-1">◀</button><b style="flex:1;text-align:center;align-self:center">'+esc(RAD.d.split('-').reverse().join('.'))+'</b><button class="btn" type="button" data-rad="1">▶</button></div>';
+    if(!red.length)h+='<p class="note">Za ovaj dan nema zapisa.</p>';
+    var uk={get:0,raz:0,prov:0};
+    red.forEach(function(k){var x=L[k];h+='<div style="border-top:1px solid var(--line);padding:8px 0"><b>'+esc(listTitle(k)||k)+'</b><div style="font-size:12px;color:var(--mut)">'+esc(Object.keys(x.ko).join(', '))+(x.kraj?' · ✅ završeno '+hhmm(x.kraj):'')+'</div>';
+      ['get','raz','prov'].forEach(function(m){var f=x.f[m];if(!f)return;uk[m]+=f.do-f.od;h+='<div style="font-size:14px">'+faze[m]+': <b>'+hhmm(f.od)+'–'+hhmm(f.do)+'</b> · '+trajanje(f.do-f.od)+' · '+f.n+' sken / '+f.kom+' kom</div>'});
+      if(x.prep||x.nema||x.alarm)h+='<div style="font-size:13px;color:var(--warn)">'+(x.prep?'⏸ prepreka '+x.prep+' ':'')+(x.nema?'🔍 nije na lokaciji '+x.nema+' ':'')+(x.alarm?'🚨 alarm '+x.alarm:'')+'</div>';
+      h+='</div>'});
+    if(red.length)h='<p style="margin:0 0 8px"><b>'+red.length+' rezervacija</b> · donošenje '+trajanje(uk.get)+' · raspodela '+trajanje(uk.raz)+' · provera '+trajanje(uk.prov)+'</p>'+h;
+    h+='<div class="row" style="gap:6px;margin-top:10px"><button class="btn k" type="button" id="radCsv">⬇ CSV (svi zapisi)</button></div>';
+    MODAL='diff';$('dfT').textContent='📊 Dnevnik rada';$('dfS').textContent='Po rezervaciji: kad je doneto, raspoređeno i provereno.';$('dfL').innerHTML=h;$('dfA').classList.add('hide');$('dfX').textContent='Zatvori';$('diff').classList.remove('hide');
+  }).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
+$('radBtn').onclick=function(){if(!KEY){askKey();return}showRad(ymd(new Date()))};
+$('dfL').addEventListener('click',function(e){var b=e.target.closest('[data-rad]');if(b){var d=new Date(RAD.d+'T12:00:00');d.setDate(d.getDate()+(+b.dataset.rad));showRad(ymd(d));return}
+  if(e.target.id==='radCsv'){var kol=['vreme','dogadjaj','ko','rezervacija','faza','mesto','sifra','kom','stanje'];
+    var rows=[kol.join(';')].concat(RAD.ev.map(function(x){return [new Date(x.t).toLocaleTimeString('sr-RS'),x.e,x.ko||'',x.list?listTitle(x.list)||x.list:'',x.m||'',x.mesto||'',x.sifra||'',x.n||'',x.st||''].map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(';')}));
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.join('\r\n')],{type:'text/csv'}));a.download='ceker-dnevnik-rada-'+RAD.d+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)}});
 
 function belCtx(){var l=S.lastIt;return l&&l.mesto?l.mesto:''}
 function openBel(){$('belTx').value='';var c=belCtx();$('belC').textContent=c?('Poslednje skenirano mesto: '+c+' — dodirni „+ mesto” da ga ubaciš.'):'Upiši šta si primetio u magacinu. Uveče ćemo zajedno pročitati.';$('bel').classList.remove('hide');setTimeout(function(){try{$('belTx').focus()}catch(e){}},50)}

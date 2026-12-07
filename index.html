@@ -178,7 +178,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v120</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v121</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -232,6 +232,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
       <button class="btn srvonly" id="fromSrv2" type="button">Sa servera</button>
       <label class="btn srvonly" style="align-items:center">Pošalji na server<input type="file" id="up2" accept="application/pdf,.pdf" multiple hidden></label>
       <button class="btn ok2" id="finishCur" type="button">✓ Završeno</button>
+      <button class="btn" id="predajBtn" type="button" style="background:#1864ab;color:#fff">📤 Predaj kolegi na proveru</button>
       <button class="btn bad" id="delCur" type="button">🗑 Ukloni rezervaciju</button>
       <button class="btn" id="reset" type="button">Poništi brojanje</button>
       <button class="btn" id="pdaBtn" type="button">Skener uređaja</button>
@@ -1464,14 +1465,15 @@ function showRad(dan){
     var bezP=function(a,b){var d=b-a;PZ.forEach(function(p){d-=Math.max(0,Math.min(b,p.do)-Math.max(a,p.od))});return Math.max(0,d)};
     ev.forEach(function(e){if(!e.list)return;var x=L[e.list]||(L[e.list]={list:e.list,ko:{},f:{},prep:0,nema:0,alarm:0,kraj:null});if(!L[e.list].r){L[e.list].r=1;red.push(e.list)}
       if(e.ko)x.ko[e.ko]=1;
-      if(e.e==='sken'&&e.m){var f=x.f[e.m]||(x.f[e.m]={od:e.t,do:e.t,n:0,kom:0});f.od=Math.min(f.od,e.t);f.do=Math.max(f.do,e.t);f.n++;f.kom+=(+e.n||0)}
+      if(e.e==='sken'&&e.m){var f=x.f[e.m]||(x.f[e.m]={od:e.t,do:e.t,n:0,kom:0,ko:{}});if(e.ko)f.ko[e.ko]=1;f.od=Math.min(f.od,e.t);f.do=Math.max(f.do,e.t);f.n++;f.kom+=(+e.n||0)}
       if(e.e==='prepreka')x.prep++;if(e.e==='nema')x.nema++;if(e.e==='alarm')x.alarm++;
+      if(e.e==='predato')x.pred={t:e.t,ko:e.ko};
       if(e.e==='gotovo'||e.e==='zavrseno_rucno'||e.e==='dnevnik_ok')x.kraj=e.t});
     var h='<div class="row" style="gap:6px;margin-bottom:8px"><button class="btn" type="button" data-rad="-1">◀</button><b style="flex:1;text-align:center;align-self:center">'+esc(RAD.d.split('-').reverse().join('.'))+'</b><button class="btn" type="button" data-rad="1">▶</button></div>';
     if(!red.length)h+='<p class="note">Za ovaj dan nema zapisa.</p>';
     var uk={get:0,raz:0,prov:0};
-    red.forEach(function(k){var x=L[k];h+='<div style="border-top:1px solid var(--line);padding:8px 0"><b>'+esc(listTitle(k)||k)+'</b><div style="font-size:12px;color:var(--mut)">'+esc(Object.keys(x.ko).join(', '))+(x.kraj?' · ✅ završeno '+hhmm(x.kraj):'')+'</div>';
-      ['get','raz','prov'].forEach(function(m){var f=x.f[m];if(!f)return;var fd=bezP(f.od,f.do),fp=(f.do-f.od)-fd;uk[m]+=fd;h+='<div style="font-size:14px">'+faze[m]+': <b>'+hhmm(f.od)+'–'+hhmm(f.do)+'</b> · '+trajanje(fd)+(fp>60000?' <span style="color:var(--mut)">(+ pauza '+trajanje(fp)+')</span>':'')+' · '+f.n+' sken / '+f.kom+' kom</div>'});
+    red.forEach(function(k){var x=L[k];h+='<div style="border-top:1px solid var(--line);padding:8px 0"><b>'+esc(listTitle(k)||k)+'</b><div style="font-size:12px;color:var(--mut)">'+esc(Object.keys(x.ko).join(', '))+(x.pred?' · 📤 predao '+esc(x.pred.ko||'')+' '+hhmm(x.pred.t):'')+(x.kraj?' · ✅ završeno '+hhmm(x.kraj):'')+'</div>';
+      ['get','raz','prov'].forEach(function(m){var f=x.f[m];if(!f)return;var fd=bezP(f.od,f.do),fp=(f.do-f.od)-fd;uk[m]+=fd;h+='<div style="font-size:14px">'+faze[m]+': <b>'+hhmm(f.od)+'–'+hhmm(f.do)+'</b> · '+trajanje(fd)+(fp>60000?' <span style="color:var(--mut)">(+ pauza '+trajanje(fp)+')</span>':'')+' · '+f.n+' sken / '+f.kom+' kom'+(Object.keys(f.ko||{}).length?' · <b>'+esc(Object.keys(f.ko).join(', '))+'</b>':'')+'</div>'});
       if(x.prep||x.nema||x.alarm)h+='<div style="font-size:13px;color:var(--warn)">'+(x.prep?'⏸ prepreka '+x.prep+' ':'')+(x.nema?'🔍 nije na lokaciji '+x.nema+' ':'')+(x.alarm?'🚨 alarm '+x.alarm:'')+'</div>';
       h+='</div>'});
     if(red.length)h='<p style="margin:0 0 8px"><b>'+red.length+' rezervacija</b> · donošenje '+trajanje(uk.get)+' · raspodela '+trajanje(uk.raz)+' · provera '+trajanje(uk.prov)+'</p>'+h;
@@ -1547,6 +1549,11 @@ $('pauzaOv').addEventListener('click',function(e){var b=e.target.closest('[data-
   if(v==='x'){ls.set('ceker:pauza',null);pauzaShow();return}if(v==='kraj'){pauzaKraj();return}
   ls.set('ceker:pauza',{t:Date.now(),r:v});lg('pauza',{razlog:v,list:S.cur||''});pauzaShow()});
 pauzaShow();
+// 📤 Predaja: ti doneseš (i raspodeliš), kolega na svom skeneru radi proveru. Skida se tvoj 🔒, u dnevniku ostaje ko je šta radio.
+$('predajBtn').onclick=function(){var k=S.cur;if(!k||k==='GRP'){toast('Otvori listu koju predaješ','y');return}
+  var a=V(),d=a.filter(function(x){return (x.got||0)>=x.kol}).length;
+  if(!confirm('Predati „'+listTitle(k)+'” kolegi na proveru?\n\nDoneto '+d+' / '+a.length+' stavki. Tvoja brava se skida.'))return;
+  lg('predato',{list:k,doneto:d+'/'+a.length});unlockList(k);M(k).predato=1;$('moreP').classList.add('hide');$('moreBtn').textContent='⋯ Više';setCur(null);toGet();save();render();toast('📤 Predato: '+listTitle(k)+' — kolega otvara i radi Proveru','g')};
 if(TEST){document.body.classList.add('test');$('testBar').classList.remove('hide')}
 $('testBtn').onclick=function(){location.href=location.pathname+'?test=1'};
 $('testIzlaz').onclick=function(){location.href=location.pathname};

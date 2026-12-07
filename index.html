@@ -58,7 +58,7 @@ main{padding:12px max(4vw,12px) 90px;max-width:760px;margin:0 auto}
 .cnt span{font-size:16px;color:var(--mut)}
 .ctl{grid-column:1/-1;display:flex;gap:6px;margin-top:4px}
 /* kompaktan prikaz (podrazumevano): više artikala na ekranu, manje teksta; pun opis samo za aktivni artikal */
-body.kom .it:not(.big) .msf{display:none}body.kom .it:not(.big) .meta{font-size:13px}body.kom .mean b{font:800 16px "Space Grotesk",sans-serif;color:var(--ink)}body.kom .it:not(.big){padding:7px 10px;margin-bottom:6px}body.kom .it:not(.big) .loc{font-size:20px}body.kom .it.big .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}body.kom .it:not(.big) .nm{font-size:13px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}body.kom .it:not(.big) .ctl{margin-top:2px}body.kom .it:not(.big) .ctl .btn{height:34px;font-size:16px}body.kom .it:not(.big) .ctl .btn.ok{font-size:13px}
+body.kom .it:not(.big) .msf{display:none}body.kom .it:not(.big) .dop{display:none}body.kom .it:not(.big) .meta{font-size:13px}body.kom .mean b{font:800 16px "Space Grotesk",sans-serif;color:var(--ink)}body.kom .it:not(.big){padding:7px 10px;margin-bottom:6px}body.kom .it:not(.big) .loc{font-size:20px}body.kom .it.big .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}body.kom .it:not(.big) .nm{font-size:13px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}body.kom .it:not(.big) .ctl{margin-top:2px}body.kom .it:not(.big) .ctl .btn{height:34px;font-size:16px}body.kom .it:not(.big) .ctl .btn.ok{font-size:13px}
 .ctl .btn{flex:1;height:44px;font-size:18px}
 .ctl .btn.ok{background:var(--ok);color:#fff;font-size:15px}
 .grp{display:flex;justify-content:space-between;gap:8px;font-size:16px;margin:16px 0 8px;padding:8px 10px;background:var(--zone);border-radius:8px;border-left:4px solid var(--co)}.grp span{white-space:nowrap}.grp.gd{background:var(--okbg);border-left-color:var(--ok)}
@@ -165,7 +165,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v94</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v95</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -469,7 +469,8 @@ var RUTA=(function(){
     if(!M)return null;var st0=stoCell;if(from){var lf=locate(from);if(lf&&lf.st!=null)st0=lf.st}
     var pos=[],rest={garaza:[],sprat:[],ostalo:[]};
     items.forEach(function(it,i){
-      var cands=(it.mesto||[]).map(function(m){var l=locate(m);if(l)l.m=m;return l}).filter(Boolean),fl=cands.filter(function(c){return c.st!=null});
+      // uvek PRVA (primarna) lokacija iz Logika, ne dopunska
+      var cands=(it.mesto||[]).slice(0,1).map(function(m){var l=locate(m);if(l)l.m=m;return l}).filter(Boolean),fl=cands.filter(function(c){return c.st!=null});
       if(fl.length)pos.push({i:i,c:fl});
       else{var z=cands.filter(function(c){return c.zona})[0];rest[z?z.zona:'ostalo'].push({i:i,loc:z||null})}
     });
@@ -650,7 +651,7 @@ function card(it,hit,big){
   else if(cg&&cg.t==='less')bd=it[F]>it.kol?'<span class="bdg bl">VRATI '+(it[F]-it.kol)+' kom na mesto, pa pritisni −</span>':'<span class="bdg bl0">−'+cg.d+' (izmena)</span>';
   if(S.mode!=='get'&&boxOf(it))bd='<span class="bdg bx">📦 Kutija '+boxOf(it)+' · Br. '+it.br+'</span>'+bd;
   return '<div class="it '+cls(it)+(cg?' c-'+cg.t:'')+(big?' big':'')+(hit===it.id?' hit':'')+'" data-id="'+esc(it.id)+'"'+(it._pc&&!isDone(it)?' style="border-left:7px solid '+it._pc+'"':'')+'>'+bd+
-    (tbl?(it.ean?'<div class="loc ean">'+esc(String(it.ean).slice(0,-5))+'<b>'+esc(String(it.ean).slice(-5))+'</b></div>':'<div class="loc">'+esc(it.sifra)+'</div>'):'')+(tbl?'':(function(){var ml=it._rm||(it.mesto&&it.mesto[0])||'bez mesta',ot=(it.mesto||[]).filter(function(m){return m!==ml});return '<div class="loc">'+(it._pc?'<em class="sd" style="background:'+it._pc+'">&nbsp;</em>':'')+esc(ml)+visLbl(ml)+(ot.length?'<small>i '+esc(ot.join(', '))+'</small>':'')+'</div>'})())+
+    (tbl?(it.ean?'<div class="loc ean">'+esc(String(it.ean).slice(0,-5))+'<b>'+esc(String(it.ean).slice(-5))+'</b></div>':'<div class="loc">'+esc(it.sifra)+'</div>'):'')+(tbl?'':(function(){var ml=it._rm||(it.mesto&&it.mesto[0])||'bez mesta',ot=(it.mesto||[]).filter(function(m){return m!==ml});return '<div class="loc">'+(it._pc?'<em class="sd" style="background:'+it._pc+'">&nbsp;</em>':'')+esc(ml)+visLbl(ml)+(ot.length?'<small class="dop">i '+esc(ot.join(', '))+'</small>':'')+'</div>'})())+
     '<div class="cnt">'+(it.man&&S.mode==='prov'?'<em class="man">✋</em>':'')+it[F]+'<span> / '+it.kol+'</span></div>'+
     '<div class="nm">'+esc(it.naziv)+'</div>'+
     (tbl?'<div class="meta"><span>📍 '+esc((it.mesto||[]).join(', ')||'bez mesta')+'</span><span>Šifra '+esc(it.sifra)+'</span><span><b>'+esc(it.rez)+'</b></span></div>':'<div class="meta"><span class="msf">Šifra <b>'+esc(it.sifra)+'</b></span><span class="mean">EAN '+(it.ean?esc(String(it.ean).slice(0,-5))+'<b>'+esc(String(it.ean).slice(-5))+'</b>':'—')+'</span>'+(S.multi&&(S.sort!=='rb'||big)?'<span><b>'+esc(it.rez)+'</b></span>':'<span>#'+it.rb+'</span>')+'</div>')+

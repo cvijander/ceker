@@ -177,7 +177,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v113</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v114</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -678,6 +678,7 @@ function card(it,hit,big){
   else if(cg&&cg.t==='more')bd='<span class="bdg bm">+'+cg.d+' (izmena)</span>';
   else if(cg&&cg.t==='less')bd=it[F]>it.kol?'<span class="bdg bl">VRATI '+(it[F]-it.kol)+' kom na mesto, pa pritisni −</span>':'<span class="bdg bl0">−'+cg.d+' (izmena)</span>';
   if(S.mode!=='get'&&boxOf(it))bd='<span class="bdg bx">📦 Kutija '+boxOf(it)+' · Br. '+it.br+'</span>'+bd;
+  if(it._n)bd='<span class="bdg bx" style="background:#1b1b1b">Σ zbirno za '+it._n+' kupca — u Raspodeli se deli</span>'+bd;
   if(S.cur==='GRP')bd='<span class="bdg bx">🧺 Gomila '+gomila(it)+' · '+esc(String(it.list).split('/')[0])+(M(it.list).kupac?' · '+esc(String(M(it.list).kupac).slice(0,22)):'')+'</span>'+bd;
   return '<div class="it '+cls(it)+(cg?' c-'+cg.t:'')+(big?' big':'')+(hit===it.id?' hit':'')+(S.selId===it.id?' sel':'')+(it.nf&&!isDone(it)?' nfc':'')+'" data-id="'+esc(it.id)+'"'+(it._pc&&!isDone(it)?' style="border-left:7px solid '+it._pc+'"':'')+'>'+bd+
     (tbl?(it.ean?'<div class="loc ean">'+esc(String(it.ean).slice(0,-5))+'<b>'+esc(String(it.ean).slice(-5))+'</b></div>':'<div class="loc">'+esc(it.sifra)+'</div>'):'')+(tbl?'':(function(){var ml=it._rm||(it.mesto&&it.mesto[0])||'bez mesta',ot=(it.mesto||[]).filter(function(m){return m!==ml});return '<div class="loc">'+(it._pc?'<em class="sd" style="background:'+it._pc+'">&nbsp;</em>':'')+esc(ml)+visLbl(ml)+(ot.length?'<small class="dop">rezerva: '+esc(ot.join(', '))+'</small>':'')+'</div>'})())+
@@ -839,6 +840,14 @@ function render(hit){
       else if(RT&&!S.kcOpen){var kc0=ls.get('ceker:korpaCap')||10;html+='<button type="button" class="kcmini" data-kcopen="1">🧺 Korpa '+(kc0==='sve'?'gajba':kc0)+' · '+RT.ture.length+' tur'+(RT.ture.length===1?'a':'e')+' · ≈ '+RT.m+' m <span>promeni ▸</span></button>'}
       else if(RT){var kc=ls.get('ceker:korpaCap')||10;html+='<div class="bxsel">🧺 Korpa:'+[6,8,10,12,15,'sve'].map(function(n){return '<button type="button" data-kc="'+n+'" class="'+(String(kc)===String(n)?'on':'')+'">'+(n==='sve'?'Gajba (sve)':n)+'</button>'}).join('')+'</div>';
         html+='<p class="rtop">🧭 '+RT.ture.length+' tur'+(RT.ture.length===1?'a':'e')+' · ukupno ≈ <b>'+RT.m+' m</b> · obe strane prolaza zajedno</p>'}
+      // Porudžbine u Donošenju: isti artikal sa istog mesta za više kupaca = jedna kartica (zbirno); Raspodela posle deli po kupcima
+      GMAP={};if(S.mode==='get'&&S.multi){var gkey=function(it){return String(it.ean||it.sifra)+'|'+((it.mesto&&it.mesto[0])||'')},all={};
+        vis.forEach(function(x){if(x.nf&&!isDone(x))return;(all[gkey(x)]=all[gkey(x)]||[]).push(x)});
+        var seen={},out=[];arr.forEach(function(it){var k=gkey(it),gm=all[k]||[it];
+          if(gm.length<2||gm.every(isDone)){out.push(it);return}
+          if(seen[k])return;seen[k]=1;var f=gm.filter(function(x){return !isDone(x)})[0]||gm[0],v={};for(var q in f)v[q]=f[q];
+          v.id='G|'+f.id;v.kol=0;v[F]=0;gm.forEach(function(x){v.kol+=x.kol;v[F]+=x[F]});v._n=gm.length;v.nf=null;GMAP[v.id]=gm.map(function(x){return x.id});if(gm.some(function(x){return x.id===hit}))v._hit=1;out.push(v)});
+        arr=out}
       var prevZ=null,prevT=null;
       html+=arr.length?arr.map(function(it,ix){
         var gh='';
@@ -848,7 +857,7 @@ function render(hit){
           gh+='<div class="rh">🧭 '+esc(zl)+'<small>'+cnt+' stavki</small></div>'}
         if(RT&&isDone(it)&&prevZ!=='✓'){prevZ='✓';gh='<div class="rh" style="background:var(--ok)">✓ Doneto</div>'}if(S.sort==='rb'&&S.multi&&it.rez!==prev){var nb=boxOf(it);if(nb&&nb!==prevBox){prevBox=nb;gh='<div class="boxh">📦 KUTIJA '+nb+' <small>kupci '+((nb-1)*boxSize()+1)+'–'+(nb*boxSize())+' po redu</small></div>'}prev=it.rez;gh+=grpHead(it.rez);if(grpOf(it.rez).every(isDone))return gh}
         else if(S.sort==='rb'&&S.multi&&grpOf(it.rez).every(isDone))return '';
-        return gh+card(it,hit);
+        return gh+card(it,it._hit?it.id:hit);
       }).join(''):'<p class="note">Sve stavke su završene.</p>';
       if(nfA.length)html+='<button type="button" class="btn" data-shownf="1" style="width:100%;margin-top:12px;display:flex;justify-content:space-between;background:#5c3d99;color:#fff"><span>🚫 Nije na mestu — pokupi sa dopune ('+nfA.length+')</span><span>'+(S.showNf?'▾ sakrij':'▸ prikaži')+'</span></button>'+(S.showNf?nfA.map(function(it){return card(it,hit)}).join(''):'');
       if(!raz&&vis.length&&vis.every(isDone))html=(S.cur==='GRP'?'<div class="fin blue"><b>✓ Grupa doneta</b><p>Svaka gomila je jedna rezervacija. Vrati se na spisak i proveri ih jednu po jednu (Provera).</p><button class="btn k" type="button" id="grpBack" style="margin-top:8px">← Na spisak</button></div>':'<div class="fin blue"><b>✓ Sve doneto</b><p>Prebaci na <b>Provera</b> i skeniraj dok pakuješ.</p></div>')+html;
@@ -1047,7 +1056,15 @@ $('items').addEventListener('click',function(e){
   if(e.target.id==='again'){V().forEach(function(i){i.chk=0;i.man=false});S.banner='';save();render();return}
   var b=e.target.closest('button[data-a]');
   if(!b){var cd=S.cur&&e.target.closest('.it[data-id]');if(cd&&!e.target.closest('button,a,input')){S.selId=S.selId===cd.dataset.id?null:cd.dataset.id;render()}return}
-  var id=b.closest('.it').dataset.id,it=S.items.filter(function(x){return x.id===id})[0];
+  var id=b.closest('.it').dataset.id;
+  if(GMAP[id]){var gm=GMAP[id].map(function(i){return S.items.filter(function(x){return x.id===i})[0]}).filter(Boolean),ga=b.dataset.a,op=gm.filter(function(x){return x[F]<x.kol});
+    if(ga==='nema'){openNema(gm[0]);return}
+    if(ga==='nf'||ga==='nfx'){gm.forEach(function(x){if(ga==='nf')x.nf={t:Date.now()};else delete x.nf});S.selId=null;lg(ga==='nf'?'nije_nadjeno':'nije_nadjeno_vraceno',{list:gm[0].list,sifra:gm[0].sifra,mesto:(gm[0].mesto&&gm[0].mesto[0])||''});save();render();toast(ga==='nf'?'🚫 '+gm[0].sifra+' — ostavljeno za dopunu':'↩ Vraćeno: '+gm[0].sifra,ga==='nf'?'y':'g');return}
+    if(ga==='-'){var lm=gm.filter(function(x){return x[F]>0}).pop();if(lm){lm[F]--;lg('minus',{m:S.mode,list:lm.list,sifra:lm.sifra});save();render()}return}
+    if(ga==='+'){if(op[0])addQty(op[0],1);return}
+    if(ga==='all'){if(!op.length)return;op.slice(0,-1).forEach(function(x){x[F]=x.kol;lg('sken',{m:S.mode,list:x.list,br:x.br,sifra:x.sifra,n:1,rucno:1})});var la=op[op.length-1];addQty(la,la.kol-la[F]);return}
+    return}
+  var it=S.items.filter(function(x){return x.id===id})[0];
   if(!it)return;
   if(b.dataset.a==='nema'){openNema(it);return}
   if(b.dataset.a==='nf'){it.nf={t:Date.now()};S.selId=null;lg('nije_nadjeno',{list:it.list,sifra:it.sifra,mesto:(it.mesto&&it.mesto[0])||'',kol:it.kol-it[F]});save();render();toast('🚫 '+it.sifra+' — ostavljeno za dopunu'+((it.mesto||[]).length>1?' ('+it.mesto.slice(1).join(', ')+')':'')+'. Nastavi sa ostalim.','y');return}
@@ -1484,6 +1501,7 @@ $('dfL').addEventListener('click',function(e){var b=e.target.closest('[data-kut]
   if(e.target.id==='kurCsv'){kurCsv();return}if(e.target.id==='kurPrint'){kurPrint();return}if(e.target.id==='kurOsv'){showKurir(KUR.d);return}
   var r=e.target.closest('[data-kid]');if(r){var en=(KUR.a||[]).filter(function(x){return x.id===r.dataset.kid})[0];if(en){KUT[en.id]=+en.kut;var dd=KUR.d;kutBiraj({id:en.id,rez:en.rez,kup:en.kup,vr:en.vr},dd,function(){setTimeout(function(){showKurir(dd)},400)})}}});
 // 🧪 Test od mojih artikala: skeniraš 2–6 svojih artikala, Čeker napravi porudžbine (3 kupca, isti artikal kod više kupaca) + 1 MP rezervaciju
+var GMAP={};
 var UCI=null,UCIN={'8716309024860':'CCA-458-2.5M Gembird audio kabl 3.5mm na 2xRCA 2.5m'};
 function uciShow(){var b=$('uciBox');if(!UCI){b.classList.add('hide');return}b.classList.remove('hide');
   b.innerHTML='<b>📷 Skeniraj svoje artikle ('+UCI.a.length+')</b><div style="font-size:13px;margin:4px 0">'+(UCI.a.length?UCI.a.map(function(x,i){return (i+1)+'. '+esc(x.naziv)}).join('<br>'):'Skeniraj ili ukucaj EAN gore, jedan po jedan (2–6 komada).')+'</div><div class="row" style="gap:6px"><button class="btn ok2" type="button" id="uciOk"'+(UCI.a.length<2?' disabled':'')+'>Napravi test</button><button class="btn" type="button" id="uciNe">Odustani</button></div>'}

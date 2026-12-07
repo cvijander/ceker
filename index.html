@@ -89,7 +89,7 @@ body.pda #camBtn{display:none}body.pda #code{font-size:18px;background:#fffbe6}
 .chg div{padding:3px 0;overflow-wrap:anywhere}.c-add{color:var(--ok)}.c-del{color:var(--bad);font-weight:600}.c-kol{color:var(--warn);font-weight:600}
 .vb{font-style:normal;font-size:12px;background:var(--wbg);color:var(--warn);border-radius:5px;padding:1px 6px;margin-left:4px}
 .bk{height:36px;border:0;border-radius:8px;background:#fff;color:var(--co);font:700 14px Inter,sans-serif;padding:0 10px;cursor:pointer}
-.dash{background:var(--zone);border-radius:12px;padding:12px 14px;margin-bottom:6px}.dash b{display:block;font:700 20px "Space Grotesk",sans-serif}.dash span{font-size:13px;color:var(--mut)}
+.dash{background:var(--zone);border-radius:12px;padding:8px 12px;margin-bottom:6px}.dash b{display:block;font:700 18px "Space Grotesk",sans-serif}.dash span{font-size:13px;color:var(--mut)}
 .lc-wrap{border:2px solid var(--line);border-left:8px solid var(--line);border-radius:12px;background:#fff;margin-bottom:8px;overflow:hidden}
 .lc-wrap.st-part{border-left-color:var(--warn)}.lc-wrap.st-got{border-left-color:var(--co)}.lc-wrap.st-ok{border-left-color:var(--ok);background:var(--okbg);opacity:.88}
 .lc{display:grid;gap:4px;width:100%;text-align:left;border:0;background:transparent;padding:12px 12px 8px;font:inherit;color:inherit;cursor:pointer}
@@ -165,7 +165,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v90</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v91</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -676,22 +676,22 @@ var SRCE=null;
 function srceLbl(){if(!SRCE||!SRCE.t)return '';var now=Date.now()/1000,kas=SRCE.sledeci?now>SRCE.sledeci+15*60:now>SRCE.t+40*60;
   var hm=function(t){var d=new Date(t*1000);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)};
   var dan=new Date(SRCE.t*1000).toDateString()===new Date().toDateString();
-  return '<div class="srce" style="margin-top:8px;font:600 13px Inter,sans-serif;color:'+(kas?'#c92a2a':'#2b8a3e')+'">'+(kas?'🔴':'🟢')+' Logik→Čeker: poslednji prolaz '+(dan?'':'(ne danas) ')+hm(SRCE.t)+(SRCE.sledeci&&!kas?' · sledeći ~'+hm(SRCE.sledeci):'')+(SRCE.poruka?'<br><span style="font-weight:400;color:var(--mut)">'+esc(SRCE.poruka)+'</span>':'')+'</div>'}
+  return '<div class="srce" style="margin-top:2px;font:600 13px Inter,sans-serif;color:'+(kas?'#c92a2a':'#2b8a3e')+'">'+(kas?'🔴':'🟢')+' Logik '+(dan?'':'(ne danas) ')+hm(SRCE.t)+(SRCE.sledeci&&!kas?' → ~'+hm(SRCE.sledeci):'')+(SRCE.poruka&&/^⚠/.test(SRCE.poruka)?'<br><span style="font-weight:400;color:#c92a2a">'+esc(SRCE.poruka.slice(0,90))+'</span>':'')+'</div>'}
 function dashboard(){
   if(S.showVp==null)S.showVp=!!ls.get('ceker:showvp');
   var ks=listKeys();if(uloga()==='vp')ks=ks.filter(isVP);
   var vpN=ks.filter(tudja).length,ks0=ks.filter(function(k){return !tudja(k)}),done=ks0.filter(function(k){return listStat(k).st==='ok'}).length,html='';
   var nGot=ks0.filter(vpGotova).length,dn=ks0.filter(function(k){return vpGotova(k)||listStat(k).st==='ok'}).length;
-  html+='<div class="dash"><b>Danas: '+dn+' / '+ks0.length+' spakovano</b>'+(nGot?'<span style="display:block;color:var(--ok)">od toga ✅ verifikovano u Logiku: '+nGot+'</span>':'')+'<span>Dodirni rezervaciju ili samo skeniraj artikal.</span>'+(uloga()==='vp'?'<span style="display:block;margin-top:4px;color:#c25e00;font-weight:700">🟧 Uloga: Veleprodaja</span>':'')+srceLbl()+''+
-    '<div class="row" style="margin-top:10px">'+
-    '<button class="btn k" type="button" id="dashNew" style="flex:1;height:40px;font-size:14px">+ Nova lista / Početna</button>'+
-    '<button class="btn srvonly" type="button" id="dashSrv" style="flex:1;height:40px;font-size:14px;justify-content:center;align-items:center">Sa servera</button>'+
-    '</div>'+
-    (S.q?'<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1;font-weight:700">🔎 „'+esc(S.q)+'” — '+ks.filter(function(k){return qHit(k).ok}).length+' nađeno</span><button class="btn bad" type="button" id="dashQx" style="height:40px;font-size:14px">✕ Poništi</button></div>'
-      :'<button class="btn" type="button" id="dashQ" style="width:100%;margin-top:8px;height:40px;font-size:14px">🔎 Traži kupca / rezervaciju</button>')+
-    '<button class="btn" type="button" id="dashSort" style="width:100%;margin-top:8px;height:40px;font-size:14px">↕ Redosled: '+({dolazak:'po dolasku',vise:'prvo sa VIŠE stavki',manje:'prvo sa MANJE stavki'})[sortListe()]+'</button>'+
-    '<button class="btn" type="button" id="dashLog" style="width:100%;margin-top:8px;height:40px;font-size:14px">📒 Dnevnik spakovanog</button>'+
-    '</div>';
+  var dB='class="btn" type="button" style="flex:1;height:36px;font-size:13px;padding:0 6px;min-width:0"';
+  html+='<div class="dash"><b>Danas: '+dn+' / '+ks0.length+' spakovano'+(nGot?' <small style="font:600 13px Inter,sans-serif;color:var(--ok)">✅ '+nGot+' u Logiku</small>':'')+'</b>'+(uloga()==='vp'?'<span style="display:block;color:#c25e00;font-weight:700">🟧 Veleprodaja</span>':'')+srceLbl()+
+    (S.q?'<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1;font-weight:700">🔎 „'+esc(S.q)+'” — '+ks.filter(function(k){return qHit(k).ok}).length+' nađeno</span><button class="btn bad" type="button" id="dashQx" style="height:36px;font-size:13px">✕ Poništi</button></div>':'')+
+    '<div class="row" style="margin-top:8px;gap:6px">'+
+    '<button '+dB.replace('class="btn"','class="btn k"')+' id="dashNew">+ Nova</button>'+
+    '<button '+dB.replace('class="btn"','class="btn srvonly"')+' id="dashSrv">⬇ Server</button>'+
+    (S.q?'':'<button '+dB+' id="dashQ" aria-label="Traži kupca">🔎</button>')+
+    '<button '+dB+' id="dashSort" aria-label="Redosled">↕ '+({dolazak:'dolazak',vise:'više',manje:'manje'})[sortListe()]+'</button>'+
+    '<button '+dB+' id="dashLog" aria-label="Dnevnik spakovanog">📒</button>'+
+    '</div></div>';
   var lab={new:'Nije počelo',part:'Donosi se',got:'Doneto — čeka proveru',ok:'Provereno — pakuj ✓'};
   var prevSec=null;
   ks.forEach(function(k){var m=M(k),s=listStat(k);

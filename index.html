@@ -175,7 +175,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v102</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v103</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -669,7 +669,7 @@ function card(it,hit,big){
     '<div class="nm">'+esc(it.naziv)+'</div>'+
     (tbl?'<div class="meta"><span>📍 '+esc((it.mesto||[]).join(', ')||'bez mesta')+'</span><span>Šifra '+esc(it.sifra)+'</span><span><b>'+esc(it.rez)+'</b></span></div>':'<div class="meta"><span class="msf">Šifra <b>'+esc(it.sifra)+'</b></span><span class="mean">EAN '+(it.ean?esc(String(it.ean).slice(0,-5))+'<b>'+esc(String(it.ean).slice(-5))+'</b>':'—')+'</span>'+(S.multi&&(S.sort!=='rb'||big)?'<span><b>'+esc(it.rez)+'</b></span>':'<span>#'+it.rb+'</span>')+'</div>')+
     '<div class="ctl"><button class="btn" data-a="-" aria-label="Manje">−</button>'+
-    (S.mode!=='prov'&&it[F]<it.kol?'<button class="btn nm2" data-a="nema" type="button" aria-label="Nije na lokaciji">🔍</button>':'')+(lock?'<button class="btn nob'+(armNb===it.id?' arm':'')+'" data-a="nob" type="button">'+(armNb===it.id?'Sigurno? Dodirni ponovo':'Nema barkod — potvrdi ručno')+'</button>':'<button class="btn" data-a="+" aria-label="Više">+</button><button class="btn ok" data-a="all"'+(rem?'':' disabled')+'>'+(ls.get('ceker:pun')!=='1'?'Sve':'Uzeo sve')+' ('+rem+')</button>')+'</div></div>';
+    (S.mode!=='prov'&&it[F]<it.kol?'<button class="btn nm2" data-a="nema" type="button" aria-label="Nije na lokaciji">🔍</button>':'')+(S.mode==='get'&&it[F]<it.kol?(it.nf?'<button class="btn" data-a="nfx" type="button" style="background:#ece6f7;color:#5c3d99">↩ Vrati</button>':'<button class="btn" data-a="nf" type="button" aria-label="Nisam našao" style="background:#ece6f7;color:#5c3d99">🚫</button>'):'')+(lock?'<button class="btn nob'+(armNb===it.id?' arm':'')+'" data-a="nob" type="button">'+(armNb===it.id?'Sigurno? Dodirni ponovo':'Nema barkod — potvrdi ručno')+'</button>':'<button class="btn" data-a="+" aria-label="Više">+</button><button class="btn ok" data-a="all"'+(rem?'':' disabled')+'>'+(ls.get('ceker:pun')!=='1'?'Sve':'Uzeo sve')+' ('+rem+')</button>')+'</div></div>';
 }
 // Visina police. RJ/RK (toneri): trojke. RA/RB/RE/RF: zadnja cifra 1 = iznad glave, 2 = visina ruke, 3-4 = dole. Ostali regali: dodaćemo kad stigne pravilo.
 function visina(loc){var L=String(loc||'').trim(),t=/^(RJ|RK)\s*-?\s*(\d+)$/i.exec(L);
@@ -795,6 +795,8 @@ function render(hit){
         if(vis.length&&vis.every(isDone))html+='<div class="fin"><b>Raspodela gotova</b><p>Sve je u kutijama. Sada pritisni <b>Provera</b> i proveri kutiju po kutiju dok pakuješ.</p></div>';
       }
       var arr=vis.slice(),dn=function(x){return isDone(x)?1:0};
+      // 🚫 Nije nađeno: u Donošenju idu u posebnu (skupljenu) sekciju na dnu, ne ulaze u ture
+      var nfA=S.mode==='get'?arr.filter(function(x){return x.nf&&!isDone(x)}):[];if(nfA.length)arr=arr.filter(function(x){return nfA.indexOf(x)<0});
       if(S.loc)arr=arr.filter(atLoc);
       var RT=null,PAL=['#1240e0','#d9480f','#2b8a3e','#7a2bd6','#c2255c','#0b7285','#a05a00','#5c3d99','#b3261e','#2f6f4f'];
       function pcol(p){var h=0;for(var i=0;i<p.length;i++)h=(h*31+p.charCodeAt(i))%997;return PAL[h%PAL.length]}
@@ -825,6 +827,7 @@ function render(hit){
         else if(S.sort==='rb'&&S.multi&&grpOf(it.rez).every(isDone))return '';
         return gh+card(it,hit);
       }).join(''):'<p class="note">Sve stavke su završene.</p>';
+      if(nfA.length)html+='<button type="button" class="btn" data-shownf="1" style="width:100%;margin-top:12px;display:flex;justify-content:space-between;background:#5c3d99;color:#fff"><span>🚫 Nije nađeno — javljeno ('+nfA.length+')</span><span>'+(S.showNf?'▾ sakrij':'▸ prikaži')+'</span></button>'+(S.showNf?nfA.map(function(it){return card(it,hit)}).join(''):'');
       if(!raz&&vis.length&&vis.every(isDone))html='<div class="fin blue"><b>✓ Sve doneto</b><p>Prebaci na <b>Provera</b> i skeniraj dok pakuješ.</p></div>'+html;
     }
     $('items').innerHTML=html;
@@ -914,7 +917,7 @@ var e2Preskok=false;   // rezerva: ako ikad zatreba isključiti redosled
 function addQty(it,n){
   var prov=S.mode==='prov',wasG=grpOf(it.rez).every(isDone);
   if(n>0&&it[F]>=it.kol){alarm('VIŠAK!',((it.mesto&&it.mesto[0])||'')+' · '+it.sifra+' '+String(it.naziv||'').slice(0,50)+' — treba '+it.kol+', već '+(prov?'provereno':'uzeto')+' '+it[F]+'. Ovaj komad NIJE upisan — vrati ga.');return}
-  if(n>0)lockList(it.list);S.lastIt={mesto:it._rm||(it.mesto&&it.mesto[0])||'',sifra:it.sifra,list:it.list};S.atSto=false;
+  if(n>0)lockList(it.list);if(n>0&&it.nf)delete it.nf;S.lastIt={mesto:it._rm||(it.mesto&&it.mesto[0])||'',sifra:it.sifra,list:it.list};S.atSto=false;
   if(!(S.mode==='prov'&&n>0&&it.chk+n>=it.kol&&V().every(function(x){return x===it||x.chk>=x.kol})))setTimeout(function(){schedStatus(it.list)},0);
   it[F]+=n;S.banner='';lg('sken',{m:S.mode,list:it.list,br:it.br,mesto:(it.mesto&&it.mesto[0])||'',sifra:it.sifra,n:n,st:it[F]+'/'+it.kol,man:it.man?1:undefined});if(S.mode!=='prov'&&n>0){var kk=korpa();kk.n++;kk.kom+=n;if(!kk.t0)kk.t0=Date.now();if(kk.z.indexOf(zonaOf(it))<0)kk.z.push(zonaOf(it));ls.set('ceker:korpa',kk);stoLbl();if(S.mode==='get'&&kk.kom>=korpaCap()&&kk.kom-n<korpaCap())setTimeout(function(){beep(true,true);toast('🧺 Korpa puna ('+kk.kom+' kom) — nosi na sto, pa pritisni 🧺 Na sto','y')},900)}
   var allD=V().every(isDone),gD=!wasG&&grpOf(it.rez).every(isDone);
@@ -979,6 +982,7 @@ $('items').addEventListener('click',function(e){
   var bxB=e.target.closest('[data-bx]');if(bxB){ls.set('ceker:kutija',+bxB.dataset.bx);try{boxLbl()}catch(x){}render();toast('📦 Kutija = '+bxB.dataset.bx+' kupaca (prvih '+bxB.dataset.bx+' sa liste u kutiji 1…)','g');return}
   if(e.target.closest('[data-showok]')){S.showOk=!S.showOk;render();return}
   if(e.target.closest('[data-showvpok]')){S.showVpOk=!S.showVpOk;render();return}
+  if(e.target.closest('[data-shownf]')){S.showNf=!S.showNf;render();return}
   if(e.target.closest('[data-showvp]')){S.showVp=!S.showVp;ls.set('ceker:showvp',S.showVp?1:0);render();return}
   var finB=e.target.closest('[data-fin]');if(finB){finishList(finB.dataset.fin);return}
   var rmB=e.target.closest('[data-rm]');if(rmB){var k=rmB.dataset.rm;if(armDelK!==k){armDelK=k;clearTimeout(armDelT);armDelT=setTimeout(function(){armDelK=null;render()},4000);render();return}armDelK=null;removeList(k);return}
@@ -1004,6 +1008,8 @@ $('items').addEventListener('click',function(e){
   var id=b.closest('.it').dataset.id,it=S.items.filter(function(x){return x.id===id})[0];
   if(!it)return;
   if(b.dataset.a==='nema'){openNema(it);return}
+  if(b.dataset.a==='nf'){it.nf={t:Date.now()};S.selId=null;lg('nije_nadjeno',{list:it.list,sifra:it.sifra,mesto:(it.mesto&&it.mesto[0])||'',kol:it.kol-it[F]});save();render();toast('🚫 '+it.sifra+' — nije nađeno, javi dalje. Nastavi sa ostalim.','y');return}
+  if(b.dataset.a==='nfx'){delete it.nf;lg('nije_nadjeno_vraceno',{list:it.list,sifra:it.sifra});save();render();toast('↩ Vraćeno u listu: '+it.sifra,'g');return}
   if(b.dataset.a==='-'){lg('minus',{m:S.mode,list:it.list,mesto:(it.mesto&&it.mesto[0])||'',sifra:it.sifra});it[F]=Math.max(0,it[F]-1);save();render();schedStatus(it.list);return}
   if(b.dataset.a==='nob'){if(armNb!==it.id){armNb=it.id;clearTimeout(armT);armT=setTimeout(function(){armNb=null;render()},4000);render();return}
     armNb=null;it.man=true;addQty(it,Math.max(1,it.kol-it.chk));return}

@@ -157,7 +157,7 @@ pre{white-space:pre-wrap;background:var(--zone);padding:10px;border-radius:8px;f
 .kupg .it .meta{font-size:12px}.kupg .ctl{margin-top:2px}.kupg .ctl .btn{height:36px;font-size:15px}.kupg .it.big{border-width:3px}.kupg .lead{font-size:13px;margin:2px 4px 6px}.kupg .kupb{padding:8px 12px;font-size:17px}.kupg .kupb small{font-size:13px;margin-top:2px}
 .kupg .it:not(.big) .ctl,.kupg .it:not(.big) .meta{display:none}.kupg .it:not(.big){padding:5px 10px;margin-bottom:4px}.kupg .it:not(.big) .loc{font-size:16px}.kupg .it:not(.big) .cnt{font-size:18px}.kupg .it:not(.big) .nm{-webkit-line-clamp:1;font-size:13px;font-weight:400}
 .kupg .ctl .btn.nob{font-size:13px;line-height:1.15}
-.rh{display:flex;justify-content:space-between;gap:8px;margin:8px 0 4px;padding:5px 10px;border-radius:8px;background:#0b0f1c;color:#fff;font:700 15px "Space Grotesk",sans-serif}.rh small{font:400 12px Inter,sans-serif;opacity:.8;align-self:center}.rtop{font-size:13px;color:var(--mut);margin:0 0 4px}.vis{display:inline-block;font:700 14px Inter,sans-serif;border-radius:6px;padding:1px 7px;margin-left:8px;vertical-align:middle}.vis.v-gore{background:#ffe8cc;color:#c25e00}.vis.v-ruka{background:#d3f9d8;color:#2b8a3e}.vis.v-dole{background:#e7f5ff;color:#1864ab}
+.rh{display:flex;justify-content:space-between;gap:8px;margin:8px 0 4px;padding:5px 10px;border-radius:8px;background:#0b0f1c;color:#fff;font:700 15px "Space Grotesk",sans-serif}.rh small{font:400 12px Inter,sans-serif;opacity:.8;align-self:center}.rtop{font-size:13px;color:var(--mut);margin:0 0 4px}.vis{display:inline-block;font:700 14px Inter,sans-serif;border-radius:6px;padding:1px 7px;margin-left:8px;vertical-align:middle}.vis.v-gore{background:#ffe8cc;color:#c25e00}.vis.v-ruka{background:#d3f9d8;color:#2b8a3e}.vis.v-glava{background:#fff3bf;color:#8a6d00}.vis.v-dole{background:#e7f5ff;color:#1864ab}
 .sd{font-style:normal;display:inline-block;min-width:22px;text-align:center;border-radius:6px;color:#fff;margin-right:6px;font-size:16px;padding:0 4px}
 .bxsel{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:0 0 8px}.bxsel button{border:1px solid var(--line);background:#fff;border-radius:8px;height:32px;min-width:38px;font:700 14px Inter,sans-serif;color:var(--co);cursor:pointer}.bxsel button.on{background:var(--co);color:#fff;border-color:var(--co)}
 .tura{margin:10px 0 4px;padding:6px 10px;border-radius:10px;background:#a05a00;color:#fff;font:700 15px "Space Grotesk",sans-serif}
@@ -175,7 +175,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v105</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v106</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -674,11 +674,18 @@ function card(it,hit,big){
     (S.mode!=='prov'&&it[F]<it.kol?'<button class="btn nm2" data-a="nema" type="button" aria-label="Nije na lokaciji">🔍</button>':'')+(S.mode==='get'&&it[F]<it.kol?(it.nf?'<button class="btn" data-a="nfx" type="button" style="background:#ece6f7;color:#5c3d99">↩ Vrati</button>':'<button class="btn" data-a="nf" type="button" aria-label="Nisam našao" style="background:#ece6f7;color:#5c3d99">🚫</button>'):'')+(lock?'<button class="btn nob'+(armNb===it.id?' arm':'')+'" data-a="nob" type="button">'+(armNb===it.id?'Sigurno? Dodirni ponovo':'Nema barkod — potvrdi ručno')+'</button>':'<button class="btn" data-a="+" aria-label="Više">+</button><button class="btn ok" data-a="all"'+(rem?'':' disabled')+'>'+(ls.get('ceker:pun')!=='1'?'Sve':'Uzeo sve')+' ('+rem+')</button>')+'</div></div>';
 }
 // Visina police. RJ/RK (toneri): trojke. RA/RB/RE/RF: zadnja cifra 1 = iznad glave, 2 = visina ruke, 3-4 = dole. Ostali regali: dodaćemo kad stigne pravilo.
+// Visina police (beleške Borko, 04. i 07.12.2026):
+//  RJ/RK toneri – trojke (RK od 1, RJ od 7): manji broj gore, srednji ruka, veći dole. RJ1–6 su kod stolova: RJ1,2,3,5 gore; RJ4,6 dole.
+//  RA/RB/RE/RF – zadnja cifra: 1 gore, 2 ruka, 3–4 dole.
+//  RD od 250 (velike police) – kolone po 4: najveći broj gore, pa glava, ruka, dole (283 gore, 282 glava, 281 ruka, 280 dole).
+//  RC – kolone po 9, najveći broj u koloni je gornji red (9, 18, 27 … 216); zadnja kolona RC217–227: 227 gore … 217 skroz dole.
 function visina(loc){var L=String(loc||'').trim(),t=/^(RJ|RK)\s*-?\s*(\d+)$/i.exec(L);
-  // toneri RJ/RK: po 3 u koloni (iste trojke kao na mapi: RK od 1, RJ od 7) — manji broj gore, srednji ruka, veći dole
-  if(t){var o=t[1].toUpperCase()==='RJ'?7:1,i=(((+t[2]-o)%3)+3)%3;return ['gore','ruka','dole'][i]}
+  if(t){var nn=+t[2];if(t[1].toUpperCase()==='RJ'&&nn<=6)return nn===4||nn===6?'dole':'gore';
+    var o=t[1].toUpperCase()==='RJ'?7:1,i=(((nn-o)%3)+3)%3;return ['gore','ruka','dole'][i]}
+  var d1=/^RD\s*-?\s*(\d+)$/i.exec(L);if(d1&&+d1[1]>=250){return ['dole','ruka','glava','gore'][(+d1[1])%4]}
+  var c1=/^RC\s*-?\s*(\d+)$/i.exec(L);if(c1){var n=+c1[1];if(n>=217&&n<=227)return n===227?'gore':n===217?'dole':'';if(n>0&&n<217&&n%9===0)return 'gore';return ''}
   var m=/^(RA|RB|RE|RF)\s*-?\s*(\d+)$/i.exec(L);if(!m)return '';var d=+m[2].slice(-1);return d===1?'gore':d===2?'ruka':(d===3||d===4)?'dole':''}
-function visLbl(loc){var v=visina(loc);return v?'<span class="vis v-'+v+'">'+({gore:'⬆ gore',ruka:'✋ ruka',dole:'⬇ dole'})[v]+'</span>':''}
+function visLbl(loc){var v=visina(loc);return v?'<span class="vis v-'+v+'">'+({gore:'⬆ gore',glava:'🙂 glava',ruka:'✋ ruka',dole:'⬇ dole'})[v]+'</span>':''}
 function grpHead(r){var grp=grpOf(r),gd=grp.every(isDone);
   return '<h2 class="grp'+(gd?' gd':'')+'">'+esc(r)+'<span>'+grp.filter(isDone).length+'/'+grp.length+(gd?' ✓':'')+'</span></h2>'}
 function qn(t){return String(t||'').toLowerCase().replace(/[čć]/g,'c').replace(/š/g,'s').replace(/ž/g,'z').replace(/đ/g,'dj').replace(/\s+/g,' ')}

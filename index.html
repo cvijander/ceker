@@ -175,7 +175,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
 <body>
 <header class="top" id="top">
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v106</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v107</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -1378,7 +1378,9 @@ $('logBtn').onclick=$('logBtn2').onclick=function(){if(!KEY){askKey();return}sho
 // 📊 Dnevnik rada: za izabrani dan, po rezervaciji – donošenje, raspodela, provera (od–do, trajanje, skenova), prepreke, alarmi; + CSV
 var RAD={d:null,ev:[]};
 function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
-function hhmm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+// vreme u zapisu može biti broj ili tekst, u ms ili sekundama
+function tms(t){var n=+t;if(!isFinite(n))return Date.parse(t)||0;return n<1e12?n*1000:n}
+function hhmm(t){var d=new Date(tms(t));return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function trajanje(ms){var m=Math.round(ms/60000);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'}
 function showRad(dan){
   $('moreP').classList.add('hide');$('moreBtn').textContent='⋯ Više';
@@ -1387,7 +1389,7 @@ function showRad(dan){
     var txt=new TextDecoder('utf-8').decode(buf),ev=[];
     txt.split('\n').forEach(function(l){if(!l.trim())return;try{ev.push(JSON.parse(l))}catch(e){}});
     if(uloga()==='vp')ev=ev.filter(function(e){return !e.list||/^VP-/i.test(M(e.list).file||'')||/^3\d{5}\//.test(e.list)});
-    ev.sort(function(a,b){return a.t-b.t});RAD.ev=ev;
+    ev.forEach(function(e){e.t=tms(e.t)});ev.sort(function(a,b){return a.t-b.t});RAD.ev=ev;
     var L={},red=[],faze={get:'Donošenje',raz:'Raspodela',prov:'Provera'};
     ev.forEach(function(e){if(!e.list)return;var x=L[e.list]||(L[e.list]={list:e.list,ko:{},f:{},prep:0,nema:0,alarm:0,kraj:null});if(!L[e.list].r){L[e.list].r=1;red.push(e.list)}
       if(e.ko)x.ko[e.ko]=1;
@@ -1407,8 +1409,8 @@ function showRad(dan){
   }).catch(function(e){if(e.message!=='kljuc')toast('Greška: '+e.message,'r')})}
 $('radBtn').onclick=function(){if(!KEY){askKey();return}showRad(ymd(new Date()))};
 $('dfL').addEventListener('click',function(e){var b=e.target.closest('[data-rad]');if(b){var d=new Date(RAD.d+'T12:00:00');d.setDate(d.getDate()+(+b.dataset.rad));showRad(ymd(d));return}
-  if(e.target.id==='radCsv'){var kol=['vreme','dogadjaj','ko','rezervacija','faza','mesto','sifra','kom','stanje'];
-    var rows=[kol.join(';')].concat(RAD.ev.map(function(x){return [new Date(x.t).toLocaleTimeString('sr-RS'),x.e,x.ko||'',x.list?listTitle(x.list)||x.list:'',x.m||'',x.mesto||'',x.sifra||'',x.n||'',x.st||''].map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(';')}));
+  if(e.target.id==='radCsv'){var kol=['vreme','dogadjaj','ko','rezervacija','faza','mesto','sifra','kom','stanje','opis'];
+    var rows=[kol.join(';')].concat(RAD.ev.map(function(x){return [hhmm(x.t)+':'+('0'+new Date(x.t).getSeconds()).slice(-2),x.e,x.ko||'',x.list?listTitle(x.list)||x.list:'',x.m||'',x.mesto||'',x.sifra||'',x.n||'',x.st||'',[x.tip,x.txt,x.stvarno,x.komentar].filter(Boolean).join(' · ')].map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(';')}));
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.join('\r\n')],{type:'text/csv'}));a.download='ceker-dnevnik-rada-'+RAD.d+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)}});
 
 function belCtx(){var l=S.lastIt;return l&&l.mesto?l.mesto:''}

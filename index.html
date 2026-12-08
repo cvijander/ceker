@@ -181,7 +181,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v129</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v130</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -887,7 +887,8 @@ function render(hit){
     $('prog').style.width=(k?g/k*100:0)+'%';
     $('demoNote').textContent=S.demo?'Primer: stavke prepisane sa slike rezervacije 307516/26/1.':'';
     $('sMesto').classList.toggle('on',S.sort==='mesto');$('sRb').classList.toggle('on',S.sort==='rb');$('sOpen').classList.toggle('on',!S.open);$('sOpen').textContent='✓ Doneto ('+vis.filter(isDone).length+') '+(S.open?'▸':'▾');
-    if(prov||dash)scrollTo(0,0);
+    var vk=(S.cur||'')+'|'+S.mode,novi=vk!==RVK;RVK=vk;
+    if(novi||(prov&&hit))scrollTo(0,0);
     else if(hit){var el=document.querySelector('.it[data-id="'+CSS.escape(hit)+'"]');if(el&&el.scrollIntoView)el.scrollIntoView({block:'center',behavior:'smooth'})}
   }catch(err){
     $('empty').classList.remove('hide');
@@ -1536,7 +1537,7 @@ $('dfL').addEventListener('click',function(e){var b=e.target.closest('[data-kut]
   if(e.target.id==='kurCsv'){kurCsv();return}if(e.target.id==='kurPrint'){kurPrint();return}if(e.target.id==='kurOsv'){showKurir(KUR.d);return}
   var r=e.target.closest('[data-kid]');if(r){var en=(KUR.a||[]).filter(function(x){return x.id===r.dataset.kid})[0];if(en){KUT[en.id]=+en.kut;var dd=KUR.d;kutBiraj({id:en.id,rez:en.rez,kup:en.kup,vr:en.vr},dd,function(){setTimeout(function(){showKurir(dd)},400)})}}});
 // 🧪 Test od mojih artikala: skeniraš 2–6 svojih artikala, Čeker napravi porudžbine (3 kupca, isti artikal kod više kupaca) + 1 MP rezervaciju
-var GMAP={},KBI=null;
+var GMAP={},KBI=null,RVK=null;
 var UCI=null,UCIN={'8716309024860':'CCA-458-2.5M Gembird audio kabl 3.5mm na 2xRCA 2.5m'};
 function uciShow(){var b=$('uciBox');if(!UCI){b.classList.add('hide');return}b.classList.remove('hide');
   b.innerHTML='<b>📷 Skeniraj svoje artikle ('+UCI.a.length+')</b><div style="font-size:13px;margin:4px 0">'+(UCI.a.length?UCI.a.map(function(x,i){return (i+1)+'. '+esc(x.naziv)}).join('<br>'):'Skeniraj ili ukucaj EAN gore, jedan po jedan (2–6 komada).')+'</div><div class="row" style="gap:6px"><button class="btn ok2" type="button" id="uciOk"'+(UCI.a.length<2?' disabled':'')+'>Napravi test</button><button class="btn" type="button" id="uciNe">Odustani</button></div>'}

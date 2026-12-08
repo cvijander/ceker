@@ -181,7 +181,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v126</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v127</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -688,6 +688,7 @@ function card(it,hit,big){
   else if(cg&&cg.t==='more')bd='<span class="bdg bm">+'+cg.d+' (izmena)</span>';
   else if(cg&&cg.t==='less')bd=it[F]>it.kol?'<span class="bdg bl">VRATI '+(it[F]-it.kol)+' kom na mesto, pa pritisni −</span>':'<span class="bdg bl0">−'+cg.d+' (izmena)</span>';
   if(S.mode!=='get'&&boxOf(it))bd='<span class="bdg bx">📦 Kutija '+boxOf(it)+' · Br. '+it.br+'</span>'+bd;
+  if(it.manjak)bd='<span class="bdg" style="background:#c92a2a;color:#fff">⛔ nema više — fali '+it.manjak+' (traženo '+it.kol0+')</span> <button type="button" class="bdg" data-a="manjakx" style="border:0;background:#eee">↩</button>'+bd;
   var pkn=pakN(it),pakH='';if(jeBat(it)&&!isDone(it)&&S.mode!=='raz')pakH='<div class="pakr">🔋 Pak.'+[1,2,4,6,8,10].map(function(n){return '<button type="button" data-pak="'+n+'" class="'+(pkn===n?'on':'')+'">'+n+'</button>'}).join('')+'</div>';else if(pkn>1)bd='<span class="bdg" style="background:#e67700;color:#fff">📦 pakovanje '+pkn+' kom — 1 sken = '+pkn+'</span>'+bd;
   if(it._n)bd='<span class="bdg bx" style="background:#1b1b1b">Σ zbirno za '+it._n+' kupca — u Raspodeli se deli</span>'+bd;
   if(S.cur==='GRP')bd='<span class="bdg bx">🧺 Gomila '+gomila(it)+' · '+esc(String(it.list).split('/')[0])+(M(it.list).kupac?' · '+esc(String(M(it.list).kupac).slice(0,22)):'')+'</span>'+bd;
@@ -1084,6 +1085,8 @@ $('items').addEventListener('click',function(e){
   var it=S.items.filter(function(x){return x.id===id})[0];
   if(!it)return;
   if(b.dataset.a==='nema'){openNema(it);return}
+  if(b.dataset.a==='nf'&&!b.dataset.ok){nfPitaj(it,b);return}
+  if(b.dataset.a==='manjakx'){if(it.kol0){it.kol=it.kol0;delete it.kol0;delete it.manjak;lg('manjak_vraceno',{list:it.list,sifra:it.sifra});save();render();toast('↩ Vraćeno: '+it.sifra+' traži se '+it.kol,'g')}return}
   if(b.dataset.a==='nf'){it.nf={t:Date.now()};S.selId=null;lg('nije_nadjeno',{list:it.list,sifra:it.sifra,mesto:(it.mesto&&it.mesto[0])||'',kol:it.kol-it[F]});save();render();toast('🚫 '+it.sifra+(it[F]>0?' — fali '+(it.kol-it[F])+', ':' — ')+'ostavljeno za dopunu'+((it.mesto||[]).length>1?' ('+it.mesto.slice(1).join(', ')+')':'')+'. Nastavi sa ostalim.','y');return}
   if(b.dataset.a==='nfx'){delete it.nf;lg('nije_nadjeno_vraceno',{list:it.list,sifra:it.sifra});save();render();toast('↩ Vraćeno u listu: '+it.sifra,'g');return}
   if(b.dataset.a==='-'){lg('minus',{m:S.mode,list:it.list,mesto:(it.mesto&&it.mesto[0])||'',sifra:it.sifra});it[F]=Math.max(0,it[F]-1);save();render();schedStatus(it.list);return}
@@ -1559,6 +1562,17 @@ $('predajBtn').onclick=function(){var k=S.cur;if(!k||k==='GRP'){toast('Otvori li
   var a=V(),d=a.filter(function(x){return (x.got||0)>=x.kol}).length;
   if(!confirm('Predati „'+listTitle(k)+'” kolegi na proveru?\n\nDoneto '+d+' / '+a.length+' stavki. Tvoja brava se skida.'))return;
   lg('predato',{list:k,doneto:d+'/'+a.length});unlockList(k);M(k).predato=1;$('moreP').classList.add('hide');$('moreBtn').textContent='⋯ Više';setCur(null);toGet();save();render();toast('📤 Predato: '+listTitle(k)+' — kolega otvara i radi Proveru','g')};
+// 🚫 pita: ima na dopuni (kolega donosi) ILI ⛔ nema više na stanju (namerno prekidam, kol = koliko imam)
+var NFQ=null;
+function nfPitaj(it,b){NFQ={it:it,b:b};var fal=it.kol-it[F];
+  MODAL='diff';$('dfT').textContent='🚫 '+it.sifra+' — fali '+fal;$('dfS').textContent='Uzeto '+it[F]+' od '+it.kol+'. Šta je sa ostatkom?';
+  $('dfL').innerHTML='<div style="display:grid;gap:10px"><button class="btn" type="button" data-nfq="dop" style="height:auto;min-height:64px;padding:10px;line-height:1.25;font-size:18px;background:#5c3d99;color:#fff">🚫 Ima na dopuni<br><small style="font-weight:400">ostaje otvoreno, nastavljam dalje</small></button><button class="btn" type="button" data-nfq="nema" style="height:auto;min-height:64px;padding:10px;line-height:1.25;font-size:18px;background:#c92a2a;color:#fff">⛔ Nema više na stanju<br><small style="font-weight:400">idem sa '+it[F]+' kom, javljam manjak</small></button></div>';
+  $('dfA').classList.add('hide');$('dfX').textContent='Odustani';$('diff').classList.remove('hide')}
+$('dfL').addEventListener('click',function(e){var q=e.target.closest('[data-nfq]');if(!q||!NFQ)return;var it=NFQ.it,b=NFQ.b;NFQ=null;closeDiff();
+  if(q.dataset.nfq==='dop'){b.dataset.ok=1;b.click();return}
+  var fal=it.kol-it[F];it.kol0=it.kol;it.manjak=fal;it.kol=it[F];delete it.nf;S.selId=null;
+  lg('manjak',{list:it.list,sifra:it.sifra,mesto:(it.mesto&&it.mesto[0])||'',uzeto:it[F],trazeno:it.kol0,fali:fal});save();render();
+  toast('⛔ '+it.sifra+': nema više — ide '+it[F]+' od '+it.kol0+' (fali '+fal+'). Javi u Logik/kupcu.','y')});
 if(TEST){document.body.classList.add('test');$('testBar').classList.remove('hide')}
 $('testBtn').onclick=function(){location.href=location.pathname+'?test=1'};
 $('testIzlaz').onclick=function(){location.href=location.pathname};

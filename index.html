@@ -181,7 +181,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v133</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v134</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -530,8 +530,10 @@ var RUTA=(function(){
       ne=new RegExp(c.nijeSolo||'za monitor|monitor arm|nosac|stalak|drzac|za tv|za hdd|za ssd|hdd|ssd|2\\.5|3\\.5|usb|kabl|adapter|futrola|torba|filter','i');
     if(k305.test(n))return 'kabl';if(sol.test(n)&&!ne.test(n))return 'solo';return 'norm'}
   // Lagani artikli (baterije…): komad skoro ništa ne zauzima u korpi. magacin.json → tura.lako:[{re,w}] može da doda još.
+  // Male plastične kutije (RBA, NED1–68) – sitno kao RC0–227
+  function malaKutija(loc){var L=String(loc||'').toUpperCase().replace(/\s|-/g,''),m;if(/^(RBA|BAT)\d/.test(L))return true;m=/^NED(\d+)$/.exec(L);return !!(m&&+m[1]<=68)}
   function wgtIt(it,loc){var n=norm(String(it.naziv||'')+' '+String(it.sifra||'')),r=((M&&M.tura&&M.tura.lako)||[]).concat([{re:'bater|battery|\\beg-ba',w:0.02}]);
-    for(var i=0;i<r.length;i++){try{if(new RegExp(r[i].re,'i').test(n))return Math.min(r[i].w,wgt(loc))}catch(e){}}return wgt(loc)}
+    var w0=malaKutija(loc)?Math.min(0.25,wgt(loc)):wgt(loc);for(var i=0;i<r.length;i++){try{if(new RegExp(r[i].re,'i').test(n))return Math.min(r[i].w,w0)}catch(e){}}return w0}
   function wgt(loc){var c=parse(loc&&loc.m),r=(M&&M.tura&&M.tura.tezina)||[];if(!c)return 1;for(var i=0;i<r.length;i++){var x=r[i];if(x.p===c.p&&(x.min==null||c.n>=x.min)&&(x.max==null||c.n<=x.max))return x.w}return 1}
   function tourLen(stops,a,b){var t=0,c=a;stops.forEach(function(s){t+=D(c,s);c=s});return t+D(c,b)}
   /* ture po korpi: cap komada; carried = vec u korpi; from = gde stojim */

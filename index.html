@@ -48,7 +48,7 @@ body.kom .lkc{display:inline-block;width:auto;font-size:11px;padding:3px 7px;mar
 body.kom .kcmini{padding:4px 8px;font-size:12px;margin-bottom:4px}
 body.kom .tura{padding:4px 10px;font-size:14px;margin:6px 0 3px}body.kom .tura small{display:inline;margin-left:6px;font-size:11px}
 body.kom .rh{padding:3px 10px;font-size:13px;margin:6px 0 3px}
-body.kom:not(.prov):not(.raz) .it:not(.big):not(.hit):not(.sel) .ctl{display:none}body.kom .it.sel{border-color:var(--co)}
+body.kom:not(.prov):not(.raz) .it:not(.big):not(.hit):not(.sel):not(.part) .ctl{display:none}body.kom .it.sel{border-color:var(--co)}
 body.kom #prepBtn{display:none}body:not(.prov):not(.raz) .it:not(.big) .mkup{display:none}body.kom .it:not(.big) .meta{margin-top:1px}body.kom #moreBtn{position:sticky;right:0;box-shadow:-8px 0 8px var(--bg)}
 body.kom .it.big{padding:9px 11px;border-width:3px}body.kom .it.big .loc{font-size:22px}body.kom .it.big .cnt{font-size:26px}body.kom .it.big .ctl .btn{height:38px}
 .tools .on{background:var(--co);color:#fff}
@@ -181,7 +181,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v125</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v126</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -1084,7 +1084,7 @@ $('items').addEventListener('click',function(e){
   var it=S.items.filter(function(x){return x.id===id})[0];
   if(!it)return;
   if(b.dataset.a==='nema'){openNema(it);return}
-  if(b.dataset.a==='nf'){it.nf={t:Date.now()};S.selId=null;lg('nije_nadjeno',{list:it.list,sifra:it.sifra,mesto:(it.mesto&&it.mesto[0])||'',kol:it.kol-it[F]});save();render();toast('🚫 '+it.sifra+' — ostavljeno za dopunu'+((it.mesto||[]).length>1?' ('+it.mesto.slice(1).join(', ')+')':'')+'. Nastavi sa ostalim.','y');return}
+  if(b.dataset.a==='nf'){it.nf={t:Date.now()};S.selId=null;lg('nije_nadjeno',{list:it.list,sifra:it.sifra,mesto:(it.mesto&&it.mesto[0])||'',kol:it.kol-it[F]});save();render();toast('🚫 '+it.sifra+(it[F]>0?' — fali '+(it.kol-it[F])+', ':' — ')+'ostavljeno za dopunu'+((it.mesto||[]).length>1?' ('+it.mesto.slice(1).join(', ')+')':'')+'. Nastavi sa ostalim.','y');return}
   if(b.dataset.a==='nfx'){delete it.nf;lg('nije_nadjeno_vraceno',{list:it.list,sifra:it.sifra});save();render();toast('↩ Vraćeno u listu: '+it.sifra,'g');return}
   if(b.dataset.a==='-'){lg('minus',{m:S.mode,list:it.list,mesto:(it.mesto&&it.mesto[0])||'',sifra:it.sifra});it[F]=Math.max(0,it[F]-1);save();render();schedStatus(it.list);return}
   if(b.dataset.a==='nob'){if(armNb!==it.id){armNb=it.id;clearTimeout(armT);armT=setTimeout(function(){armNb=null;render()},4000);render();return}

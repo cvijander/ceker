@@ -181,7 +181,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v135</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v136</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -734,7 +734,7 @@ function visina(loc){var L=String(loc||'').trim(),t=/^(RJ|RK)\s*-?\s*(\d+)$/i.ex
   var ra=/^RA\s*-?\s*(\d+)$/i.exec(L);if(ra){var an=+ra[1],ad=an%10;if(an>=151&&an<=184&&ad>=1&&ad<=4)return G4[ad-1]}
   var m=/^(RA|RB|RE|RF)\s*-?\s*(\d+)$/i.exec(L);if(!m)return '';var d=+m[2].slice(-1);return d===1?'gore':d===2?'ruka':(d===3||d===4)?'dole':''}
 function rbaPolica(loc){var m=/^RBA\s*-?\s*(\d+)$/i.exec(String(loc||'').trim());if(!m)return '';var n=+m[1];if(n<1||n>81)return '';var col=Math.floor((n-1)/9),rr=(n-1)%9+1;return 'RB'+(16+Math.floor(col/3))+(rr<=5?'2':'3')+(rr===9?' · skroz dole':'')}
-function visLbl(loc){var v=visina(loc),pol=rbaPolica(loc);return v?'<span class="vis v-'+v+'">'+({gore:'⬆ gore',glava:'🙂 glava',ruka:'✋ ruka',dole:'⬇ dole'})[v]+(pol?' · '+pol:'')+'</span>':''}
+function visLbl(loc){var v=visina(loc),pol='';return v?'<span class="vis v-'+v+'">'+({gore:'⬆ gore',glava:'🙂 glava',ruka:'✋ ruka',dole:'⬇ dole'})[v]+(pol?' · '+pol:'')+'</span>':''}
 function grpHead(r){var grp=grpOf(r),gd=grp.every(isDone);
   return '<h2 class="grp'+(gd?' gd':'')+'">'+esc(r)+'<span>'+grp.filter(isDone).length+'/'+grp.length+(gd?' ✓':'')+'</span></h2>'}
 function qn(t){return String(t||'').toLowerCase().replace(/[čć]/g,'c').replace(/š/g,'s').replace(/ž/g,'z').replace(/đ/g,'dj').replace(/\s+/g,' ')}

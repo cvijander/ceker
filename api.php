@@ -227,6 +227,29 @@ if ($a === 'paket' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($j, JSON_UNESCAPED_UNICODE)); fflush($fp); flock($fp, LOCK_UN); fclose($fp);
   odgovor(['ok' => 1]);
 }
+// 🖼 Slike artikala sa gembird.rs: traži po šifri (pa po EAN-u), slika važi samo ako stranica pretrage sadrži tu šifru/EAN. Keš u pdf/slike.json
+if ($a === 'slike' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+  $in = json_decode((string)($_POST['q'] ?? '[]'), true); if (!is_array($in)) $in = [];
+  $kf = "$dir/slike.json"; $kes = is_file($kf) ? (json_decode((string)file_get_contents($kf), true) ?: []) : [];
+  $out = []; $novih = 0; $ctx = stream_context_create(['http' => ['timeout' => 6, 'header' => "User-Agent: Mozilla/5.0 Ceker\r\n"]]);
+  foreach (array_slice($in, 0, 80) as $q) {
+    $s = trim((string)($q['s'] ?? '')); $e = preg_replace('/\D/', '', (string)($q['e'] ?? '')); $k = $s !== '' ? $s : $e; if ($k === '') continue;
+    if (array_key_exists($k, $kes)) { $out[$k] = $kes[$k]; continue; }
+    if ($novih >= 6) continue; // ostalo u sledećem pozivu
+    $novih++; $url = '';
+    foreach ([$s, $e] as $term) {
+      if ($term === '') continue;
+      $h = @file_get_contents('https://www.gembird.rs/search/' . rawurlencode($term) . '/0/0/false', false, $ctx);
+      if (!$h) continue;
+      if (stripos($h, $term) === false) continue;
+      $pos = stripos($h, $term); $deo = substr($h, max(0, $pos - 6000), 12000);
+      if (preg_match('~/images/products/(?:big|small|medium|thumb)/(\d+)\.(webp|jpg|jpeg|png)~i', $deo, $m)) { $url = 'https://www.gembird.rs/images/products/big/' . $m[1] . '.' . strtolower($m[2]); break; }
+    }
+    $kes[$k] = $url; $out[$k] = $url;
+  }
+  if ($novih) @file_put_contents($kf, json_encode($kes, JSON_UNESCAPED_UNICODE), LOCK_EX);
+  odgovor(['slike' => $out, 'ostalo' => max(0, count($in) - count($out))]);
+}
 if ($a === 'paketi') {
   $d = preg_replace('/[^0-9-]/', '', (string)($_GET['d'] ?? date('Y-m-d')));
   $f = "$dir/paketi/$d.json"; $j = is_file($f) ? json_decode((string)file_get_contents($f), true) : [];

@@ -243,7 +243,7 @@ function gembird_get($url) {
 }
 if ($a === 'slike' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   $in = json_decode((string)($_POST['q'] ?? '[]'), true); if (!is_array($in)) $in = [];
-  $kf = "$dir/slike.json"; $kes = is_file($kf) ? (json_decode((string)file_get_contents($kf), true) ?: []) : [];
+  $kf = "$dir/slike2.json"; $kes = is_file($kf) ? (json_decode((string)file_get_contents($kf), true) ?: []) : [];
   $out = []; $novih = 0; $dbg = ''; $sad = time();
   foreach (array_slice($in, 0, 80) as $q) {
     $s = trim((string)($q['s'] ?? '')); $e = preg_replace('/\D/', '', (string)($q['e'] ?? '')); $k = $s !== '' ? $s : $e; if ($k === '') continue;
@@ -251,13 +251,13 @@ if ($a === 'slike' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($kes[$k]) && is_string($kes[$k]) && $kes[$k] !== '') { $out[$k] = $kes[$k]; continue; }
     if ($novih >= 6) continue;
     $novih++; $url = '';
-    foreach ([$s, $e] as $term) {
+    foreach ([$e, $s] as $term) {   // prvo EAN (jedinstven), pa šifra
       if ($term === '') continue;
       [$h, $st] = gembird_get('https://www.gembird.rs/search/' . rawurlencode($term) . '/0/0/false');
       if ($dbg === '') $dbg = $term . ': ' . $st . ', ' . strlen($h) . ' B';
       if ($h === '' || stripos($h, $term) === false) continue;
-      $pos = stripos($h, $term); $deo = substr($h, max(0, $pos - 6000), 12000);
-      if (preg_match('~/images/products/(?:big|small|medium|thumb)/(\d+)\.(webp|jpg|jpeg|png)~i', $deo, $m)) { $url = 'https://www.gembird.rs/images/products/big/' . $m[1] . '.' . strtolower($m[2]); break; }
+      // pojam se pojavi već u <head> (canonical link), zato se slika traži u celoj strani; na pretrazi su jedine slike proizvoda – rezultati
+      if (preg_match('~/images/products/(?:big|small|medium|thumb)/(\d+)\.(webp|jpg|jpeg|png)~i', $h, $m)) { $url = 'https://www.gembird.rs/images/products/big/' . $m[1] . '.' . strtolower($m[2]); break; }
     }
     $kes[$k] = ['u' => $url, 't' => $sad]; $out[$k] = $url;
   }

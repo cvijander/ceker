@@ -182,7 +182,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v139</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v140</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -1628,15 +1628,15 @@ var VRATI=null;
 function vratiLbl(){var b=$('vratiBtn');if(!b)return;if(VRATI&&!S.items.length){var ls0={};VRATI.v.items.forEach(function(x){ls0[x.list]=1});b.innerHTML='♻ Vrati liste sa ovog uređaja<br><small style="font-weight:400">'+Object.keys(ls0).length+' lista · '+VRATI.v.items.length+' stavki'+(VRATI.dan?' · od '+VRATI.dan.split('-').reverse().slice(0,2).join('.')+'.':'')+'</small>';b.classList.remove('hide')}else b.classList.add('hide')}
 $('vratiBtn').onclick=function(){if(!VRATI)return;var sv=VRATI.v;S.rez=sv.rez||'vraceno';S.meta=sv.meta||{};S.items=sv.items;S.src=sv.src||null;S.returns=sv.returns||[];S.removed=sv.removed||[];fixItems();setCur(null);VRATI=null;lg('vraceno_stanje',{stavki:S.items.length});save();cistiStareKljuceve();cistiStaro();render();toast('♻ Vraćeno '+S.items.length+' stavki — osveži sa servera (Učitaj današnje) za nove','g')};
 // 🖼 Sličice artikala (gembird.rs preko api.php): u Raspodeli i Proveri uvek, u Donošenju samo ako je uključeno. Dodir = uvećanje.
-var SLK=ls.get('ceker:slike')||{},SLKbusy=false;
+var SLK=ls.get('ceker:slike')||{},SLKbusy=false,SLKwarn=0,SLKdbg='';
 function slikaKey(it){var s=String(it.sifra||'').trim();return /\d/.test(s)&&s.length>=4?s:String(it.ean||'').replace(/\D/g,'')}
 function slikeVidi(){if(ls.get('ceker:slikeoff'))return false;return S.mode!=='get'||!!ls.get('ceker:slikeget')}
 function slikaH(it){if(!slikeVidi())return '';var u=SLK[slikaKey(it)];return u?'<img class="thumb" src="'+esc(u)+'" data-zoom="'+esc(u)+'" loading="lazy" alt="" onerror="this.remove()">':''}
 function slikeTrazi(){if(SLKbusy||!slikeVidi()||(!TEST&&(!SRV||!KEY)))return;var seen={},q=[];
   (S.cur?V():[]).forEach(function(it){var k=slikaKey(it);if(!k||seen[k]||SLK[k]!==undefined)return;seen[k]=1;var s=String(it.sifra||'').trim();q.push({s:/\d/.test(s)&&s.length>=4?s:'',e:String(it.ean||'')})});
   if(!q.length)return;SLKbusy=true;var fd=new FormData();fd.append('q',JSON.stringify(q.slice(0,40)));
-  api('slike',{method:'POST',body:fd}).then(function(j){SLKbusy=false;var n=0;Object.keys(j.slike||{}).forEach(function(k){SLK[k]=j.slike[k];n++});
-    var ks=Object.keys(SLK);if(ks.length>4000)ks.slice(0,ks.length-4000).forEach(function(k){delete SLK[k]});ls.set('ceker:slike',SLK);if(n)render();if(j.ostalo)setTimeout(slikeTrazi,400)}).catch(function(){SLKbusy=false})}
+  api('slike',{method:'POST',body:fd}).then(function(j){SLKbusy=false;var n=0,nasao=0;Object.keys(j.slike||{}).forEach(function(k){SLK[k]=j.slike[k];n++;if(j.slike[k])nasao++});SLKdbg=j.dbg||SLKdbg;if(n&&!nasao&&!SLKwarn){SLKwarn=1;toast('🖼 Slike nisu nađene'+(j.dbg?' — server: '+j.dbg:''),'y')}
+    var ks=Object.keys(SLK);if(ks.length>4000)ks.slice(0,ks.length-4000).forEach(function(k){delete SLK[k]});var sv0={};Object.keys(SLK).forEach(function(k){if(SLK[k])sv0[k]=SLK[k]});ls.set('ceker:slike',sv0);if(n)render();if(j.ostalo)setTimeout(slikeTrazi,400)}).catch(function(e){SLKbusy=false;if(!SLKwarn){SLKwarn=1;toast('🖼 Slike: '+(e&&e.message||'greška')+' — da li je novi api.php na serveru?','y')}})}
 function zoomSlika(u){var o=$('zoomOv');o.innerHTML='<img src="'+esc(u)+'" alt=""><div>dodirni za zatvaranje</div>';o.classList.remove('hide')}
 $('zoomOv').onclick=function(){this.classList.add('hide');this.innerHTML=''};
 document.addEventListener('click',function(e){var z=e.target.closest&&e.target.closest('[data-zoom]');if(z){e.stopPropagation();e.preventDefault();zoomSlika(z.dataset.zoom)}},true);

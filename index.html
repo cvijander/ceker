@@ -182,7 +182,7 @@ body.raz .top{background:#4b1fa8}body.raz .mode button.on{color:#4b1fa8}
   <div class="chg hide" id="uciBox" style="background:#f3f0ff;border-color:#7048e8;color:#1b1b1b;margin:0 0 6px"></div>
   <div class="testbar hide" id="testBar">🧪 TEST — vežba, ništa ne ide na server <button type="button" id="testIzlaz">Izađi</button></div>
   <div class="chg warn hide" id="prBar" style="background:#ffb400;border-color:#ffb400;color:#3a2a00;font-weight:600;margin:0 0 6px;padding:8px;cursor:pointer;text-align:center;font-size:14px"></div>
-  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v140</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
+  <div class="row hrow"><button class="bk hide" id="back" type="button">← Spisak</button><h1>Čeker<span class="ver">v141</span></h1><span class="lb hide" id="lb"></span><span class="rez" id="rez">nema rezervacije</span></div>
   <div class="mode"><button class="on" id="mGet" type="button">Donošenje</button><button id="mRaz" type="button" class="hide">Raspodela</button><button id="mChk" type="button">Provera</button></div>
   <div class="stat"><span id="st1">0 / 0 stavki</span><div class="bar"><i id="prog"></i></div><span id="st2">0 / 0 kom</span></div>
   <form class="scan" id="scanForm">
@@ -1196,8 +1196,8 @@ function api(a,opt){opt=opt||{};if(TEST)return testApi(a,opt);opt.headers={'X-Kl
 function testApi(a,opt){
   if(a==='logdan'){var t=LGQ.map(function(x){return JSON.stringify(x)}).join('\n');return Promise.resolve(new TextEncoder().encode(t).buffer)}
   if(a==='list')return Promise.resolve({files:[]});
-  if(a==='slike'){var rk=null;try{rk=JSON.parse(localStorage.getItem('ceker:key'))}catch(e){}if(!rk)return Promise.reject(new Error('nema ključa'));
-    return fetch('api.php?a=slike',{method:'POST',body:opt.body,headers:{'X-Kljuc':rk}}).then(function(r){return r.ok?r.json():{slike:{}}})}
+  if(a==='slike'){var rk=null;try{rk=JSON.parse(localStorage.getItem('ceker:key'))}catch(e){}if(!rk)return Promise.reject(new Error('nema ključa na ovom uređaju — uđi jednom van testa i upiši ključ'));
+    return fetch('api.php?a=slike',{method:'POST',body:opt.body,headers:{'X-Kljuc':rk}}).then(function(r){if(r.ok)return r.json();return r.json().catch(function(){return {}}).then(function(j){throw new Error((j&&j.err||'')+' (HTTP '+r.status+')')})})}
   if(a==='paket'){var pk=ls.get('ceker:tpak')||{},o={};opt.body.forEach(function(v,k){o[k]=v});var d=o.d;pk[d]=pk[d]||{};o.t=(pk[d][o.id]&&pk[d][o.id].t)||Math.floor(Date.now()/1000);pk[d][o.id]=o;ls.set('ceker:tpak',pk);return Promise.resolve({ok:1})}
   if(a==='paketi'){var pk2=ls.get('ceker:tpak')||{},dd=(opt.q||'').replace(/.*d=/,'');return Promise.resolve({paketi:Object.keys(pk2[dd]||{}).map(function(k){return pk2[dd][k]})})}
   return new Promise(function(){})}

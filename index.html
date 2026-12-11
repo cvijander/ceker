@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v170</span></h1>
+				<h1>Čeker<span class="ver">v171</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5919,8 +5919,15 @@
 						var e = $(inp);
 						return e && e.closest("label");
 					};
+					// v171: gore ostaju samo 🧺 Na sto, 🧭 Ruta i ⋯ Više; ostalo ide u meni
+					["sMesto", "sRb", "sOpen", "pauzaBtn"].forEach(function (id) {
+						var e = $(id);
+						if (e) mp.appendChild(e);
+					});
+					if ($("prepBtn")) $("prepBtn").style.display = "none"; // isto dugme je u meniju (Beleške)
 					var G = [
-						["Lista", ["finishCur", "predajBtn", lbl("pdf2"), "fromSrv2", lbl("up2"), "myL2", "reset", "delCur"]],
+						["Prikaz liste", ["sMesto", "sRb", "sOpen"]],
+						["Lista", ["finishCur", "pauzaBtn", "predajBtn", lbl("pdf2"), "fromSrv2", lbl("up2"), "myL2", "reset", "delCur"]],
 						["Logik i kurir", ["zadBtn", "kurBtn", "logBtn", "radBtn"]],
 						["Beleške", ["belBtn", "prepBtn2", "belAll", "nmAll"]],
 						["Podešavanja", ["prikazBtn", "ulogaBtn2", "boxBtn", "slikeBtn", "zezBtn", "pdaBtn", "nameBtn", "testBtn"]],
@@ -8590,6 +8597,16 @@
 					this.setAttribute("aria-expanded", String(!h));
 					this.textContent = h ? "⋯ Više" : "✕ Zatvori";
 				};
+				// v171: posle izbora u meniju zatvori meni (osim podešavanja koja se kucaju više puta zaredom)
+				$("moreP").addEventListener("click", function (e) {
+					var b = e.target.closest("button,label");
+					if (!b || /^(zezBtn|slikeBtn|prikazBtn|ulogaBtn2|boxBtn|pdaBtn|nameBtn)$/.test(b.id)) return;
+					setTimeout(function () {
+						$("moreP").classList.add("hide");
+						$("moreBtn").setAttribute("aria-expanded", "false");
+						$("moreBtn").textContent = "⋯ Više";
+					}, 0);
+				});
 				$("sMesto").onclick = function () {
 					S.sort = "mesto";
 					render();

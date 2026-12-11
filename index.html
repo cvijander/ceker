@@ -2085,7 +2085,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v153</span></h1>
+				<h1>Čeker<span class="ver">v154</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5400,7 +5400,7 @@
 				//  RC – kolone po 9, najveći broj u koloni je gornji red (9, 18, 27 … 216); zadnja kolona RC217–227: 227 gore … 217 skroz dole.
 				function visina(loc) {
 					var L = String(loc || "").trim(),
-						t = /^(RJ|RK)\s*-?\s*(\d+)$/i.exec(L);
+						t = /^(RJ|RK|RI)\s*-?\s*(\d+)$/i.exec(L); // RI = isti regal kao RK, kontra strana
 					if (t) {
 						var nn = +t[2];
 						if (t[1].toUpperCase() === "RJ" && nn <= 6)

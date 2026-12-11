@@ -2069,7 +2069,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v145</span></h1>
+				<h1>Čeker<span class="ver">v146</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -6747,7 +6747,7 @@
 					}
 				}
 
-				function pustiZezMp3(kljuc) {
+				function pustiZezMp3(kljuc, rezerva) {
 					if (!zezAktivan()) return false;
 					var putanja = ZEZ_FAJLOVI[kljuc];
 					if (!putanja) return false;
@@ -6758,13 +6758,19 @@
 							baza.preload = "auto";
 							ZEZ_KES[putanja] = baza;
 						}
-						var zvuk = baza.cloneNode();
+						var zvuk = baza.cloneNode(),
+							pao = false,
+							padni = function () {
+								if (pao) return;
+								pao = true;
+								if (rezerva) rezerva();
+							};
+						// ako mp3 ne postoji ili ga telefon ne pusti → običan ton, da ne bude tišina
+						zvuk.onerror = padni;
 						var p = zvuk.play();
 						if (p && p.catch) {
 							p.catch(function (err) {
-								if (err && err.name !== "AbortError") {
-									// npr. NotAllowedError pre prve interakcije korisnika
-								}
+								if (!err || err.name !== "AbortError") padni();
 							});
 						}
 						return true;
@@ -6774,13 +6780,25 @@
 				}
 
 				var ac;
-				function beep(ok, fin, jeSken) {
-					var pusteno = false;
-					if (!ok) pusteno = pustiZezMp3("err");
-					else if (fin) pusteno = pustiZezMp3("fin");
-					else if (jeSken) pusteno = pustiZezMp3("ok");
-
-					if (!pusteno) {
+				function beep(ok, fin, jeSken, kljuc) {
+					var ton = function () {
+						ton2(ok, fin);
+					};
+					// svaki uspešan sken = coin, kraj = fin, greška = err (ili zadati ključ, npr. aleluja)
+					var pusteno = pustiZezMp3(
+						kljuc || (!ok ? "err" : fin ? "fin" : "ok"),
+						ton,
+					);
+					if (!pusteno) ton();
+					try {
+						navigator.vibrate &&
+							navigator.vibrate(
+								fin ? [80, 60, 80, 60, 200] : ok ? 60 : [300, 100, 300],
+							);
+					} catch (e) {}
+				}
+				function ton2(ok, fin) {
+					{
 						try {
 							ac =
 								ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -6800,12 +6818,6 @@
 							);
 						} catch (e) {}
 					}
-					try {
-						navigator.vibrate &&
-							navigator.vibrate(
-								fin ? [80, 60, 80, 60, 200] : ok ? 60 : [300, 100, 300],
-							);
-					} catch (e) {}
 				}
 
 				function osveziZezDugme() {
@@ -7374,9 +7386,7 @@
 							autoSto("raspodela");
 							save();
 							render();
-							var jeMpMulti =
-								typeof isVP === "function" ? !isVP(it.list) : true;
-							if (!(jeMpMulti && pustiZezMp3("mpDoneto"))) beep(true, true);
+							beep(true, true, false, M(it.list).type === "por" ? "mpDoneto" : "");
 							toast("Sve doneto — prebačeno na Raspodelu po kutijama!", "g");
 						} else {
 							S.mode = "prov";
@@ -7384,9 +7394,7 @@
 							autoSto("provera");
 							save();
 							render();
-							var jeMpSingle =
-								typeof isVP === "function" ? !isVP(it.list) : true;
-							if (!(jeMpSingle && pustiZezMp3("mpDoneto"))) beep(true, true);
+							beep(true, true, false, M(it.list).type === "por" ? "mpDoneto" : "");
 							toast("Sve doneto — prebačeno na Proveru!", "g");
 						}
 						return;

@@ -2085,7 +2085,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v154</span></h1>
+				<h1>Čeker<span class="ver">v155</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5411,7 +5411,8 @@
 					}
 					var d1 = /^RD\s*-?\s*(\d+)$/i.exec(L);
 					if (d1 && +d1[1] >= 250) {
-						return ["dole", "ruka", "glava", "gore"][+d1[1] % 4];
+						// RD = isti regal kao RE (4 nivoa): 283/279 gore · 282/278 ruka · 281/277 pojas · 280/276 dole
+						return ["dole", "pojas", "ruka", "gore"][+d1[1] % 4];
 					}
 					var c1 = /^RC\s*-?\s*(\d+)$/i.exec(L);
 					if (c1) {

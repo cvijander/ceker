@@ -27,7 +27,7 @@ if ($a === 'ping') odgovor(['ok' => true]);
 $key = $_SERVER['HTTP_X_KLJUC'] ?? ($_POST['k'] ?? '');
 if (isset(KLJUCEVI['promeni-me-1234'])) odgovor(['err' => 'Ključ nije podešen u api.php'], 500);
 $KO_KLJUC = null;
-if (is_string($key)) foreach (KLJUCEVI as $k => $ime) if (hash_equals((string)$k, $key)) { $KO_KLJUC = $ime; break; }
+if (is_string($key)) foreach (KLJUCEVI as $k => $ime) if (hash_equals(mb_strtolower(trim((string)$k)), mb_strtolower(trim($key)))) { $KO_KLJUC = $ime; break; }   // velika/mala slova i razmaci nisu bitni
 if ($KO_KLJUC === null) { usleep(400000); odgovor(['err' => 'Pogrešan ključ'], 403); }
 
 // meta podaci: verzija, otisak sadržaja (sha1), ko je poslao i kada

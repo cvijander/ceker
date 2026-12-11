@@ -1992,6 +1992,14 @@
 			.lc-wrap.vp .lt {
 				color: #c25e00;
 			}
+			/* VP verifikovana u Logiku (kolege pakuju) — zelena, da se razlikuje od neverifikovanih (narandžaste) */
+			.lc-wrap.vp.vpv .lc {
+				border-left-color: #2b8a3e;
+				background: #ebfbee;
+			}
+			.lc-wrap.vp.vpv .lt {
+				color: #2b8a3e;
+			}
 			@media (min-width: 1000px) {
 				main {
 					max-width: none;
@@ -2069,7 +2077,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v147</span></h1>
+				<h1>Čeker<span class="ver">v148</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5129,7 +5137,7 @@
 					var m = M(k);
 					return m.type === "por"
 						? "Maloprodaja · " + String(k).replace(/^Porudžbine\s*/, "")
-						: (isVP(k) ? "🟧 VP · " : "") + "Rez. " + k;
+						: (isVP(k) ? (vpGotova(k) ? "🟩 VP ✓ · " : "🟧 VP · ") : "") + "Rez. " + k;
 				}
 				function finishList(k, ko) {
 					lg("zavrseno_rucno", { list: k, uradio: ko || me() });
@@ -5843,7 +5851,7 @@
 						html +=
 							'<div class="lc-wrap st-' +
 							s.st +
-							(isVP(k) ? " vp" : "") +
+							(isVP(k) ? " vp" + (vpGotova(k) ? " vpv" : "") : "") +
 							'"><button type="button" class="lc" data-list="' +
 							esc(k) +
 							'"><span class="lt">' +

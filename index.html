@@ -467,9 +467,29 @@
 			}
 			body.kom .mean b {
 				font:
-					800 16px "Space Grotesk",
+					800 19px "Space Grotesk",
 					sans-serif;
 				color: var(--ink);
+			}
+			/* v158: EAN veći svuda — skener čita EAN, oko traži poslednjih 5 cifara */
+			.mean {
+				font:
+					600 17px "Space Grotesk",
+					sans-serif !important;
+				color: var(--ink) !important;
+				letter-spacing: 0.2px;
+			}
+			.mean b {
+				font:
+					800 22px "Space Grotesk",
+					sans-serif !important;
+				color: var(--ink);
+			}
+			body.kom .it:not(.big):not(.part):not(.hit):not(.sel) .mean {
+				font-size: 15px !important;
+			}
+			body.kom .it:not(.big):not(.part):not(.hit):not(.sel) .mean b {
+				font-size: 19px !important;
 			}
 			body.kom .it:not(.big) {
 				padding: 7px 10px;
@@ -2128,7 +2148,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v157</span></h1>
+				<h1>Čeker<span class="ver">v158</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>

@@ -2085,7 +2085,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v150</span></h1>
+				<h1>Čeker<span class="ver">v151</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5425,7 +5425,8 @@
 						if (n >= 262 && n <= 291) return "ruka";
 						return "";
 					}
-					var G4 = ["gore", "glava", "ruka", "dole"];
+					var G4 = ["gore", "glava", "ruka", "dole"],
+						P4 = ["gore", "ruka", "pojas", "dole"]; // regali u 4 nivoa (RA, NED69–84, RE, RF)
 					var rba = /^RBA\s*-?\s*(\d+)$/i.exec(L);
 					if (rba) {
 						var bn = +rba[1];
@@ -5441,7 +5442,7 @@
 					var ne = /^NED\s*-?\s*(\d+)$/i.exec(L);
 					if (ne) {
 						var en = +ne[1];
-						return en >= 69 && en <= 84 ? G4[(en - 69) % 4] : "";
+						return en >= 69 && en <= 84 ? P4[(en - 69) % 4] : "";
 					}
 					var ra = /^RA\s*-?\s*(\d+)$/i.exec(L);
 					if (ra) {
@@ -5461,9 +5462,9 @@
 					}
 					var m = /^(RE|RF)\s*-?\s*(\d+)$/i.exec(L);
 					if (!m) return "";
-					// RE/RF: na 1 gore, 2 glava, 3 ruka, 4 dole
+					// RE/RF (plitki): na 1 gore, 2 ruka, 3 pojas, 4 dole
 					var d = +m[2].slice(-1);
-					return d >= 1 && d <= 4 ? G4[d - 1] : "";
+					return d >= 1 && d <= 4 ? P4[d - 1] : "";
 				}
 				function rbaPolica(loc) {
 					var m = /^RBA\s*-?\s*(\d+)$/i.exec(String(loc || "").trim());

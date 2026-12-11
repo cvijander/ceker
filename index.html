@@ -227,6 +227,49 @@
 				padding: 0 10px;
 			}
 			/* kompaktno za jurnjavu: alati u jednom redu (prevuci levo-desno), oznake sitne u istom redu */
+			/* v157: na uskom ekranu (PDA) alati su uvek u jednom redu koji se pomera — i u punom prikazu */
+			@media (max-width: 560px) {
+				.tools:not(#moreP) {
+					flex-wrap: nowrap;
+					overflow-x: auto;
+					margin: 2px 0 6px;
+					scrollbar-width: none;
+				}
+				.tools:not(#moreP)::-webkit-scrollbar {
+					display: none;
+				}
+				.tools:not(#moreP) .btn {
+					height: 34px;
+					font-size: 14px;
+					padding: 0 9px;
+					flex: 0 0 auto;
+					white-space: nowrap;
+				}
+				#moreBtn {
+					position: sticky;
+					right: 0;
+					box-shadow: -8px 0 8px var(--bg);
+				}
+				body .lkc {
+					display: inline-block;
+					width: auto;
+				}
+				/* dugmad na kartici se skupe da stanu i kad je tekst na PDA uvećan */
+				.ctl {
+					gap: 4px;
+				}
+				.ctl .btn {
+					min-width: 0;
+					padding-left: 2px;
+					padding-right: 2px;
+					overflow: hidden;
+				}
+				.ctl .btn.ok {
+					flex: 1.4;
+					line-height: 1.1;
+					white-space: normal;
+				}
+			}
 			body.kom .tools:not(#moreP) {
 				flex-wrap: nowrap;
 				overflow-x: auto;
@@ -2085,7 +2128,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v156</span></h1>
+				<h1>Čeker<span class="ver">v157</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>

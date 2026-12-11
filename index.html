@@ -2148,7 +2148,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v160</span></h1>
+				<h1>Čeker<span class="ver">v161</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -2322,7 +2322,7 @@
 						type="button"
 						style="background: #2b8a3e; color: #fff"
 					>
-						▶ Pokreni Logik sada
+						▶ Logik: moje (MP + Jakov)
 					</button>
 					<button class="btn" id="zezBtn" type="button">
 						🎭 Zezancija: ON
@@ -5694,9 +5694,11 @@
 					}
 					var radi = z && (z.st === "ceka" || z.st === "radi");
 					return (
-						'<div class="row" style="margin-top:6px;align-items:center;gap:8px"><button class="btn" type="button" data-zad="1"' +
+						'<div class="row" style="margin-top:6px;align-items:center;gap:6px;flex-wrap:wrap"><button class="btn" type="button" data-zad="moje"' +
 						(radi ? " disabled" : "") +
-						' style="height:36px;font-size:13px;padding:0 10px;background:#2b8a3e;color:#fff;flex:0 0 auto;width:auto">▶ Pokreni Logik sada</button><small style="flex:1;font:600 12px Inter,sans-serif;color:' +
+						' style="height:36px;font-size:13px;padding:0 10px;background:#2b8a3e;color:#fff;flex:0 0 auto;width:auto">▶ Moje (MP + Jakov)</button><button class="btn" type="button" data-zad="sve"' +
+						(radi ? " disabled" : "") +
+						' style="height:36px;font-size:13px;padding:0 10px;background:#e6f4ea;color:#2b8a3e;flex:0 0 auto;width:auto">▶ Sve</button><small style="flex:1 1 100%;font:600 12px Inter,sans-serif;color:' +
 						boja +
 						'">' +
 						(naVezi
@@ -5713,7 +5715,7 @@
 						"</div>"
 					);
 				}
-				function zadPokreni() {
+				function zadPokreni(tip) {
 					if (TEST) {
 						toast("U TEST režimu se Logik ne pokreće", "y");
 						return;
@@ -5724,6 +5726,7 @@
 					}
 					var fd = new FormData();
 					fd.append("op", "pokreni");
+					fd.append("tip", tip === "moje" ? "moje" : "sve");
 					fd.append("ko", ls.get("ceker:ime") || "");
 					api("zadatak", { method: "POST", body: fd })
 						.then(function (j) {
@@ -5734,7 +5737,9 @@
 								j.vec
 									? "Već je zadato — čeka ili radi"
 									: naVezi
-										? "▶ Poslato — LogikUCeker kreće za najviše ~20 s (kad računar miruje)"
+										? "▶ Poslato (" +
+											(tip === "moje" ? "samo MP + Jakov" : "sve") +
+											") — LogikUCeker kreće za najviše ~20 s"
 										: "▶ Zadato, ali LogikUCeker trenutno nije na vezi — krenuće kad se upali",
 								j.vec || !naVezi ? "y" : "g",
 							);
@@ -5783,13 +5788,14 @@
 						});
 				}
 				document.addEventListener("click", function (e) {
-					if (e.target.closest("[data-zad]")) zadPokreni();
+					var zb = e.target.closest("[data-zad]");
+					if (zb) zadPokreni(zb.dataset.zad);
 					else if (e.target.closest("[data-zadx]")) zadPonisti();
 				});
 				$("zadBtn").onclick = function () {
 					$("moreP").classList.add("hide");
 					$("moreBtn").textContent = "⋯ Više";
-					zadPokreni();
+					zadPokreni("moje");
 				};
 				function dashboard() {
 					if (S.showVp == null) S.showVp = !!ls.get("ceker:showvp");

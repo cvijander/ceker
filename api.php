@@ -95,7 +95,8 @@ if ($a === 'zadatak') {
     $op = $_POST['op'] ?? '';
     if ($op === 'pokreni') {
       if ($zad && in_array($zad['st'], ['ceka', 'radi'], true)) odgovor(['ok' => true, 'vec' => 1, 'z' => $Z, 'sad' => time()]);
-      $Z['zad'] = ['id' => time(), 'ko' => kratko($_POST['ko'] ?? '') ?: $KO_KLJUC, 't' => time(), 'st' => 'ceka', 'poruka' => ''];
+      $Z['zad'] = ['id' => time(), 'ko' => kratko($_POST['ko'] ?? '') ?: $KO_KLJUC, 't' => time(), 'st' => 'ceka', 'poruka' => '',
+        'tip' => (($_POST['tip'] ?? '') === 'moje') ? 'moje' : 'sve'];   // moje = samo MP + Jakov
     } elseif ($op === 'otkazi') {   // poništi i zaglavljen zadatak (npr. program ugašen posle preuzimanja)
       if ($zad && in_array($zad['st'], ['ceka', 'radi'], true)) { $zad['st'] = 'otkazano'; $zad['poruka'] = 'poništeno'; $zad['tk'] = time(); $Z['zad'] = $zad; }
     } elseif ($op === 'uzmi') {   // LogikUCeker se javlja i preuzima zadatak ako postoji
@@ -103,7 +104,7 @@ if ($a === 'zadatak') {
       $uzmi = 0;
       if ($zad && $zad['st'] === 'ceka') { $zad['st'] = 'radi'; $zad['tp'] = time(); $zad['poruka'] = 'preuzeto — čekam da računar miruje'; $Z['zad'] = $zad; $uzmi = (int)$zad['id']; }
       meta_write($zf, $Z);
-      odgovor(['ok' => true, 'uzmi' => $uzmi]);
+      odgovor(['ok' => true, 'uzmi' => $uzmi, 'tip' => $uzmi ? ($zad['tip'] ?? 'sve') : '']);
     } elseif ($op === 'javi') {   // napredak: radi / gotovo / greska
       $st = $_POST['st'] ?? '';
       if ($zad && (int)$zad['id'] === (int)($_POST['id'] ?? 0) && in_array($st, ['radi', 'gotovo', 'greska'], true) && !($zad['st'] === 'otkazano' && $st === 'radi')) {

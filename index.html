@@ -677,6 +677,55 @@
 				width: 72px;
 				height: 72px;
 			}
+			/* v144: aktivna kartica kompaktnija — da se u donošenju vide 2–3 artikla; EAN veći */
+			.it.big .nm,
+			.it.part .nm,
+			.it.hit .nm,
+			.it.sel .nm,
+			.it.big .nmw .nm,
+			.it.part .nmw .nm,
+			.it.hit .nmw .nm,
+			.it.sel .nmw .nm {
+				display: -webkit-box;
+				-webkit-line-clamp: 2 !important;
+				-webkit-box-orient: vertical;
+				overflow: hidden;
+				font-size: 14px !important;
+				font-weight: 500;
+				line-height: 1.3;
+			}
+			.it.big .thumb,
+			.it.part .thumb,
+			.it.hit .thumb,
+			.it.sel .thumb {
+				width: 46px !important;
+				height: 46px !important;
+			}
+			.it.big .meta,
+			.it.part .meta,
+			.it.hit .meta,
+			.it.sel .meta {
+				font-size: 13px;
+			}
+			.it.big .mean,
+			.it.part .mean,
+			.it.hit .mean,
+			.it.sel .mean {
+				font: 600 17px "Space Grotesk", sans-serif;
+				color: var(--ink);
+			}
+			.it.big .mean b,
+			.it.part .mean b,
+			.it.hit .mean b,
+			.it.sel .mean b {
+				font: 800 20px "Space Grotesk", sans-serif;
+			}
+			.it.big .ctl .btn,
+			.it.part .ctl .btn,
+			.it.hit .ctl .btn,
+			.it.sel .ctl .btn {
+				height: 40px;
+			}
 			.zoomov {
 				position: fixed;
 				inset: 0;
@@ -2020,7 +2069,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v143</span></h1>
+				<h1>Čeker<span class="ver">v144</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -3128,6 +3177,7 @@
 							var naziv = flat
 								.slice(last, m.index)
 								.replace(/\bcena\s*:?\s*\d+(?:[.,]\d+)?\s*$/i, "")
+								.replace(/^\s*cena\s*:?\s*[\d.,]+\s*/i, "")
 								.trim();
 							last = re.lastIndex;
 							var mesta = String(m[2] || "")
@@ -5293,10 +5343,10 @@
 						(S.mode !== "prov" && it[F] < it.kol
 							? '<button class="btn nm2" data-a="nema" type="button" aria-label="Nije na lokaciji">🔍</button>'
 							: "") +
-						(S.mode === "get" && it[F] < it.kol
-							? it.nf
-								? '<button class="btn" data-a="nfx" type="button" style="background:#ece6f7;color:#5c3d99">↩ Vrati</button>'
-								: '<button class="btn" data-a="nf" type="button" aria-label="Nisam našao" style="background:#ece6f7;color:#5c3d99">🚫</button>'
+						(it[F] < it.kol
+							? it.nf && S.mode === "get"
+								? '<button class="btn" data-a="nfx" type="button" style="background:#ece6f7;color:#5c3d99;padding:0 2px;font-size:13px">↩ Vrati</button><button class="btn" data-a="nf" data-ok2="1" type="button" style="background:#c92a2a;color:#fff;padding:0 2px;font-size:13px;white-space:nowrap">⛔ Nema</button>'
+								: '<button class="btn nfb" data-a="nf" type="button" aria-label="Nisam našao" style="background:#ece6f7;color:#5c3d99;padding:0 2px;font-size:12px;letter-spacing:-.3px;white-space:nowrap">🚫Nema</button>'
 							: "") +
 						(lock
 							? '<button class="btn nob' +
@@ -7847,6 +7897,10 @@
 							openNema(gm[0]);
 							return;
 						}
+						if (ga === "nf" && !b.dataset.ok) {
+							nfPitaj(op.length ? op : gm, b);
+							return;
+						}
 						if (ga === "nf" || ga === "nfx") {
 							gm.forEach(function (x) {
 								if (ga === "nf") x.nf = { t: Date.now() };
@@ -8188,6 +8242,81 @@
 						},
 					);
 				}
+				function porVreme(x) {
+					var sf = srvFiles[x.f.name];
+					return (sf && sf.t) || (x.f.lastModified || 0) / 1000 || x.i;
+				}
+				function porKljuc(it) {
+					return (
+						it.br +
+						"|" +
+						String(it.kupac || "")
+							.normalize("NFD")
+							.replace(/[\u0300-\u036f]/g, "")
+							.toLowerCase()
+							.replace(/\s+/g, " ")
+							.trim()
+					);
+				}
+				// res: [{r,f,i}] → spaja porudžbine sa istim nazivom (isti dan) iz više fajlova; vraća broj spojenih verzija
+				function porSpoji(res) {
+					var po = {},
+						n = 0;
+					res.forEach(function (x) {
+						if (!x.r.multi) return;
+						var k = x.r.rezNo || "";
+						(po[k] = po[k] || []).push(x);
+					});
+					Object.keys(po).forEach(function (k) {
+						var g = po[k];
+						if (g.length < 2) return;
+						n += g.length - 1;
+						g.sort(function (a, b) {
+							return porVreme(a) - porVreme(b) || a.i - b.i;
+						});
+						var nov = g[g.length - 1],
+							mapa = {},
+							red = [];
+						// od najstarije ka najnovijoj: novija verzija porudžbine zamenjuje stariju celu
+						g.forEach(function (x) {
+							var ovde = {};
+							x.r.items.forEach(function (it) {
+								var kk = porKljuc(it);
+								if (!ovde[kk]) {
+									ovde[kk] = [];
+									if (!mapa[kk]) red.push(kk);
+								}
+								ovde[kk].push(it);
+							});
+							Object.keys(ovde).forEach(function (kk) {
+								mapa[kk] = ovde[kk];
+							});
+						});
+						var items = [],
+							ids = {};
+						red.forEach(function (kk) {
+							mapa[kk].forEach(function (it) {
+								var id = it.id;
+								while (ids[id]) id += "b";
+								ids[id] = 1;
+								it.id = id;
+								items.push(it);
+							});
+						});
+						items.sort(function (a, b) {
+							return a.br - b.br;
+						});
+						items.forEach(function (it, j) {
+							it.rb = j + 1;
+						});
+						nov.r.items = items;
+						nov.r.spojeno = g.length;
+						g.slice(0, -1).forEach(function (x) {
+							res.splice(res.indexOf(x), 1);
+						});
+					});
+					return n;
+				}
 				async function readPdf(files, opt) {
 					opt = opt || {};
 					$("msg").textContent = "Čitam PDF…";
@@ -8197,13 +8326,29 @@
 						bad = [],
 						anyM = false,
 						meta = {};
+					// 1) pročitaj sve; 2) više verzija istih porudžbina (dopuna, drugi naziv fajla) spoji u jednu — novija verzija pobeđuje
+					var res = [];
 					for (var i = 0; i < files.length; i++) {
 						try {
-							var r = await readOne(files[i], raw);
-							if (r.err || !r.items.length) {
-								bad.push(files[i].name + " (" + (r.err || "nema stavki") + ")");
+							var r0 = await readOne(files[i], raw);
+							if (r0.err || !r0.items.length) {
+								bad.push(
+									files[i].name + " (" + (r0.err || "nema stavki") + ")",
+								);
 								continue;
 							}
+							res.push({ r: r0, f: files[i], i: i });
+						} catch (e) {
+							bad.push(
+								files[i].name + " (greška: " + ((e && e.message) || e) + ")",
+							);
+						}
+					}
+					var spojeno = porSpoji(res);
+					for (var q = 0; q < res.length; q++) {
+						try {
+							var r = res[q].r;
+							i = res[q].i;
 							var no = r.rezNo || files[i].name;
 							nos.push(no);
 							meta[no] = {
@@ -8270,6 +8415,11 @@
 							" stavki iz " +
 							nos.length +
 							" rez." +
+							(spojeno
+								? " · " +
+									(spojeno + 1) +
+									" verzije porudžbina spojene (važi najnovija)"
+								: "") +
 							(bad.length ? " · nije pročitano: " + bad.length : ""),
 						bad.length ? "y" : "g",
 					);
@@ -11203,17 +11353,39 @@
 				};
 				// 🚫 pita: ima na dopuni (kolega donosi) ILI ⛔ nema više na stanju (namerno prekidam, kol = koliko imam)
 				var NFQ = null;
-				function nfPitaj(it, b) {
-					NFQ = { it: it, b: b };
-					var fal = it.kol - it[F];
+				function nfPitaj(its, b) {
+					if (!Array.isArray(its)) its = [its];
+					var it = its[0];
+					NFQ = { its: its, b: b };
+					var uz = 0,
+						tr = 0;
+					its.forEach(function (x) {
+						uz += x[F];
+						tr += x.kol;
+					});
+					var fal = tr - uz;
 					MODAL = "diff";
 					$("dfT").textContent = "🚫 " + it.sifra + " — fali " + fal;
 					$("dfS").textContent =
-						"Uzeto " + it[F] + " od " + it.kol + ". Šta je sa ostatkom?";
+						"Uzeto " +
+						uz +
+						" od " +
+						tr +
+						(its.length > 1 ? " (" + its.length + " porudžbine)" : "") +
+						". Šta je sa ostatkom?";
 					$("dfL").innerHTML =
-						'<div style="display:grid;gap:10px"><button class="btn" type="button" data-nfq="dop" style="height:auto;min-height:64px;padding:10px;line-height:1.25;font-size:18px;background:#5c3d99;color:#fff">🚫 Ima na dopuni<br><small style="font-weight:400">ostaje otvoreno, nastavljam dalje</small></button><button class="btn" type="button" data-nfq="nema" style="height:auto;min-height:64px;padding:10px;line-height:1.25;font-size:18px;background:#c92a2a;color:#fff">⛔ Nema više na stanju<br><small style="font-weight:400">idem sa ' +
-						it[F] +
-						" kom, javljam manjak</small></button></div>";
+						'<div style="display:grid;gap:10px">' +
+						(S.mode === "get" &&
+						!its.every(function (x) {
+							return x.nf;
+						})
+							? '<button class="btn" type="button" data-nfq="dop" style="height:auto;min-height:64px;padding:10px;line-height:1.25;font-size:18px;background:#5c3d99;color:#fff">🚫 Ima na dopuni<br><small style="font-weight:400">ostaje otvoreno, nastavljam dalje</small></button>'
+							: "") +
+						'<button class="btn" type="button" data-nfq="nema" style="height:auto;min-height:64px;padding:10px;line-height:1.25;font-size:18px;background:#c92a2a;color:#fff">⛔ Nema više na stanju<br><small style="font-weight:400">' +
+						(uz
+							? "idem sa " + uz + " kom, javljam manjak"
+							: "izbacujem sa liste (0 kom), javljam manjak") +
+						"</small></button></div>";
 					$("dfA").classList.add("hide");
 					$("dfX").textContent = "Odustani";
 					$("diff").classList.remove("hide");
@@ -11221,7 +11393,8 @@
 				$("dfL").addEventListener("click", function (e) {
 					var q = e.target.closest("[data-nfq]");
 					if (!q || !NFQ) return;
-					var it = NFQ.it,
+					var its = NFQ.its,
+						it = its[0],
 						b = NFQ.b;
 					NFQ = null;
 					closeDiff();
@@ -11230,29 +11403,38 @@
 						b.click();
 						return;
 					}
-					var fal = it.kol - it[F];
-					it.kol0 = it.kol;
-					it.manjak = fal;
-					it.kol = it[F];
-					delete it.nf;
-					S.selId = null;
-					lg("manjak", {
-						list: it.list,
-						sifra: it.sifra,
-						mesto: (it.mesto && it.mesto[0]) || "",
-						uzeto: it[F],
-						trazeno: it.kol0,
-						fali: fal,
+					var fal = 0,
+						uz = 0,
+						tr = 0;
+					its.forEach(function (x) {
+						var f = x.kol - x[F];
+						if (f <= 0) return;
+						fal += f;
+						uz += x[F];
+						tr += x.kol;
+						if (!x.kol0) x.kol0 = x.kol;
+						x.manjak = (x.manjak || 0) + f;
+						x.kol = x[F];
+						delete x.nf;
+						lg("manjak", {
+							list: x.list,
+							sifra: x.sifra,
+							mesto: (x.mesto && x.mesto[0]) || "",
+							uzeto: x[F],
+							trazeno: x.kol0,
+							fali: f,
+						});
 					});
+					S.selId = null;
 					save();
 					render();
 					toast(
 						"⛔ " +
 							it.sifra +
 							": nema više — ide " +
-							it[F] +
+							uz +
 							" od " +
-							it.kol0 +
+							tr +
 							" (fali " +
 							fal +
 							"). Javi u Logik/kupcu.",

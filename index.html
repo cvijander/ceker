@@ -2069,7 +2069,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v144</span></h1>
+				<h1>Čeker<span class="ver">v145</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -2729,11 +2729,13 @@
 							/[A-Za-z0-9]/.test(w.s) &&
 							!jeIznos(w.s),
 					);
-					const leftNums = left.filter((w) => /^\d{1,7}$/.test(w.s));
-					if (kol.length && leftNums.length) {
+					// šifra može imati i 8+ cifara (npr. Teh-tel 19801052) — ne sme da postane EAN
+					const leftNums = left.filter((w) => /^\d{1,10}$/.test(w.s));
+					if (kol.length && leftNums.length && leftNums[0].s.length <= 4) {
 						cur = {
 							rb: +leftNums[0].s,
-							sifra: leftNums[leftNums.length - 1].s,
+							sifra:
+								leftNums.length > 1 ? leftNums[leftNums.length - 1].s : "",
 							ean: "",
 							naziv: "",
 							kol: parseFloat(kol[0].s.replace(",", ".")),
@@ -2743,7 +2745,13 @@
 					}
 					if (!cur) continue;
 					for (const w of ws)
-						if (/^\d{8,14}$/.test(w.s) && w.x < xJ && !cur.ean) cur.ean = w.s;
+						if (
+							/^\d{8,14}$/.test(w.s) &&
+							w.x < xJ &&
+							w.s !== cur.sifra &&
+							(!cur.ean || (cur.ean.length < 12 && w.s.length >= 12))
+						)
+							cur.ean = w.s;
 					const nm = name.map((w) => w.s).join(" ");
 					if (nm) cur.naziv += (cur.naziv ? " " : "") + nm;
 					if (mes.length) {
@@ -2835,216 +2843,210 @@
 				};
 				var out = [],
 					pages = {},
-					lastRowsByPage = {};
+					lastRow = null;
 				items.forEach(function (it) {
 					(pages[it.p] = pages[it.p] || []).push(it);
 				});
 				var date = "",
 					mpFrom = Infinity;
-				var sortedPages = Object.keys(pages).sort(function (a, b) {
-					return a - b;
-				});
-				sortedPages.forEach(function (p, pIdx) {
-					var its = pages[p];
-					var H = {};
-					its.forEach(function (it) {
-						var n = norm(it.s);
-						if (/^br\.?$/.test(n)) H.br = it;
-						else if (/^datum$/.test(n)) H.dat = it;
-						else if (/^ime(\s+i(\s+prezime)?)?$/.test(n)) H.ime = it;
-						else if (/^postanski(\s+broj)?$/.test(n)) H.post = it;
-						else if (/^napomene?$/.test(n)) H.nap = it;
-						else if (/^artikli$/.test(n)) {
-							if (!H.art) H.art = it;
-							else if (it.x < H.art.x) {
-								H.nas = H.nas || H.art;
-								H.art = it;
-							} else if (!H.nas) H.nas = it;
-						} else if (/^artikli\s*\(?nastavak\)?$/.test(n)) H.nas = it;
-						else if (/^platforma$/.test(n)) H.pla = it;
-						else if (/^grad$/.test(n)) H.grad = it;
-						else if (/^kontakt(\s+telefon)?$/.test(n)) H.kon = it;
-					});
-					if (!H.art || !H.br) return;
-					var hdrItems = its.filter(function (it) {
-						return Math.abs(it.y - H.art.y) < 14;
-					});
-					var hy =
-						Math.max.apply(
-							null,
-							hdrItems.map(function (it) {
-								return it.y;
-							}),
-						) + 3;
-					var heads = Object.keys(H).map(function (k) {
-						return { k: k, c: H[k].x + (H[k].w || 10) / 2 };
-					});
-					var col = function (it) {
-						var c = it.x + (it.w || 10) / 2,
-							b = null,
-							d = 1e9;
-						heads.forEach(function (h) {
-							var dd = Math.abs(h.c - c);
-							if (dd < d) {
-								d = dd;
-								b = h.k;
-							}
+				Object.keys(pages)
+					.sort(function (a, b) {
+						return a - b;
+					})
+					.forEach(function (p) {
+						var its = pages[p];
+						var H = {};
+						its.forEach(function (it) {
+							var n = norm(it.s);
+							if (/^br\.?$/.test(n)) H.br = it;
+							else if (/^datum$/.test(n)) H.dat = it;
+							else if (/^ime(\s+i(\s+prezime)?)?$/.test(n)) H.ime = it;
+							else if (/^postanski(\s+broj)?$/.test(n)) H.post = it;
+							else if (/^napomene?$/.test(n)) H.nap = it;
+							else if (/^artikli$/.test(n)) {
+								if (!H.art) H.art = it;
+								else if (it.x < H.art.x) {
+									H.nas = H.nas || H.art;
+									H.art = it;
+								} else if (!H.nas) H.nas = it;
+							} else if (/^artikli\s*\(?nastavak\)?$/.test(n)) H.nas = it;
+							else if (/^platforma$/.test(n)) H.pla = it;
+							else if (/^grad$/.test(n)) H.grad = it;
+							else if (/^kontakt(\s+telefon)?$/.test(n)) H.kon = it;
 						});
-						return b;
-					};
-					var body = its.filter(function (it) {
-						return it.y > hy && it.s.trim();
-					});
-					var rows = body
-						.filter(function (it) {
-							return col(it) === "br" && /^\d+$/.test(it.s.trim());
-						})
-						.sort(function (a, b) {
-							return a.y - b.y;
+						if (!H.art || !H.br) return;
+						var hdrItems = its.filter(function (it) {
+							return Math.abs(it.y - H.art.y) < 14;
 						});
-					var carryOrder = null;
-					if (pIdx > 0) {
-						for (var pi = pIdx - 1; pi >= 0; pi--) {
-							var prevRows = lastRowsByPage[sortedPages[pi]];
-							if (prevRows && prevRows.length) {
-								carryOrder = prevRows[prevRows.length - 1];
-								break;
-							}
-						}
-					}
-					if (!rows.length && !carryOrder) return;
-					var prevBot = hy;
-					rows.forEach(function (r, idx) {
-						var last = idx === rows.length - 1;
-						var nextY = last ? 1e9 : rows[idx + 1].y;
-						var mid = last ? 1e9 : (r.y + nextY) / 2;
-						r.top = prevBot;
-						r.bot = mid;
-						prevBot = mid;
-					});
-					var rowOf = function (y) {
-						if (carryOrder && !rows.length) return carryOrder;
-						if (carryOrder && rows.length && y < rows[0].y - 2)
-							return carryOrder;
-						for (var i = 0; i < rows.length; i++)
-							if (y >= rows[i].top && y < rows[i].bot) return rows[i];
-						var b = null,
-							d = 1e9;
-						rows.forEach(function (r) {
-							var dd = Math.abs(r.y - y);
-							if (dd < d) {
-								d = dd;
-								b = r;
-							}
+						var hy =
+							Math.max.apply(
+								null,
+								hdrItems.map(function (it) {
+									return it.y;
+								}),
+							) + 3;
+						var heads = Object.keys(H).map(function (k) {
+							return { k: k, c: H[k].x + (H[k].w || 10) / 2 };
 						});
-						return b || carryOrder;
-					};
-					rows.forEach(function (r) {
-						var inR = body
-							.filter(function (it) {
-								return rowOf(it.y) === r;
-							})
-							.sort(function (a, b) {
-								return a.y - b.y || a.x - b.x;
-							});
-						r.kupac = inR
-							.filter(function (it) {
-								return col(it) === "ime";
-							})
-							.map(function (it) {
-								return it.s.trim();
-							})
-							.join(" ");
-						r.grad = inR
-							.filter(function (it) {
-								return col(it) === "grad";
-							})
-							.map(function (it) {
-								return it.s.trim();
-							})
-							.join(" ");
-						r.pla = inR
-							.filter(function (it) {
-								return col(it) === "pla";
-							})
-							.map(function (it) {
-								return it.s.trim();
-							})
-							.join(" ");
-						if (/^MP\b/i.test(r.kupac) || /MP\s*ke/i.test(r.pla))
-							mpFrom = Math.min(mpFrom, +r.s.trim());
-						if (!date) {
-							var d = inR.filter(function (it) {
-								return (
-									col(it) === "dat" &&
-									/\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/.test(it.s)
-								);
-							})[0];
-							if (d) date = d.s.trim();
-						}
-					});
-					if (rows.length) lastRowsByPage[String(p)] = rows;
-					["art", "nas"].forEach(function (cn) {
-						var ci = body
-							.filter(function (it) {
-								return col(it) === cn;
-							})
-							.sort(function (a, b) {
-								return a.y - b.y || a.x - b.x;
-							});
-						var str = "",
-							map = [];
-						ci.forEach(function (it) {
-							var t = String(it.s || "").trim();
-							if (!t) return;
-							if (str && !/-$/.test(str)) str += " ";
-							var st = str.length;
-							str += t;
-							map.push({ a: st, b: str.length, y: it.y });
-						});
-						str = str
-							.replace(/[Εε]/g, "E")
-							.replace(/[Αα]/g, "A")
-							.replace(/\s+/g, " ");
-						var re =
-								/EAN\s*:?\s*(\d{8,14})\s*:?\s*mesto\s*pakovanja\s*:?\s*(.*?)\s*koli[cč]ina\s*:?\s*(\d+(?:[.,]\d+)?)/gi,
-							m,
-							last = 0;
-						while ((m = re.exec(str))) {
-							var naziv = str.slice(last, m.index).trim();
-							last = re.lastIndex;
-							var yy = 0;
-							for (var i = 0; i < map.length; i++) {
-								if (m.index >= map[i].a && m.index <= map[i].b + 2) {
-									yy = map[i].y;
-									break;
+						var col = function (it) {
+							var c = it.x + (it.w || 10) / 2,
+								b = null,
+								d = 1e9;
+							heads.forEach(function (h) {
+								var dd = Math.abs(h.c - c);
+								if (dd < d) {
+									d = dd;
+									b = h.k;
 								}
-							}
-							var r = rowOf(yy);
-							if (!r) continue;
-							var mesta = m[2]
-								.replace(/-\s+/g, "-")
-								.split(/\s*,\s*/)
-								.map(function (x) {
-									return x.trim();
-								})
-								.filter(Boolean);
-							out.push({
-								br: +r.s.trim(),
-								kupac: r.kupac,
-								grad: r.grad,
-								pla: r.pla,
-								ean: m[1],
-								naziv: naziv,
-								sifra: naziv.split(" ")[0] || "",
-								kol: parseFloat(m[3].replace(",", ".")),
-								mesto: mesta,
-								y: +p * 1e4 + yy,
-								cn: cn,
 							});
-						}
+							return b;
+						};
+						var body = its.filter(function (it) {
+							return it.y > hy && it.s.trim();
+						});
+						var rows = body
+							.filter(function (it) {
+								return col(it) === "br" && /^\d+$/.test(it.s.trim());
+							})
+							.sort(function (a, b) {
+								return a.y - b.y;
+							});
+						if (!rows.length && lastRow) rows = [lastRow];
+						if (!rows.length) return;
+						var carry = rows.length === 1 && rows[0] === lastRow;
+						var top = hy;
+						if (carry) {
+							lastRow.top = -1e9;
+							lastRow.bot = 1e9;
+						} else
+						rows.forEach(function (r, idx) {
+							var last = idx === rows.length - 1,
+								nextY = last ? 1e9 : rows[idx + 1].y;
+							var cy = r.y - 3,
+								bot = 2 * cy - top;
+							if (!(bot > r.y + 4)) bot = r.y + 4;
+							if (!last && bot > nextY - 4) bot = nextY - 4;
+							if (last) bot = 1e9;
+							r.top = top;
+							r.bot = bot;
+							top = bot;
+						});
+						var rowOf = function (y) {
+							for (var i = 0; i < rows.length; i++)
+								if (y >= rows[i].top - 2 && y < rows[i].bot + 2) return rows[i];
+							var b = null,
+								d = 1e9;
+							rows.forEach(function (r) {
+								var dd = Math.abs(r.y - y);
+								if (dd < d) {
+									d = dd;
+									b = r;
+								}
+							});
+							return b;
+						};
+						if (!carry) lastRow = rows[rows.length - 1];
+						if (!carry)
+						rows.forEach(function (r) {
+							var inR = body
+								.filter(function (it) {
+									return rowOf(it.y) === r;
+								})
+								.sort(function (a, b) {
+									return a.y - b.y || a.x - b.x;
+								});
+							r.kupac = inR
+								.filter(function (it) {
+									return col(it) === "ime";
+								})
+								.map(function (it) {
+									return it.s.trim();
+								})
+								.join(" ");
+							r.grad = inR
+								.filter(function (it) {
+									return col(it) === "grad";
+								})
+								.map(function (it) {
+									return it.s.trim();
+								})
+								.join(" ");
+							r.pla = inR
+								.filter(function (it) {
+									return col(it) === "pla";
+								})
+								.map(function (it) {
+									return it.s.trim();
+								})
+								.join(" ");
+							if (/^MP\b/i.test(r.kupac) || /MP\s*ke/i.test(r.pla))
+								mpFrom = Math.min(mpFrom, +r.s.trim());
+							if (!date) {
+								var d = inR.filter(function (it) {
+									return (
+										col(it) === "dat" &&
+										/\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/.test(it.s)
+									);
+								})[0];
+								if (d) date = d.s.trim();
+							}
+						});
+						["art", "nas"].forEach(function (cn) {
+							var ci = body
+								.filter(function (it) {
+									return col(it) === cn;
+								})
+								.sort(function (a, b) {
+									return a.y - b.y || a.x - b.x;
+								});
+							var str = "",
+								map = [];
+							ci.forEach(function (it) {
+								var t = it.s.trim();
+								if (str && !/-$/.test(str)) str += " ";
+								var st = str.length;
+								str += t;
+								map.push({ a: st, b: str.length, y: it.y });
+							});
+							str = str.replace(/[Εε]/g, "E").replace(/[Αα]/g, "A");
+							var re =
+									/EAN\s*:?\s*(\d{8,14})\s*:?\s*mesto\s*pakovanja\s*:?\s*(.*?)\s*koli[cč]ina\s*:?\s*(\d+(?:[.,]\d+)?)(?:\s*cena\s*:?\s*[\d.,]+)?/gi,
+								m,
+								last = 0;
+							while ((m = re.exec(str))) {
+								var naziv = str.slice(last, m.index).trim();
+								last = re.lastIndex;
+								var yy = 0;
+								for (var i = 0; i < map.length; i++)
+									if (m.index >= map[i].a && m.index < map[i].b + 1) {
+										yy = map[i].y;
+										break;
+									}
+								var r = rowOf(yy);
+								if (!r) continue;
+								var mesta = m[2]
+									.replace(/-\s+/g, "-")
+									.split(/\s*,\s*/)
+									.map(function (x) {
+										return x.trim();
+									})
+									.filter(Boolean);
+								out.push({
+									br: +r.s.trim(),
+									kupac: r.kupac,
+									grad: r.grad,
+									pla: r.pla,
+									ean: m[1],
+									naziv: naziv,
+									sifra: naziv.split(" ")[0] || "",
+									kol: parseFloat(m[3].replace(",", ".")),
+									mesto: mesta,
+									y: +p * 1e4 + yy,
+									cn: cn,
+								});
+							}
+						});
 					});
-				});
 				out = out.filter(function (o) {
 					return o.br < mpFrom;
 				});

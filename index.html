@@ -2085,7 +2085,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v151</span></h1>
+				<h1>Čeker<span class="ver">v152</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5426,7 +5426,7 @@
 						return "";
 					}
 					var G4 = ["gore", "glava", "ruka", "dole"],
-						P4 = ["gore", "ruka", "pojas", "dole"]; // regali u 4 nivoa (RA, NED69–84, RE, RF)
+						P4 = ["gore", "ruka", "pojas", "dole"]; // regali u 4 nivoa (RA, RH1–16, NED69–84, RE, RF)
 					var rba = /^RBA\s*-?\s*(\d+)$/i.exec(L);
 					if (rba) {
 						var bn = +rba[1];
@@ -5437,7 +5437,7 @@
 					var h1 = /^RH\s*-?\s*(\d+)$/i.exec(L);
 					if (h1) {
 						var hn = +h1[1];
-						return hn >= 1 && hn <= 16 ? G4[(hn - 1) % 4] : "";
+						return hn >= 1 && hn <= 16 ? P4[(hn - 1) % 4] : "";
 					}
 					var ne = /^NED\s*-?\s*(\d+)$/i.exec(L);
 					if (ne) {

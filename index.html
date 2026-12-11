@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v167</span></h1>
+				<h1>Čeker<span class="ver">v168</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -2961,6 +2961,7 @@
 						.filter((x) => x && !jeIznos(x));
 					delete it.mraw;
 				}
+				var adresa = ""; // v168: bez ovoga parser puca kad u PDF-u nema reda „Adresa isporuke“
 				try {
 					const iz = words.find((w) => /^izdavanja$/.test(norm(w.s)));
 					const ty = titleW ? titleW.y : hK.y - 20;
@@ -6993,8 +6994,20 @@
 																	: zk === "VN"
 																		? "Video nadzor"
 																		: /^P/.test(zk)
-																			? "Prolaz " + ps.join(" / ")
-																			: ps.join(" / ") || "Usput";
+																			? "Prolaz " +
+																				(zk === "P17"
+																					? ps.indexOf("RBA") >= 0 && ps.indexOf("RB") < 0
+																						? "RA / RBA"
+																						: "RA / RB"
+																					: { P2: "RJ / RK", P5: "RI / RGU · RG · RT", P10: "RE / RF", P14: "RC / RD" }[zk] ||
+																						ps.join(" / "))
+																			: /^D/.test(zk) &&
+																				  ps.length &&
+																				  ps.every(function (p) {
+																						return /^(RH|BAT|NED|NEDIS)$/.test(p);
+																				  })
+																				? "Prolaz RH / BAT"
+																				: ps.join(" / ") || "Usput";
 												gh +=
 													'<div class="rh">🧭 ' +
 													esc(zl) +

@@ -2085,7 +2085,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v152</span></h1>
+				<h1>Čeker<span class="ver">v153</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5419,9 +5419,9 @@
 						if (n >= 217 && n <= 227)
 							return n === 227 ? "gore" : n === 217 ? "dole" : "";
 						if (n > 0 && n < 217 && n % 9 === 0) return "gore";
-						// RC261 + RC292–297: produžetak RB reda (glava / ruka / dole); RC262–291 male police u visini ruke
-						if (n === 261) return "glava";
-						if (n >= 292 && n <= 297) return ["glava", "ruka", "dole"][(n - 292) % 3];
+						// RC261 + RC292–297: produžetak RB reda (gore / ruka / dole); RC262–291 male police u visini ruke
+						if (n === 261) return "gore";
+						if (n >= 292 && n <= 297) return ["gore", "ruka", "dole"][(n - 292) % 3];
 						if (n >= 262 && n <= 291) return "ruka";
 						return "";
 					}
@@ -5456,9 +5456,9 @@
 					}
 					var rb = /^RB\s*-?\s*(\d+)$/i.exec(L);
 					if (rb) {
-						// RB11–183: x1 glava (dopuna), x2 ruka, x3 dole
+						// RB11–183 (3 visine): x1 gore (i dopune), x2 ruka, x3 dole
 						var bd = +rb[1] % 10;
-						return bd >= 1 && bd <= 3 ? ["glava", "ruka", "dole"][bd - 1] : "";
+						return bd >= 1 && bd <= 3 ? ["gore", "ruka", "dole"][bd - 1] : "";
 					}
 					var m = /^(RE|RF)\s*-?\s*(\d+)$/i.exec(L);
 					if (!m) return "";

@@ -1447,6 +1447,68 @@
 				border-radius: 10px;
 				padding: 6px;
 			}
+			/* v162: ⋯ Više — po grupama, ista dugmad (bez šarenila) */
+			#moreP.mgok {
+				display: block;
+				padding: 8px;
+			}
+			#moreP.mgok.hide {
+				display: none !important;
+			}
+			#moreP .mg {
+				margin-bottom: 8px;
+			}
+			#moreP .mg:last-child {
+				margin-bottom: 0;
+			}
+			#moreP .mgh {
+				font: 700 11px Inter, sans-serif;
+				text-transform: uppercase;
+				letter-spacing: 0.6px;
+				color: var(--mut);
+				margin: 4px 2px 5px;
+			}
+			#moreP .mgb {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 6px;
+			}
+			#moreP.mgok .btn {
+				background: #fff !important;
+				color: var(--ink) !important;
+				border: 1px solid var(--line) !important;
+				box-shadow: none !important;
+				height: 44px !important;
+				min-height: 44px;
+				width: 100% !important;
+				margin: 0 !important;
+				padding: 0 10px !important;
+				font: 600 14px Inter, sans-serif !important;
+				justify-content: flex-start;
+				text-align: left;
+				align-items: center;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			#moreP.mgok .btn.hide,
+			#moreP.mgok .mg.prazno {
+				display: none !important;
+			}
+			#moreP.mgok .btn.mgsiroko {
+				grid-column: 1 / -1;
+			}
+			#moreP.mgok #finishCur {
+				color: #2b8a3e !important;
+				border-color: #b2dfbf !important;
+			}
+			#moreP.mgok #delCur {
+				color: #c92a2a !important;
+				border-color: #f5c2c7 !important;
+			}
+			#moreP.mgok #zadBtn {
+				color: #2b8a3e !important;
+			}
 			.toast {
 				bottom: auto !important;
 				top: 120px;
@@ -2148,7 +2210,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v161</span></h1>
+				<h1>Čeker<span class="ver">v162</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5792,6 +5854,64 @@
 					if (zb) zadPokreni(zb.dataset.zad);
 					else if (e.target.closest("[data-zadx]")) zadPonisti();
 				});
+				// ⋯ Više: rasporedi postojeća dugmad u grupe (rukovaoci ostaju isti)
+				(function () {
+					var mp = $("moreP");
+					if (!mp) return;
+					var lbl = function (inp) {
+						var e = $(inp);
+						return e && e.closest("label");
+					};
+					var G = [
+						["Lista", ["finishCur", "predajBtn", lbl("pdf2"), "fromSrv2", lbl("up2"), "myL2", "reset", "delCur"]],
+						["Logik i kurir", ["zadBtn", "kurBtn", "logBtn", "radBtn"]],
+						["Beleške", ["belBtn", "prepBtn2", "belAll", "nmAll"]],
+						["Podešavanja", ["prikazBtn", "ulogaBtn2", "boxBtn", "slikeBtn", "zezBtn", "pdaBtn", "nameBtn", "testBtn"]],
+					];
+					var uzeto = [];
+					var frag = document.createDocumentFragment();
+					G.forEach(function (g) {
+						var d = document.createElement("div");
+						d.className = "mg";
+						d.innerHTML = '<div class="mgh">' + g[0] + '</div><div class="mgb"></div>';
+						var b = d.lastChild;
+						g[1].forEach(function (x) {
+							var e = typeof x === "string" ? $(x) : x;
+							if (e && e.parentNode === mp) {
+								b.appendChild(e);
+								uzeto.push(e);
+							}
+						});
+						frag.appendChild(d);
+					});
+					// ono što nije na spisku (ako se nešto doda kasnije) ide u „Ostalo“
+					var ost = [].slice.call(mp.children).filter(function (e) {
+						return uzeto.indexOf(e) < 0;
+					});
+					if (ost.length) {
+						var d = document.createElement("div");
+						d.className = "mg";
+						d.innerHTML = '<div class="mgh">Ostalo</div><div class="mgb"></div>';
+						ost.forEach(function (e) {
+							d.lastChild.appendChild(e);
+						});
+						frag.appendChild(d);
+					}
+					mp.appendChild(frag);
+					mp.classList.add("mgok");
+					// prazne grupe (sva dugmad sakrivena) — sakrij i naslov
+					var proveri = function () {
+						[].forEach.call(mp.querySelectorAll(".mg"), function (d) {
+							var vid = [].some.call(d.querySelectorAll(".mgb > *"), function (e) {
+								return getComputedStyle(e).display !== "none";
+							});
+							d.classList.toggle("prazno", !vid);
+						});
+					};
+					$("moreBtn").addEventListener("click", function () {
+						setTimeout(proveri, 0);
+					});
+				})();
 				$("zadBtn").onclick = function () {
 					$("moreP").classList.add("hide");
 					$("moreBtn").textContent = "⋯ Više";

@@ -2148,7 +2148,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v158</span></h1>
+				<h1>Čeker<span class="ver">v159</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -3823,7 +3823,7 @@
 				// 🧪 TEST režim (?test): posebna memorija (T~), ništa ne ide na server
 				var TEST = /[?&]test\b/.test(location.search);
 				var LSHARE =
-					/^ceker:(mapa|pda|pun|ime|korpa|kutija|alias|uloga|pak|kolege|slike|slikeoff|slikeget)$/;
+					/^ceker:(mapa|pda|pun|ime|korpa|kutija|alias|uloga|pak|kolege|slike|slike2|slikeoff|slikeget)$/;
 				var LS = TEST
 					? {
 							getItem: function (k) {
@@ -11780,15 +11780,17 @@
 					);
 				};
 				// 🖼 Sličice artikala (gembird.rs preko api.php): u Raspodeli i Proveri uvek, u Donošenju samo ako je uključeno. Dodir = uvećanje.
-				var SLK = ls.get("ceker:slike") || {},
+				var SLK = ls.get("ceker:slike2") || {}, // v159: nov keš (stare pogrešne slike za brojčane šifre se zaboravljaju)
 					SLKbusy = false,
 					SLKwarn = 0,
 					SLKdbg = "";
-				function slikaKey(it) {
+				// šifra samo ako je model (ima slova, npr. CC-USB2-AMBM); čisto brojčana je interna Logik šifra → traži se po EAN-u
+				function slikaSifra(it) {
 					var s = String(it.sifra || "").trim();
-					return /\d/.test(s) && s.length >= 4
-						? s
-						: String(it.ean || "").replace(/\D/g, "");
+					return /\d/.test(s) && /[A-Za-z]/.test(s) && s.length >= 4 ? s : "";
+				}
+				function slikaKey(it) {
+					return slikaSifra(it) || String(it.ean || "").replace(/\D/g, "");
 				}
 				function slikeVidi() {
 					if (ls.get("ceker:slikeoff")) return false;
@@ -11813,9 +11815,8 @@
 						var k = slikaKey(it);
 						if (!k || seen[k] || SLK[k] !== undefined) return;
 						seen[k] = 1;
-						var s = String(it.sifra || "").trim();
 						q.push({
-							s: /\d/.test(s) && s.length >= 4 ? s : "",
+							s: slikaSifra(it),
 							e: String(it.ean || ""),
 						});
 					});
@@ -11850,7 +11851,7 @@
 							Object.keys(SLK).forEach(function (k) {
 								if (SLK[k]) sv0[k] = SLK[k];
 							});
-							ls.set("ceker:slike", sv0);
+							ls.set("ceker:slike2", sv0);
 							if (n) render();
 							if (j.ostalo) setTimeout(slikeTrazi, 400);
 						})

@@ -314,10 +314,11 @@ function gembird_get($url) {
 }
 if ($a === 'slike' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   $in = json_decode((string)($_POST['q'] ?? '[]'), true); if (!is_array($in)) $in = [];
-  $kf = "$dir/slike2.json"; $kes = is_file($kf) ? (json_decode((string)file_get_contents($kf), true) ?: []) : [];
+  $kf = "$dir/slike3.json"; $kes = is_file($kf) ? (json_decode((string)file_get_contents($kf), true) ?: []) : [];
   $out = []; $novih = 0; $dbg = ''; $sad = time();
   foreach (array_slice($in, 0, 80) as $q) {
-    $s = trim((string)($q['s'] ?? '')); $e = preg_replace('/\D/', '', (string)($q['e'] ?? '')); $k = $s !== '' ? $s : $e; if ($k === '') continue;
+    $s = trim((string)($q['s'] ?? '')); $e = preg_replace('/\D/', '', (string)($q['e'] ?? ''));
+    if (ctype_digit($s)) $s = '';   // čisto brojčana šifra je interna (Logik) – na gembird.rs nađe nešto drugo (npr. „8342“ → kabl) $k = $s !== '' ? $s : $e; if ($k === '') continue;
     if (isset($kes[$k]) && is_array($kes[$k]) && ($kes[$k]['u'] !== '' || $sad - (int)$kes[$k]['t'] < 86400)) { $out[$k] = $kes[$k]['u']; continue; }
     if (isset($kes[$k]) && is_string($kes[$k]) && $kes[$k] !== '') { $out[$k] = $kes[$k]; continue; }
     if ($novih >= 6) continue;
@@ -327,6 +328,9 @@ if ($a === 'slike' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       [$h, $st] = gembird_get('https://www.gembird.rs/search/' . rawurlencode($term) . '/0/0/false');
       if ($dbg === '') $dbg = $term . ': ' . $st . ', ' . strlen($h) . ' B';
       if ($h === '' || stripos($h, $term) === false) continue;
+      $cnt = [];
+      if (preg_match('~Svi\s+artikli\s*:?\s*(?:<[^>]*>\s*)*(\d+)~iu', $h, $cnt) && (int)$cnt[1] === 0) continue;   // pretraga bez rezultata
+      if ($term === $s && isset($cnt[1]) && (int)$cnt[1] > 3) continue;   // šifra pogodila previše artikala – nije sigurno koji
       // pojam se pojavi već u <head> (canonical link), zato se slika traži u celoj strani; na pretrazi su jedine slike proizvoda – rezultati
       if (preg_match('~/images/products/(?:big|small|medium|thumb)/(\d+)\.(webp|jpg|jpeg|png)~i', $h, $m)) { $url = 'https://www.gembird.rs/images/products/big/' . $m[1] . '.' . strtolower($m[2]); break; }
     }

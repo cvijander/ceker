@@ -2085,7 +2085,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v155</span></h1>
+				<h1>Čeker<span class="ver">v156</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5632,7 +5632,11 @@
 							: "💻 nije na vezi" +
 								(pc ? " (pre " + Math.round((now - pc.t) / 60) + " min)" : "")) +
 						(st ? "<br>" + esc(st.slice(0, 110)) : "") +
-						"</small></div>"
+						"</small>" +
+						(radi
+							? '<button class="btn" type="button" data-zadx="1" style="height:36px;font-size:13px;padding:0 10px;flex:0 0 auto;width:auto">✖ Poništi</button>'
+							: "") +
+						"</div>"
 					);
 				}
 				function zadPokreni() {
@@ -5691,8 +5695,22 @@
 							.catch(function () {});
 					}, 5000);
 				}
+				function zadPonisti() {
+					var fd = new FormData();
+					fd.append("op", "otkazi");
+					api("zadatak", { method: "POST", body: fd })
+						.then(function (j) {
+							zadUzmi(j);
+							toast("✖ Poništeno — možeš ponovo ▶", "y");
+							if (!S.cur) render();
+						})
+						.catch(function (e) {
+							if (e.message !== "kljuc") toast("Logik: " + e.message, "r");
+						});
+				}
 				document.addEventListener("click", function (e) {
 					if (e.target.closest("[data-zad]")) zadPokreni();
+					else if (e.target.closest("[data-zadx]")) zadPonisti();
 				});
 				$("zadBtn").onclick = function () {
 					$("moreP").classList.add("hide");

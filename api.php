@@ -319,7 +319,8 @@ if ($a === 'slike' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   $out = []; $novih = 0; $dbg = ''; $sad = time();
   foreach (array_slice($in, 0, 80) as $q) {
     $s = trim((string)($q['s'] ?? '')); $e = preg_replace('/\D/', '', (string)($q['e'] ?? ''));
-    if (ctype_digit($s)) $s = '';   // čisto brojčana šifra je interna (Logik) – na gembird.rs nađe nešto drugo (npr. „8342“ → kabl) $k = $s !== '' ? $s : $e; if ($k === '') continue;
+    if (ctype_digit($s)) $s = '';   // čisto brojčana šifra je interna (Logik) – na gembird.rs nađe nešto drugo (npr. „8342“ → kabl)
+    $k = $s !== '' ? $s : $e; if ($k === '') continue;
     if (isset($kes[$k]) && is_array($kes[$k]) && ($kes[$k]['u'] !== '' || $sad - (int)$kes[$k]['t'] < 86400)) { $out[$k] = $kes[$k]['u']; continue; }
     if (isset($kes[$k]) && is_string($kes[$k]) && $kes[$k] !== '') { $out[$k] = $kes[$k]; continue; }
     if ($novih >= 6) continue;

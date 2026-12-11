@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v165</span></h1>
+				<h1>Čeker<span class="ver">v166</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5582,7 +5582,7 @@
 					}
 					// RT (poleđina RF reda, gornja 2 nivoa): parni gore, neparni ruka; ispod su RG kantice
 					var rt = /^RT\s*-?\s*(\d+)$/i.exec(L);
-					if (rt) return +rt[1] % 2 === 0 ? "gore" : "ruka";
+					if (rt) return +rt[1] % 2 === 0 || +rt[1] === 21 ? "gore" : "ruka"; // RT21 = početak regala, dopuna za RGU, gore
 					var d1 = /^RD\s*-?\s*(\d+)$/i.exec(L);
 					if (d1 && +d1[1] >= 250) {
 						// RD = isti regal kao RE (4 nivoa): 283/279 gore · 282/278 ruka · 281/277 pojas · 280/276 dole

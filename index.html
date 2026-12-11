@@ -2069,7 +2069,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v146</span></h1>
+				<h1>Čeker<span class="ver">v147</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -2237,6 +2237,14 @@
 						✓ Završeno
 					</button>
 					<button class="btn" id="slikeBtn" type="button">🖼 Slike</button>
+					<button
+						class="btn srvonly"
+						id="zadBtn"
+						type="button"
+						style="background: #2b8a3e; color: #fff"
+					>
+						▶ Pokreni Logik sada
+					</button>
 					<button class="btn" id="zezBtn" type="button">
 						🎭 Zezancija: ON
 					</button>
@@ -5554,6 +5562,114 @@
 						"</div>"
 					);
 				}
+				// ▶ Pokreni Logik sada: zadatak na serveru, LogikUCeker na poslovnom računaru ga preuzme (pita na ~20 s)
+				var ZAD = null,
+					ZOFF = 0,
+					ZT = null;
+				function zadUzmi(j) {
+					if (!j) return;
+					ZAD = j.z || j.zad || ZAD;
+					if (j.sad) ZOFF = Date.now() / 1000 - j.sad;
+				}
+				function zadLbl() {
+					if (uloga() === "vp" || !SRV || !KEY || TEST) return "";
+					var z = ZAD && ZAD.zad,
+						pc = ZAD && ZAD.pc,
+						now = Date.now() / 1000 - ZOFF,
+						naVezi = pc && now - pc.t < 90,
+						st = "",
+						boja = "var(--mut)";
+					if (z) {
+						var sveze = now - (z.tk || z.t || 0) < 3 * 3600;
+						if (z.st === "ceka") st = "⏳ čeka da ga LogikUCeker preuzme…";
+						else if (z.st === "radi") st = "⚙️ radi · " + (z.poruka || "");
+						else if (z.st === "gotovo" && sveze) {
+							st = "✅ " + (z.poruka || "gotovo");
+							boja = "#2b8a3e";
+						} else if (z.st === "greska" && sveze) {
+							st = "⚠ " + (z.poruka || "greška");
+							boja = "#c92a2a";
+						}
+					}
+					var radi = z && (z.st === "ceka" || z.st === "radi");
+					return (
+						'<div class="row" style="margin-top:6px;align-items:center;gap:8px"><button class="btn" type="button" data-zad="1"' +
+						(radi ? " disabled" : "") +
+						' style="height:36px;font-size:13px;padding:0 10px;background:#2b8a3e;color:#fff;flex:0 0 auto;width:auto">▶ Pokreni Logik sada</button><small style="flex:1;font:600 12px Inter,sans-serif;color:' +
+						boja +
+						'">' +
+						(naVezi
+							? "💻 na vezi"
+							: "💻 nije na vezi" +
+								(pc ? " (pre " + Math.round((now - pc.t) / 60) + " min)" : "")) +
+						(st ? "<br>" + esc(st.slice(0, 110)) : "") +
+						"</small></div>"
+					);
+				}
+				function zadPokreni() {
+					if (TEST) {
+						toast("U TEST režimu se Logik ne pokreće", "y");
+						return;
+					}
+					if (!KEY) {
+						askKey();
+						return;
+					}
+					var fd = new FormData();
+					fd.append("op", "pokreni");
+					fd.append("ko", ls.get("ceker:ime") || "");
+					api("zadatak", { method: "POST", body: fd })
+						.then(function (j) {
+							zadUzmi(j);
+							var pc = ZAD && ZAD.pc,
+								naVezi = pc && Date.now() / 1000 - ZOFF - pc.t < 90;
+							toast(
+								j.vec
+									? "Već je zadato — čeka ili radi"
+									: naVezi
+										? "▶ Poslato — LogikUCeker kreće za najviše ~20 s (kad računar miruje)"
+										: "▶ Zadato, ali LogikUCeker trenutno nije na vezi — krenuće kad se upali",
+								j.vec || !naVezi ? "y" : "g",
+							);
+							if (!S.cur) render();
+							zadPrati();
+						})
+						.catch(function (e) {
+							if (e.message !== "kljuc") toast("Logik: " + e.message, "r");
+						});
+				}
+				function zadPrati() {
+					var n = 0;
+					clearInterval(ZT);
+					ZT = setInterval(function () {
+						if (++n > 360 || document.visibilityState === "hidden") {
+							clearInterval(ZT);
+							return;
+						}
+						api("zadatak")
+							.then(function (j) {
+								var pre = ZAD && ZAD.zad && ZAD.zad.st;
+								zadUzmi(j);
+								var z = ZAD && ZAD.zad;
+								if (z && pre && pre !== z.st) {
+									if (z.st === "gotovo") toast("✅ Logik: " + (z.poruka || "gotovo"), "g");
+									if (z.st === "greska") toast("⚠ Logik: " + (z.poruka || "greška"), "r");
+									if (z.st === "radi") toast("⚙️ Logik radi", "g");
+								}
+								if (!S.cur && !busy()) render();
+								if (z && z.st !== "ceka" && z.st !== "radi") clearInterval(ZT);
+							})
+							.catch(function () {});
+					}, 5000);
+				}
+				document.addEventListener("click", function (e) {
+					if (e.target.closest("[data-zad]")) zadPokreni();
+				});
+				$("zadBtn").onclick = function () {
+					$("moreP").classList.add("hide");
+					$("moreBtn").textContent = "⋯ Više";
+					zadPokreni();
+				};
 				function dashboard() {
 					if (S.showVp == null) S.showVp = !!ls.get("ceker:showvp");
 					if (S.showJak == null) {
@@ -5592,6 +5708,7 @@
 							? '<span style="display:block;color:#c25e00;font-weight:700">🟧 Veleprodaja</span>'
 							: "") +
 						srceLbl() +
+						zadLbl() +
 						(S.q
 							? '<div class="row" style="margin-top:8px;align-items:center"><span style="flex:1;font-weight:700">🔎 „' +
 								esc(S.q) +
@@ -9318,6 +9435,7 @@
 								srvFiles[f.name] = f;
 							});
 							SRCE = j.srce || null;
+							if (j.zad !== undefined) zadUzmi({ z: j.zad, sad: j.sad });
 							var SS = S.src || [];
 							var ch = SS.filter(function (s) {
 								var f = srvFiles[s.name];

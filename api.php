@@ -79,6 +79,45 @@ if ($a === 'srce') {
   odgovor(['srce' => @json_decode(@file_get_contents("$dir/srce.json"), true)]);
 }
 
+// ▶ Pokreni Logik sada: Čeker upiše zadatak, LogikUCeker (pita na ~20 s) ga preuzme i javlja napredak.
+// Sme samo ključ sa ovog spiska (ime iz KLJUCEVI). Zadatak je uvek isti — jedan prolaz; nikakve druge komande.
+const ZADATAK_SME = ['Borko'];
+if ($a === 'zadatak') {
+  if (!in_array($KO_KLJUC, ZADATAK_SME, true)) odgovor(['err' => 'Nemaš pravo da pokrećeš Logik'], 403);
+  $zf = "$dir/zadatak.json";
+  $Z = meta_read($zf);
+  $zad = $Z['zad'] ?? null;
+  $cisto = fn($x) => mb_substr(trim(preg_replace('/[\x00-\x1F<>]+/u', '', (string)$x)), 0, 160);
+  // zaglavljeno: računar se ugasio usred rada, ili niko nije preuzeo
+  if ($zad && $zad['st'] === 'radi' && ($zad['tp'] ?? $zad['t']) < time() - 2400) { $zad['st'] = 'greska'; $zad['poruka'] = 'nema javljanja 40 min (računar ugašen ili Logik zaglavljen?)'; $zad['tk'] = time(); $Z['zad'] = $zad; meta_write($zf, $Z); }
+  if ($zad && $zad['st'] === 'ceka' && $zad['t'] < time() - 4 * 3600) { $zad['st'] = 'greska'; $zad['poruka'] = 'niko nije preuzeo 4 h (LogikUCeker nije upaljen?)'; $zad['tk'] = time(); $Z['zad'] = $zad; meta_write($zf, $Z); }
+  if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $op = $_POST['op'] ?? '';
+    if ($op === 'pokreni') {
+      if ($zad && in_array($zad['st'], ['ceka', 'radi'], true)) odgovor(['ok' => true, 'vec' => 1, 'z' => $Z, 'sad' => time()]);
+      $Z['zad'] = ['id' => time(), 'ko' => kratko($_POST['ko'] ?? '') ?: $KO_KLJUC, 't' => time(), 'st' => 'ceka', 'poruka' => ''];
+    } elseif ($op === 'otkazi') {
+      if ($zad && $zad['st'] === 'ceka') { $zad['st'] = 'otkazano'; $zad['tk'] = time(); $Z['zad'] = $zad; }
+    } elseif ($op === 'uzmi') {   // LogikUCeker se javlja i preuzima zadatak ako postoji
+      $Z['pc'] = ['t' => time(), 'ko' => kratko($_POST['ko'] ?? ''), 'st' => $cisto($_POST['st'] ?? '')];
+      $uzmi = 0;
+      if ($zad && $zad['st'] === 'ceka') { $zad['st'] = 'radi'; $zad['tp'] = time(); $zad['poruka'] = 'preuzeto — čekam da računar miruje'; $Z['zad'] = $zad; $uzmi = (int)$zad['id']; }
+      meta_write($zf, $Z);
+      odgovor(['ok' => true, 'uzmi' => $uzmi]);
+    } elseif ($op === 'javi') {   // napredak: radi / gotovo / greska
+      $st = $_POST['st'] ?? '';
+      if ($zad && (int)$zad['id'] === (int)($_POST['id'] ?? 0) && in_array($st, ['radi', 'gotovo', 'greska'], true)) {
+        $zad['st'] = $st; $zad['poruka'] = $cisto($_POST['poruka'] ?? ''); $zad['tp'] = time();
+        if ($st !== 'radi') $zad['tk'] = time();
+        $Z['zad'] = $zad;
+      }
+      $Z['pc'] = ['t' => time(), 'ko' => kratko($_POST['ko'] ?? ''), 'st' => $st];
+    } else odgovor(['err' => 'Nepoznata op'], 400);
+    meta_write($zf, $Z);
+  }
+  odgovor(['ok' => true, 'z' => $Z, 'sad' => time()]);
+}
+
 if ($a === 'list') {
   $out = [];
   foreach (glob("$dir/*.{pdf,xls}", GLOB_BRACE) as $f) {
@@ -89,7 +128,7 @@ if ($a === 'list') {
     $out[] = ['name' => $n, 'size' => filesize($f), 't' => $m['t'], 'v' => $m['v'], 'sha' => $m['sha'], 'ko' => $m['ko'] ?? '', 'lock' => $lk, 'pending' => $pd, 'hist' => $m['hist'] ?? [], 'stanje' => $m['stanje'] ?? null, 'logik' => $m['logik'] ?? null];
   }
   usort($out, fn($x, $y) => $y['t'] <=> $x['t']);
-  odgovor(['files' => $out, 'srce' => @json_decode(@file_get_contents("$dir/srce.json"), true)]);
+  odgovor(['files' => $out, 'srce' => @json_decode(@file_get_contents("$dir/srce.json"), true), 'zad' => @json_decode(@file_get_contents("$dir/zadatak.json"), true), 'sad' => time()]);
 }
 
 if ($a === 'get') {

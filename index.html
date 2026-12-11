@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v169</span></h1>
+				<h1>Čeker<span class="ver">v170</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -6768,7 +6768,10 @@
 								});
 							var prev = null,
 								prevBox = 0;
-							html += lockChip(S.cur);
+							// v170: 🔒 ide u isti red sa imenom kupca (red manje na PDA)
+							var lkH = lockChip(S.cur),
+								lkUz = !S.multi && M(S.cur).kupac && S.mode !== "prov";
+							if (!lkUz) html += lkH;
 							var sf = srvFiles[fileOf(S.cur)];
 							if (sf && sf.hist && sf.hist.length)
 								html +=
@@ -6826,6 +6829,12 @@
 							if (!S.multi && M(S.cur).kupac && S.mode !== "prov")
 								html +=
 									'<div class="kup">' +
+									(lkH
+										? lkH.replace(
+												'class="lkc"',
+												'class="lkc" style="float:right;margin:0 0 0 8px;padding:4px 8px"',
+											)
+										: "") +
 									esc(M(S.cur).kupac) +
 									(M(S.cur).adresa
 										? "<small>" + esc(M(S.cur).adresa) + "</small>"

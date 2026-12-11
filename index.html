@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v166</span></h1>
+				<h1>Čeker<span class="ver">v167</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5580,6 +5580,9 @@
 						var fn = +fl[1];
 						return fn <= 24 ? "gore" : fn <= 45 ? "ruka" : fn <= 65 ? "pojas" : fn <= 87 ? "dole" : "";
 					}
+					// ELE (2 police × 4 nivoa, odozdo): 1 dole · 2 pojas · 3 ruka · 4 gore (merdevine); 5–8 isto (potvrditi)
+					var el = /^ELE?\s*-?\s*(\d+)$/i.exec(L);
+					if (el && +el[1] >= 1) return ["dole", "pojas", "ruka", "gore"][(+el[1] - 1) % 4];
 					// RT (poleđina RF reda, gornja 2 nivoa): parni gore, neparni ruka; ispod su RG kantice
 					var rt = /^RT\s*-?\s*(\d+)$/i.exec(L);
 					if (rt) return +rt[1] % 2 === 0 || +rt[1] === 21 ? "gore" : "ruka"; // RT21 = početak regala, dopuna za RGU, gore

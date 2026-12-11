@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="sr" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Čeker — Veleprodaja Status</title>
+<meta name="theme-color" content="#1240e0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
+<style>
+:root{
+  --bg:#f4f6fb;--card:#fff;--ink:#0b0f1c;--mut:#5a6275;--line:#d5dcf0;--co:#1240e0;
+  --ok:#0a8a4a;--okbg:#e3f6ea;--okbd:#74c69d;
+  --warn:#b85d00;--wbg:#fff4e6;--wbd:#f59f00;
+  --red:#c92a2a;--rbg:#ffe3e3;--rbd:#fa5252;
+  --pur:#6741d9;--pbg:#f3f0ff;--pbd:#9775fa;
+  --blu:#1864ab;--bbg:#e7f5ff;--bbd:#74c0fc
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
+h1,h2,h3,.num{font-family:"Space Grotesk",system-ui,sans-serif}
+button,input{font:inherit}
+.top{position:sticky;top:0;z-index:10;background:var(--co);color:#fff;padding:12px max(4vw,18px);box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.top-in{width:100%;max-width:none;margin:0 auto}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{margin:0;font-size:21px;line-height:1.2}
+.sub{font-size:13px;opacity:.9;margin-top:2px}
+.srv-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);padding:6px 11px;border-radius:999px;font-size:13px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:#ffd43b;display:inline-block}
+.dot.ok{background:#51cf66;box-shadow:0 0 8px #51cf66}
+.dot.bad{background:#ff6b6b;box-shadow:0 0 8px #ff6b6b}
+
+main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 64px}
+.ctrl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(11,15,28,.04)}
+.btn-main{width:100%;height:50px;border:0;border-radius:10px;background:var(--co);color:#fff;font:700 17px "Space Grotesk",system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s,transform .05s}
+.btn-main:active{transform:scale(.99)}
+.btn-main:disabled{opacity:.6;cursor:wait}
+.meta-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mut)}
+.meta-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.view-toggle{display:inline-flex;border:1.5px solid var(--co);border-radius:8px;overflow:hidden;background:#fff}
+.view-btn{border:0;background:#fff;color:var(--co);padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;line-height:1.2}
+.view-btn.active{background:var(--co);color:#fff}
+.c-items-box{margin-top:7px;padding-top:7px;border-top:1px dashed rgba(11,15,28,.14);font-size:12px;color:var(--ink)}
+.c-items-hdr{font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between;gap:6px}
+.c-items-list{margin:0;padding-left:15px;display:flex;flex-direction:column;gap:2px}
+.c-items-list li{line-height:1.25}
+.c-items-mut{color:var(--mut);font-style:italic;font-size:11px}
+.logik-st{font-weight:600}
+
+.summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:18px}
+@media (max-width:1050px){.summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sum-box{border-radius:12px;padding:11px 14px;border:2px solid transparent;cursor:pointer;user-select:none;transition:transform .08s,box-shadow .12s}
+.sum-box:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(11,15,28,.08)}
+.sum-box.active{box-shadow:0 0 0 3px var(--co);transform:translateY(-1px)}
+.filter-bar{display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;border:1.5px solid var(--co);border-radius:10px;padding:9px 13px;margin-bottom:14px;font-size:13px;font-weight:600}
+.filter-bar.show{display:flex}
+.btn-clear-filter{border:1px solid var(--co);background:#eef2fc;color:var(--co);border-radius:7px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer}
+.btn-clear-filter:hover{background:var(--co);color:#fff}
+.sum-box.unver{background:var(--wbg);border-color:var(--wbd);color:var(--warn)}
+.sum-box.ver{background:var(--okbg);border-color:var(--okbd);color:var(--ok)}
+.sum-box.chg-new{background:var(--rbg);border-color:var(--rbd);color:var(--red)}
+.sum-box.chg-txt{background:var(--bbg);border-color:var(--bbd);color:var(--blu)}
+.sum-box.chg-seen{background:var(--pbg);border-color:var(--pbd);color:var(--pur)}
+.sum-num{font:700 26px/1.1 "Space Grotesk",system-ui,sans-serif}
+.sum-lbl{font-size:12px;font-weight:700;margin-top:4px}
+
+.day-hdr{font:700 15px "Space Grotesk",system-ui,sans-serif;color:var(--ink);margin:20px 0 10px;padding:8px 12px;background:#e9eefb;border-radius:9px;display:flex;justify-content:space-between;align-items:center}
+.day-hdr small{font:600 12px Inter,sans-serif;color:var(--mut)}
+
+.cards-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+@media (max-width:1480px){.cards-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:1220px){.cards-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:960px){.cards-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:680px){.cards-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.cards-grid{grid-template-columns:1fr}}
+
+.card{border-radius:11px;padding:11px 12px;border:2px solid var(--line);background:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:106px;box-shadow:0 1px 3px rgba(11,15,28,.04);transition:transform .08s,box-shadow .12s}
+.card.unver{background:var(--wbg);border-color:var(--wbd)}
+.card.ver{background:var(--okbg);border-color:var(--okbd)}
+/* Ceo karton crven kad ima bitnu promenu (artikli/količine) i nije potvrđeno */
+.card.chg-new{background:var(--rbg);border-color:var(--rbd);cursor:pointer}
+.card.chg-new:hover{box-shadow:0 4px 12px rgba(201,42,42,.18);transform:translateY(-1px)}
+/* Plav karton kad je promena samo tekstualna / komentar / napomena */
+.card.chg-txt{background:var(--bbg);border-color:var(--bbd);cursor:pointer}
+.card.chg-txt:hover{box-shadow:0 4px 12px rgba(24,100,171,.16);transform:translateY(-1px)}
+/* Ljubičast nakon što je izmena potvrđena */
+.card.chg-seen{background:var(--pbg);border-color:var(--pbd);cursor:pointer}
+.card.chg-seen:hover{box-shadow:0 4px 12px rgba(103,65,217,.16);transform:translateY(-1px)}
+
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.c-vp{font:700 13px/1.2 "Space Grotesk",system-ui,sans-serif;color:var(--mut);letter-spacing:.2px}
+.c-firm{font:700 15px/1.25 "Space Grotesk",system-ui,sans-serif;color:var(--ink);margin-top:3px;word-break:break-word}
+.c-firm.loading{color:var(--mut);font-weight:600;font-size:13px;font-style:italic}
+.badge{flex:0 0 auto;padding:4px 9px;border-radius:7px;font-size:12px;font-weight:700;white-space:nowrap}
+.card.unver .badge{background:#ffe8cc;color:var(--warn);border:1px solid #ffc078}
+.card.ver .badge{background:#c3fae8;color:var(--ok);border:1px solid #63e6be}
+.card.chg-new .badge{background:#ffc9c9;color:var(--red);border:1px solid #ff8787}
+.card.chg-txt .badge{background:#d0ebff;color:var(--blu);border:1px solid #74c0fc}
+.card.chg-seen .badge{background:#e5dbff;color:var(--pur);border:1px solid #b197fc}
+.c-sub{font-size:12px;color:var(--mut);border-top:1px solid rgba(11,15,28,.08);padding-top:7px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.diff-hint{font-weight:700;font-size:11px}
+.card.chg-new .diff-hint{color:var(--red)}
+.card.chg-txt .diff-hint{color:var(--blu)}
+.card.chg-seen .diff-hint{color:var(--pur)}
+
+.empty{text-align:center;padding:28px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--mut)}
+.err{background:var(--rbg);color:var(--red);border:1px solid #ffa8a8;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;margin-top:10px}
+
+.modal{position:fixed;inset:0;z-index:30;background:rgba(5,10,30,.58);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal.hide,.hide{display:none!important}
+.modal .box{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:420px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.modal.wide .box{max-width:860px;max-height:90vh;display:flex;flex-direction:column}
+.modal h2{margin:0 0 6px;font-size:19px}
+.modal p{margin:0 0 12px;font-size:14px;color:var(--mut)}
+.modal input{width:100%;height:46px;border:2px solid var(--line);border-radius:8px;padding:0 12px;font-size:16px;margin-bottom:10px}
+.modal input:focus{outline:none;border-color:var(--co)}
+.key-link{background:none;border:0;color:var(--mut);text-decoration:underline;font-size:12px;cursor:pointer;padding:0}
+
+.diff-body{overflow:auto;padding-right:4px;margin:10px 0 12px;flex:1 1 auto}
+.diff-meta{background:#f4f6fb;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+.pdf-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#eef2fc;border:1px solid #c9d4f2;border-radius:10px;padding:8px 10px;margin-bottom:12px}
+.pdf-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.btn-pdf{height:38px;padding:0 13px;border-radius:8px;border:1.5px solid var(--co);background:#fff;color:var(--co);font:700 13px "Space Grotesk",system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn-pdf.active{background:var(--co);color:#fff}
+.btn-pdf:disabled{opacity:.45;cursor:not-allowed}
+.pdf-ext{font-size:12px;font-weight:700;color:var(--co);text-decoration:underline}
+.pdf-viewer-box{border:1px solid var(--line);border-radius:10px;background:#eef1f7;padding:10px;margin-top:10px}
+.pdf-viewer-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--ink)}
+.btn-close-pdf{border:1px solid #cbd5e1;background:#fff;color:var(--ink);border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.pdf-pages{display:flex;flex-direction:column;gap:10px;align-items:center;max-height:420px;overflow:auto}
+.pdf-page-wrap{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12);border-radius:4px;overflow:hidden;max-width:100%}
+.pdf-page-wrap canvas{display:block;max-width:100%;height:auto}
+
+.diff-sec{margin-bottom:14px}
+.diff-sec h3{margin:0 0 8px;font-size:15px}
+.diff-item{border-radius:9px;padding:9px 12px;margin-bottom:7px;font-size:14px;border:1px solid transparent}
+.diff-add{background:#e3f6ea;border-color:#74c69d;color:#085c31}
+.diff-rem{background:#ffe3e3;border-color:#ffa8a8;color:#9b1c1c}
+.diff-chg{background:#fff4e6;border-color:#ffd8a8;color:#8c4600}
+.diff-none{background:#f8f9fa;border-color:#dee2e6;color:var(--mut);font-size:13px}
+
+.modal-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:720px){.modal-actions{grid-template-columns:1fr}}
+.btn-confirm{height:46px;padding:0 14px;border:0;border-radius:9px;background:var(--pur);color:#fff;font:700 14px "Space Grotesk",system-ui,sans-serif;cursor:pointer}
+.btn-confirm:hover{filter:brightness(.95)}
+.btn-false-alarm{height:46px;padding:0 14px;border:2px solid var(--okbd);border-radius:9px;background:var(--okbg);color:var(--ok);font:700 14px "Space Grotesk",system-ui,sans-serif;cursor:pointer}
+.btn-false-alarm:hover{filter:brightness(.97)}
+.btn-revert{height:46px;padding:0 14px;border:2px solid var(--rbd);border-radius:9px;background:#fff;color:var(--red);font:700 14px "Space Grotesk",system-ui,sans-serif;cursor:pointer}
+.btn-revert:hover{background:var(--rbg)}
+.btn-revert:disabled,.btn-confirm:disabled,.btn-false-alarm:disabled{opacity:.6;cursor:wait}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="row">
+      <div>
+        <h1>Veleprodaja Status · Pregled rezervacija</h1>
+        <div class="sub">Proknjiženo u Logiku — pregled po firmama i izmenama</div>
+      </div>
+      <div class="srv-pill" id="srvPill">
+        <span class="dot" id="srvDot"></span>
+        <span id="srvTxt">Proveravam server…</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="ctrl">
+    <button type="button" class="btn-main" id="loadBtn">↻ Učitaj sa servera</button>
+    <div class="meta-bar">
+      <span id="lastSync">Nije još učitano</span>
+      <span class="logik-st" id="logikInfo"></span>
+      <div class="meta-right">
+        <div class="view-toggle" role="group" aria-label="Režim prikaza kartica">
+          <button type="button" class="view-btn active" id="btnViewCompact">Manji prikaz</button>
+          <button type="button" class="view-btn" id="btnViewFull">Pun prikaz</button>
+        </div>
+        <button type="button" class="key-link" id="chgKeyBtn">Promeni ključ</button>
+      </div>
+    </div>
+    <div class="err hide" id="errBox"></div>
+  </section>
+
+  <section class="summary hide" id="sumBox">
+    <div class="sum-box unver" data-filter="unver" title="Klikni da prvo sortiraš neverifikovane">
+      <div class="sum-num" id="cntUnver">0</div>
+      <div class="sum-lbl">🟧 Neverifikovano</div>
+    </div>
+    <div class="sum-box ver" data-filter="ver" title="Klikni da prvo sortiraš verifikovane">
+      <div class="sum-num" id="cntVer">0</div>
+      <div class="sum-lbl">🟩 Verifikovano</div>
+    </div>
+    <div class="sum-box chg-new" data-filter="chg-new" title="Klikni da prvo sortiraš izmene artikala/količina">
+      <div class="sum-num" id="cntChgNew">0</div>
+      <div class="sum-lbl">🟥 Artikli / količine</div>
+    </div>
+    <div class="sum-box chg-txt" data-filter="chg-txt" title="Klikni da prvo sortiraš tekst/napomenu">
+      <div class="sum-num" id="cntChgTxt">0</div>
+      <div class="sum-lbl">🟦 Tekst / napomena</div>
+    </div>
+    <div class="sum-box chg-seen" data-filter="chg-seen" title="Klikni da prvo sortiraš potvrđene promene">
+      <div class="sum-num" id="cntChgSeen">0</div>
+      <div class="sum-lbl">🟪 Promenjen (potvrđeno)</div>
+    </div>
+  </section>
+
+  <div class="filter-bar" id="filterBar">
+    <span id="filterTxt">Prikaz filtera</span>
+    <button type="button" class="btn-clear-filter" id="clearFilterBtn">✕ Vrati podrazumevani redosled</button>
+  </div>
+
+  <section id="listWrap">
+    <div class="empty">Pritisni <b>„Učitaj sa servera”</b> da vidiš VP rezervacije.</div>
+  </section>
+</main>
+
+<div class="modal hide" id="keyModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <h2>Pristupni ključ</h2>
+    <p id="keyMsg">Unesi ključ za pregled VP rezervacija. Pamti se na ovom uređaju.</p>
+    <input type="password" id="keyIn" autocomplete="off" placeholder="Unesi ključ…">
+    <button type="button" class="btn-main" id="keySave">Sačuvaj i učitaj</button>
+  </div>
+</div>
+
+<div class="modal wide hide" id="diffModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <h2 id="diffTitle">Razlika u rezervaciji</h2>
+    <div class="diff-meta" id="diffMeta"></div>
+    <div class="pdf-bar">
+      <div class="pdf-tabs">
+        <button type="button" class="btn-pdf" id="btnPdfInitial">📄 Početni PDF</button>
+        <button type="button" class="btn-pdf" id="btnPdfNew">📄 Novi PDF</button>
+      </div>
+      <a class="pdf-ext hide" id="pdfExternalLink" target="_blank" rel="noopener">Otvori izabrani PDF u novom tabu ↗</a>
+    </div>
+    <div class="diff-body" id="diffBody"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-revert" id="btnRevert">↩ Vrati prethodno stanje (ostaje 🟥)</button>
+      <button type="button" class="btn-false-alarm" id="btnFalseAlarm">🟢 Lažna uzbuna (nema bitnih izmena)</button>
+      <button type="button" class="btn-confirm" id="btnConfirm">✓ Potvrdi izmenu (prelazi u 🟪 Promenjen)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var LS_KEY = 'ceker:vp_status_key';
+  var LS_CACHE = 'ceker:vp_status_firms_v1';
+  var LS_CONFIRMED = 'ceker:vp_status_confirmed_chg_v1';
+  var LS_FALSE_ALARM = 'ceker:vp_status_false_alarm_v1';
+  var LS_DIFF_KIND = 'ceker:vp_status_diff_kind_v1';
+  var LS_VIEW_MODE = 'ceker:vp_status_view_mode_v1';
+  var LS_ITEMS_CACHE = 'ceker:vp_status_items_v1';
+  var $ = function(id){ return document.getElementById(id); };
+  var currentKey = '';
+  var lastFiles = [];
+  var activeFilter = ''; // '' | 'unver' | 'ver' | 'chg-new' | 'chg-txt' | 'chg-seen'
+  var viewMode = (function(){ try { return localStorage.getItem(LS_VIEW_MODE) === 'full' ? 'full' : 'compact'; } catch(e){ return 'compact'; } })();
+  var itemsCache = loadJson(LS_ITEMS_CACHE, null);
+  var activeModalFile = null;
+  var activeInitialVer = 1;
+  var activeNewVer = 2;
+  var activeBlobUrl = '';
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function getKey(){
+    try { return localStorage.getItem(LS_KEY) || localStorage.getItem('ceker:pedja_key') || ''; } catch(e){ return ''; }
+  }
+  function setKey(k){
+    try { localStorage.setItem(LS_KEY, k); } catch(e){}
+  }
+
+  function loadJson(k, fallbackKey){
+    try {
+      var raw = localStorage.getItem(k);
+      if(!raw && fallbackKey) raw = localStorage.getItem(fallbackKey);
+      return JSON.parse(raw) || {};
+    } catch(e){ return {}; }
+  }
+  function saveJson(k, v){
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){}
+  }
+
+  var firmCache = loadJson(LS_CACHE, 'ceker:pedja_firms_v2');
+  var confirmedChanges = loadJson(LS_CONFIRMED, 'ceker:pedja_confirmed_chg_v1');
+  var falseAlarms = loadJson(LS_FALSE_ALARM, null);
+  var diffKindCache = loadJson(LS_DIFF_KIND, null); // 'critical' | 'text'
+
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+
+  function fmtTime(ts){
+    if(!ts) return '';
+    var d = new Date(ts * 1000);
+    return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '. u ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function dayKey(ts){
+    var d = new Date((ts || 0) * 1000);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function dayLabel(ts){
+    var d = new Date((ts || 0) * 1000);
+    var now = new Date();
+    var yest = new Date(now.getTime() - 86400000);
+    var ds = pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear() + '.';
+    var dk = dayKey(ts);
+    if(dk === dayKey(now.getTime() / 1000)) return 'Danas · ' + ds;
+    if(dk === dayKey(yest.getTime() / 1000)) return 'Juče · ' + ds;
+    var dani = ['Nedelja','Ponedeljak','Utorak','Sreda','Četvrtak','Petak','Subota'];
+    return dani[d.getDay()] + ' · ' + ds;
+  }
+
+  function hasChange(f){
+    return (Number(f.v || 1) > 1) || (Array.isArray(f.hist) && f.hist.length > 0) || Boolean(f.pending);
+  }
+
+  function changeSignature(f){
+    return String(f.v || 1) + '|' + String(f.sha || '');
+  }
+
+  function isFalseAlarm(f){
+    return falseAlarms[f.name] === changeSignature(f);
+  }
+
+  function markFalseAlarm(f){
+    falseAlarms[f.name] = changeSignature(f);
+    delete confirmedChanges[f.name];
+    saveJson(LS_FALSE_ALARM, falseAlarms);
+    saveJson(LS_CONFIRMED, confirmedChanges);
+  }
+
+  function isChangeConfirmed(f){
+    return confirmedChanges[f.name] === changeSignature(f);
+  }
+
+  function confirmChange(f){
+    confirmedChanges[f.name] = changeSignature(f);
+    delete falseAlarms[f.name];
+    saveJson(LS_CONFIRMED, confirmedChanges);
+    saveJson(LS_FALSE_ALARM, falseAlarms);
+  }
+
+  function unconfirmChange(f){
+    delete confirmedChanges[f.name];
+    delete falseAlarms[f.name];
+    saveJson(LS_CONFIRMED, confirmedChanges);
+    saveJson(LS_FALSE_ALARM, falseAlarms);
+  }
+
+  function isVerified(f){
+    return /^verifikovan$/i.test(String(f.logik || '').trim());
+  }
+
+  function getDiffKind(f){
+    return diffKindCache[cacheKeyFor(f)] || '';
+  }
+
+  function setDiffKind(f, kind){
+    if(!kind) return;
+    diffKindCache[cacheKeyFor(f)] = kind;
+    saveJson(LS_DIFF_KIND, diffKindCache);
+  }
+
+  function cardState(f){
+    if(hasChange(f)){
+      if(isFalseAlarm(f)){
+        return isVerified(f) ? 'ver' : 'unver';
+      }
+      if(isChangeConfirmed(f)) return 'chg-seen';
+      if(getDiffKind(f) === 'text') return 'chg-txt';
+      return 'chg-new';
+    }
+    return isVerified(f) ? 'ver' : 'unver';
+  }
+
+  function badgeText(f){
+    var st = cardState(f);
+    if(st === 'chg-new') return '🟥 Artikli / količine';
+    if(st === 'chg-txt') return '🟦 Tekst / napomena';
+    if(st === 'chg-seen') return '🟪 Promenjen';
+    if(st === 'ver') return isFalseAlarm(f) ? '🟩 Verifikovano · lažna uzbuna' : '🟩 Verifikovano';
+    return isFalseAlarm(f) ? '🟧 Neverifikovano · lažna uzbuna' : '🟧 Neverifikovano';
+  }
+
+  function cleanVpTitle(name){
+    return String(name || '').replace(/\.pdf$/i, '').replace(/^VP-/i, 'VP ');
+  }
+
+  function cacheKeyFor(f){
+    return (f.name || '') + '|' + (f.sha || f.v || 1);
+  }
+
+  async function extractPdfPagesItems(arrayBuffer){
+    var doc = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+    var all = [];
+    for(var p = 1; p <= doc.numPages; p++){
+      var page = await doc.getPage(p);
+      var vp = page.getViewport({ scale: 1 });
+      var tc = await page.getTextContent();
+      tc.items.forEach(function(it){
+        all.push({
+          s: it.str,
+          x: it.transform[4],
+          y: vp.height - it.transform[5],
+          w: it.width || 0,
+          p: p
+        });
+      });
+    }
+    return all;
+  }
+
+  function parseVpPdf(items){
+    var words = [];
+    for(var idx = 0; idx < items.length; idx++){
+      var it = items[idx];
+      var s = it.s;
+      if(!s || !s.trim()) continue;
+      var n = s.length, cw = it.w && n ? it.w / n : 4;
+      var re = /\S+/g, m;
+      while((m = re.exec(s))){
+        words.push({ s: m[0], x: it.x + m.index * cw, y: it.y + it.p * 5000, rawY: it.y, p: it.p });
+      }
+    }
+    var norm = function(t){ return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+    var titleW = words.find(function(w){ return /^rezervacij/i.test(norm(w.s)); });
+    var hK = words.find(function(w){ return /^kol\.?$/i.test(norm(w.s)); });
+    var iz = words.find(function(w){ return /^izdavanja$/i.test(norm(w.s)); });
+    var ty = titleW ? titleW.y : (hK ? hK.y - 20 : 5220);
+    var top = iz ? iz.y - 6 : ty - 120;
+
+    var kupac = '', adresa = '';
+    try {
+      var L = [];
+      words
+        .filter(function(w){ return w.p === 1 && w.y >= top && w.y < ty - 4 && w.x < 330; })
+        .sort(function(a, b){ return a.y - b.y || a.x - b.x; })
+        .forEach(function(w){
+          var l = L[L.length - 1];
+          if(l && Math.abs(l.y - w.y) < 3) l.t.push(w.s);
+          else L.push({ y: w.y, t: [w.s] });
+        });
+      var lines = L.map(function(l){ return l.t.join(' ').trim(); }).filter(Boolean);
+      var a = lines.find(function(l){ return /^adresa isporuke/i.test(norm(l)); });
+      if(a) adresa = a.replace(/^adresa isporuke:?\s*/i, '');
+      kupac = lines.find(function(l){
+        return !/^(adresa|pib|mb|datum|mesto)/i.test(norm(l)) && /[a-z]/i.test(l);
+      }) || '';
+    } catch(e){}
+
+    var stavke = [];
+    if(hK){
+      var near = function(re){ return words.find(function(w){ return re.test(norm(w.s)) && Math.abs(w.y - hK.y) < 4; }); };
+      var hM = near(/^mesto$/), hJ = near(/^jed\.?$/), hV = near(/^vrsta$/);
+      var hC = words.filter(function(w){ return /^cena(?:\s+po)?$/i.test(norm(w.s)) && w.x > (hM ? hM.x : 0) && Math.abs(w.y - hK.y) < 4; })
+        .sort(function(a, b){ return a.x - b.x; })[0];
+      var xV = hV ? hV.x : (hJ ? hJ.x - 150 : hK.x - 200);
+      var xJ = hJ ? hJ.x : (hK.x - 25);
+      var kolL = (xJ + hK.x) / 2 + 2;
+      var kolR = hM ? (hK.x + hM.x) / 2 + 4 : hK.x + 40;
+      var mesR = hC ? hC.x - 2 : (hM ? hM.x + 28 : kolR + 60);
+      var endY = words.filter(function(w){ return /^ukupno/.test(norm(w.s)); }).map(function(w){ return w.y; }).sort(function(a, b){ return a - b; })[0];
+      if(endY === undefined) endY = Infinity;
+      var hdrY = new Set(words.filter(function(w){ return /^(kol\.?|mesto|barkod|mere)$/.test(norm(w.s)); }).map(function(w){ return Math.round(w.y); }));
+      var jeIznos = function(s){ return /^\d{1,3}(?:\.\d{3})*,\d{1,2}$/.test(s) || /^\d{1,3}(?:\.\d{3})+$/.test(s) || /^\d+,\d+$/.test(s); };
+      var body = words.filter(function(w){ return w.y > hK.y + 3 && w.y < endY - 2; }).sort(function(a, b){ return a.y - b.y || a.x - b.x; });
+      var rlines = [];
+      body.forEach(function(w){
+        var rl = rlines[rlines.length - 1];
+        if(rl && Math.abs(rl.y - w.y) < 3) rl.w.push(w);
+        else rlines.push({ y: w.y, w: [w] });
+      });
+      var cur = null;
+      rlines.forEach(function(rl){
+        var isHdr = false;
+        hdrY.forEach(function(hy){ if(Math.abs(hy - rl.y) < 12) isHdr = true; });
+        if(isHdr) return;
+        var ws = rl.w.sort(function(a, b){ return a.x - b.x; });
+        var left = ws.filter(function(w){ return w.x < xV - 2; });
+        var name = ws.filter(function(w){ return w.x < xJ - 2 && (w.x >= xV - 2 || !/^\d+$/.test(w.s)); });
+        var kol = ws.filter(function(w){ return w.x >= kolL && w.x < kolR && /^\d+([.,]\d+)?$/.test(w.s); });
+        var mes = ws.filter(function(w){ return w.x >= kolR && w.x < mesR && /[A-Za-z0-9]/.test(w.s) && !jeIznos(w.s); });
+        var leftNums = left.filter(function(w){ return /^\d{1,7}$/.test(w.s); });
+        if(kol.length && leftNums.length){
+          cur = {
+            sifra: leftNums[leftNums.length - 1].s,
+            ean: '',
+            naziv: '',
+            kol: parseFloat(kol[0].s.replace(',', '.')),
+            mesto: []
+          };
+          stavke.push(cur);
+        }
+        if(!cur) return;
+        ws.forEach(function(w){ if(/^\d{8,14}$/.test(w.s) && w.x < xJ && !cur.ean) cur.ean = w.s; });
+        var nm = name.map(function(w){ return w.s; }).join(' ');
+        if(nm) cur.naziv += (cur.naziv ? ' ' : '') + nm;
+        if(mes.length){
+          var t = mes.map(function(w){ return w.s; }).join(' ');
+          cur.mraw = (cur.mraw ? (/,\s*$/.test(cur.mraw) ? cur.mraw + ' ' : cur.mraw + ' ') : '') + t;
+        }
+      });
+      stavke.forEach(function(it){
+        it.naziv = it.naziv.replace(/^\d{8,14}\s*/, '').trim();
+        it.mesto = String(it.mraw || '').split(',').map(function(x){ return x.replace(/\s+/g, '').trim(); }).filter(function(x){ return x && !jeIznos(x); });
+        delete it.mraw;
+      });
+    }
+
+    var pageLines = {};
+    words.forEach(function(w){
+      if(!pageLines[w.p]) pageLines[w.p] = [];
+      var arr = pageLines[w.p];
+      var line = arr.find(function(l){ return Math.abs(l.rawY - w.rawY) < 3.5; });
+      if(line){
+        line.words.push(w);
+      } else {
+        arr.push({ rawY: w.rawY, words: [w] });
+      }
+    });
+    var tekstLinije = [];
+    Object.keys(pageLines).sort(function(a, b){ return Number(a) - Number(b); }).forEach(function(pNum){
+      var lines = pageLines[pNum].sort(function(a, b){ return a.rawY - b.rawY; });
+      lines.forEach(function(l){
+        var txt = l.words.sort(function(a, b){ return a.x - b.x; }).map(function(w){ return w.s; }).join(' ').replace(/\s+/g, ' ').trim();
+        if(txt) tekstLinije.push({ p: Number(pNum), rawY: l.rawY, text: txt });
+      });
+    });
+
+    return { kupac: kupac, adresa: adresa, stavke: stavke, tekstLinije: tekstLinije };
+  }
+
+  async function fetchPdfBuffer(name, key, extraQuery){
+    var url = 'api.php?a=get&n=' + encodeURIComponent(name) + (extraQuery || '');
+    var res = await fetch(url, { headers: { 'X-Kljuc': key }, cache: 'no-store' });
+    if(!res.ok) return null;
+    return await res.arrayBuffer();
+  }
+
+  function buildItemsSummary(parsed){
+    var stavke = (parsed && Array.isArray(parsed.stavke)) ? parsed.stavke : [];
+    var totalKol = stavke.reduce(function(acc, it){
+      var n = Number(it.kol);
+      return acc + (isNaN(n) ? 0 : n);
+    }, 0);
+    var preview = stavke.slice(0, 6).map(function(it){
+      var lbl = (it.sifra ? it.sifra + ' · ' : '') + (it.naziv || 'Artikal');
+      var kolStr = (it.kol != null && !isNaN(Number(it.kol))) ? (' — ' + it.kol + ' kom') : '';
+      var mesStr = (Array.isArray(it.mesto) && it.mesto.length) ? (' [' + it.mesto.join(', ') + ']') : '';
+      return lbl + kolStr + mesStr;
+    });
+    return {
+      count: stavke.length,
+      totalKol: totalKol,
+      preview: preview,
+      more: Math.max(0, stavke.length - preview.length)
+    };
+  }
+
+  async function fetchParsedForFile(f, key){
+    var ck = cacheKeyFor(f);
+    if(itemsCache[ck] && firmCache[ck]){
+      return { kupac: firmCache[ck], summary: itemsCache[ck] };
+    }
+    if(!window.pdfjsLib) return { kupac: firmCache[ck] || '', summary: itemsCache[ck] || null };
+    try {
+      var buf = await fetchPdfBuffer(f.name, key, '');
+      if(!buf) return { kupac: firmCache[ck] || '', summary: itemsCache[ck] || null };
+      var items = await extractPdfPagesItems(buf);
+      var parsed = parseVpPdf(items);
+      if(parsed.kupac){
+        firmCache[ck] = parsed.kupac;
+        saveJson(LS_CACHE, firmCache);
+      }
+      var sum = buildItemsSummary(parsed);
+      itemsCache[ck] = sum;
+      saveJson(LS_ITEMS_CACHE, itemsCache);
+      return { kupac: parsed.kupac || firmCache[ck] || '', summary: sum };
+    } catch(e){
+      return { kupac: firmCache[ck] || '', summary: itemsCache[ck] || null };
+    }
+  }
+
+  async function fetchKupacForFile(f, key){
+    var res = await fetchParsedForFile(f, key);
+    return res.kupac || '';
+  }
+
+  function renderItemsBlockHtml(f){
+    if(viewMode !== 'full') return '';
+    var ck = cacheKeyFor(f);
+    var sum = itemsCache[ck];
+    if(!sum){
+      return '<div class="c-items-box" data-items-for="' + esc(ck) + '"><span class="c-items-mut">⏳ Učitavam stavke i artikle…</span></div>';
+    }
+    if(!sum.count){
+      return '<div class="c-items-box" data-items-for="' + esc(ck) + '"><span class="c-items-mut">Nema prepoznatih stavki u PDF-u</span></div>';
+    }
+    var listHtml = sum.preview.map(function(line){
+      return '<li>' + esc(line) + '</li>';
+    }).join('');
+    if(sum.more > 0){
+      listHtml += '<li class="c-items-mut">… i još ' + sum.more + ' stavki</li>';
+    }
+    var kolTxt = sum.totalKol ? (' · ukupno ' + sum.totalKol + ' kom') : '';
+    return '<div class="c-items-box" data-items-for="' + esc(ck) + '">' +
+      '<div class="c-items-hdr"><span>Stavki: ' + sum.count + esc(kolTxt) + '</span></div>' +
+      '<ul class="c-items-list">' + listHtml + '</ul>' +
+    '</div>';
+  }
+
+  function computeDiff(oldP, newP){
+    var norm = function(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+    var critical = [];
+    var minorNotes = [];
+
+    if((oldP.kupac || '') !== (newP.kupac || '')){
+      critical.push({ type: 'chg', text: 'KUPAC / FIRMA: "' + (oldP.kupac || '—') + '" → "' + (newP.kupac || '—') + '"' });
+    }
+
+    var keyOf = function(it, idx){ return (it.sifra || it.ean || it.naziv || ('#' + idx)) + '|' + (it.naziv || ''); };
+    var oldMap = {};
+    (oldP.stavke || []).forEach(function(it, idx){ oldMap[keyOf(it, idx)] = it; });
+    var newMap = {};
+    (newP.stavke || []).forEach(function(it, idx){ newMap[keyOf(it, idx)] = it; });
+
+    Object.keys(newMap).forEach(function(k){
+      var ni = newMap[k];
+      var oi = oldMap[k];
+      var label = (ni.sifra ? ni.sifra + ' · ' : '') + (ni.naziv || 'Artikal');
+      if(!oi){
+        critical.push({ type: 'add', text: 'NOVI ARTIKAL: ' + label + ' — kol: ' + ni.kol + (ni.mesto.length ? ' (mesto: ' + ni.mesto.join(', ') + ')' : '') });
+      } else {
+        if(oi.kol !== ni.kol){
+          critical.push({ type: 'chg', text: 'PROMENJENA KOLIČINA: ' + label + ' — bilo ' + oi.kol + ' → sada ' + ni.kol });
+        }
+        var om = (oi.mesto || []).join(', ');
+        var nm = (ni.mesto || []).join(', ');
+        if(om !== nm){
+          minorNotes.push({ type: 'chg', text: 'Mesto na stavci (' + label + '): "' + (om || '—') + '" → "' + (nm || '—') + '"' });
+        }
+      }
+    });
+
+    Object.keys(oldMap).forEach(function(k){
+      if(!newMap[k]){
+        var oi = oldMap[k];
+        var label = (oi.sifra ? oi.sifra + ' · ' : '') + (oi.naziv || 'Artikal');
+        critical.push({ type: 'rem', text: 'IZBAČEN ARTIKAL: ' + label + ' (bilo ' + oi.kol + ' kom)' });
+      }
+    });
+
+    if((oldP.adresa || '') !== (newP.adresa || '')){
+      minorNotes.push({ type: 'chg', text: 'Adresa isporuke: "' + (oldP.adresa || '—') + '" → "' + (newP.adresa || '—') + '"' });
+    }
+
+    var ignoreLine = function(t){
+      var s = norm(t);
+      if(!s) return true;
+      if(/^(strana|page)\s*\d+/i.test(s)) return true;
+      if(/^datum\s+stampe/i.test(s)) return true;
+      return false;
+    };
+
+    var oldLines = (oldP.tekstLinije || []).map(function(x){ return x.text; }).filter(function(t){ return !ignoreLine(t); });
+    var newLines = (newP.tekstLinije || []).map(function(x){ return x.text; }).filter(function(t){ return !ignoreLine(t); });
+
+    var noteRe = /(trebovanj|porudzbenic|napomen|spojit|paket|izmen|storn|kurir|bex|adresa|rok|isporuk)/i;
+    var oldNotes = oldLines.filter(function(t){ return noteRe.test(norm(t)); });
+    var newNotes = newLines.filter(function(t){ return noteRe.test(norm(t)); });
+
+    newNotes.forEach(function(nt){
+      if(oldNotes.indexOf(nt) === -1){
+        minorNotes.push({ type: 'chg', text: 'Napomena / tekst (novo): ' + nt });
+      }
+    });
+
+    oldNotes.forEach(function(ot){
+      if(newNotes.indexOf(ot) === -1){
+        minorNotes.push({ type: 'rem', text: 'Napomena / tekst (ranije): ' + ot });
+      }
+    });
+
+    return { critical: critical, minorNotes: minorNotes };
+  }
+
+  function clearBlobUrl(){
+    if(activeBlobUrl){
+      try { URL.revokeObjectURL(activeBlobUrl); } catch(e){}
+      activeBlobUrl = '';
+    }
+  }
+
+  function ensurePdfViewerContainer(){
+    var box = $('pdfViewerBox');
+    if(!box){
+      box = document.createElement('div');
+      box.id = 'pdfViewerBox';
+      box.className = 'pdf-viewer-box hide';
+      box.innerHTML =
+        '<div class="pdf-viewer-top">' +
+          '<span id="pdfViewerLabel">PDF pregled</span>' +
+          '<button type="button" class="btn-close-pdf" id="btnClosePdf">✕ Zatvori PDF</button>' +
+        '</div>' +
+        '<div class="pdf-pages" id="pdfPages"></div>';
+      $('diffBody').insertAdjacentElement('afterbegin', box);
+      $('btnClosePdf').addEventListener('click', function(){
+        box.classList.add('hide');
+        $('btnPdfInitial').classList.remove('active');
+        $('btnPdfNew').classList.remove('active');
+      });
+    }
+    return box;
+  }
+
+  async function renderPdfPagesIntoCanvas(buf, labelText, queryVer){
+    var box = ensurePdfViewerContainer();
+    var pagesWrap = $('pdfPages');
+    $('pdfViewerLabel').textContent = labelText;
+    pagesWrap.innerHTML = '<div class="diff-none">⏳ Renderujem stranice PDF-a…</div>';
+    box.classList.remove('hide');
+
+    clearBlobUrl();
+    var blob = new Blob([buf], { type: 'application/pdf' });
+    activeBlobUrl = URL.createObjectURL(blob);
+    var ext = $('pdfExternalLink');
+    ext.href = activeBlobUrl;
+    ext.classList.remove('hide');
+
+    if(!window.pdfjsLib){
+      pagesWrap.innerHTML = '<div class="diff-none">PDF.js nije učitan — koristi dugme <b>„Otvori izabrani PDF u novom tabu”</b> iznad.</div>';
+      return;
+    }
+
+    try {
+      var pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+      pagesWrap.innerHTML = '';
+      for(var p = 1; p <= pdfDoc.numPages; p++){
+        var page = await pdfDoc.getPage(p);
+        var viewport = page.getViewport({ scale: 1.35 });
+        var wrap = document.createElement('div');
+        wrap.className = 'pdf-page-wrap';
+        var canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        var ctx = canvas.getContext('2d');
+        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+        wrap.appendChild(canvas);
+        pagesWrap.appendChild(wrap);
+      }
+    } catch(e){
+      pagesWrap.innerHTML = '<div class="diff-rem">Nije uspelo renderovanje PDF-a u prozoru. Klikni <b>„Otvori izabrani PDF u novom tabu”</b> iznad.</div>';
+    }
+  }
+
+  async function showPdfVersion(which){
+    if(!activeModalFile) return;
+    var isInitial = (which === 'initial');
+    var ver = isInitial ? activeInitialVer : activeNewVer;
+    var label = isInitial
+      ? ('Početni PDF (v' + ver + ') · ' + cleanVpTitle(activeModalFile.name))
+      : ('Novi PDF (v' + ver + ') · ' + cleanVpTitle(activeModalFile.name));
+    var q = isInitial ? ('&v=' + encodeURIComponent(ver)) : '';
+
+    $('btnPdfInitial').classList.toggle('active', isInitial);
+    $('btnPdfNew').classList.toggle('active', !isInitial);
+
+    var buf = await fetchPdfBuffer(activeModalFile.name, currentKey, q);
+    if(!buf && !isInitial){
+      buf = await fetchPdfBuffer(activeModalFile.name, currentKey, '&v=' + encodeURIComponent(ver));
+    }
+    if(!buf){
+      var box = ensurePdfViewerContainer();
+      $('pdfViewerLabel').textContent = label;
+      $('pdfPages').innerHTML = '<div class="diff-rem">PDF verzija v' + esc(ver) + ' nije pronađena na serveru.</div>';
+      box.classList.remove('hide');
+      return;
+    }
+    await renderPdfPagesIntoCanvas(buf, label, q);
+  }
+
+  async function openDiffModal(f){
+    activeModalFile = f;
+    clearBlobUrl();
+    $('pdfExternalLink').classList.add('hide');
+    $('btnPdfInitial').classList.remove('active');
+    $('btnPdfNew').classList.remove('active');
+
+    var prevHist = Array.isArray(f.hist) && f.hist.length ? f.hist[f.hist.length - 1] : null;
+    activeInitialVer = prevHist ? Number(prevHist.v || 1) : Math.max(1, (Number(f.v) || 2) - 1);
+    activeNewVer = Number(f.v || 2);
+
+    $('btnPdfInitial').textContent = '📄 Početni PDF (v' + activeInitialVer + ')';
+    $('btnPdfNew').textContent = '📄 Novi PDF (v' + activeNewVer + ')';
+
+    $('diffTitle').textContent = 'Razlika · ' + cleanVpTitle(f.name) + (firmCache[cacheKeyFor(f)] ? ' — ' + firmCache[cacheKeyFor(f)] : '');
+    $('diffMeta').innerHTML =
+      '<span>Novi (trenutni): <b>v' + esc(activeNewVer) + '</b> (' + esc(fmtTime(f.t)) + (f.ko ? ' · ' + esc(f.ko) : '') + ')</span>' +
+      '<span>Početni / prethodni: <b>v' + esc(activeInitialVer) + '</b>' + (prevHist && prevHist.t ? ' (' + esc(fmtTime(prevHist.t)) + ')' : '') + '</span>';
+
+    $('diffBody').innerHTML = '<div class="diff-none">⏳ Upoređujem početni PDF (v' + esc(activeInitialVer) + ') i novi PDF (v' + esc(activeNewVer) + ')…</div>';
+    $('diffModal').classList.remove('hide');
+
+    try {
+      var [newBuf, oldBuf] = await Promise.all([
+        fetchPdfBuffer(f.name, currentKey, ''),
+        fetchPdfBuffer(f.name, currentKey, '&v=' + encodeURIComponent(activeInitialVer))
+      ]);
+
+      if(!newBuf){
+        $('diffBody').innerHTML = '<div class="diff-rem">Nije moguće učitati novi PDF sa servera.</div>';
+        return;
+      }
+
+      var newParsed = parseVpPdf(await extractPdfPagesItems(newBuf));
+      if(newParsed.kupac){
+        firmCache[cacheKeyFor(f)] = newParsed.kupac;
+        saveJson(LS_CACHE, firmCache);
+        renderFiles(lastFiles, currentKey);
+      }
+
+      if(!oldBuf){
+        $('diffBody').innerHTML =
+          '<div class="diff-sec"><h3>Stanje u novom PDF-u (v' + esc(activeNewVer) + ')</h3>' +
+          '<div class="diff-none">Arhivirani početni PDF (v' + esc(activeInitialVer) + ') nije pronađen na serveru, ali rezervacija ima novu verziju v' + esc(activeNewVer) + '.</div>' +
+          '<div class="diff-item diff-chg">Kupac: <b>' + esc(newParsed.kupac || '—') + '</b> · Ukupno stavki: <b>' + newParsed.stavke.length + '</b></div></div>';
+        return;
+      }
+
+      var oldParsed = parseVpPdf(await extractPdfPagesItems(oldBuf));
+      var diffRes = computeDiff(oldParsed, newParsed);
+      var crit = diffRes.critical || [];
+      var minor = diffRes.minorNotes || [];
+      setDiffKind(f, crit.length ? 'critical' : 'text');
+      renderFiles(lastFiles, currentKey);
+
+      var html = '<div class="diff-sec"><h3>🚩 Bitne izmene (artikli, količine i kupac) · v' + esc(activeInitialVer) + ' → v' + esc(activeNewVer) + '</h3>';
+      if(!crit.length){
+        html += '<div class="diff-none"><b>Nema promena u artiklima, količinama ni kupcu.</b> Ako je promena samo u napomeni/tekstu, klikni <b>„Lažna uzbuna”</b> da ne diže crvenu zastavu.</div>';
+      } else {
+        crit.forEach(function(d){
+          var cls = d.type === 'add' ? 'diff-add' : (d.type === 'rem' ? 'diff-rem' : 'diff-chg');
+          html += '<div class="diff-item ' + cls + '">' + esc(d.text) + '</div>';
+        });
+      }
+      html += '</div>';
+
+      if(minor.length){
+        html += '<div class="diff-sec"><h3 style="color:var(--mut)">Ostale tekstualne / napomene razlike (van artikala i količina)</h3>';
+        minor.forEach(function(m){
+          html += '<div class="diff-none" style="margin-bottom:6px">' + esc(m.text) + '</div>';
+        });
+        html += '</div>';
+      }
+
+      $('diffBody').innerHTML = html;
+    } catch(e){
+      $('diffBody').innerHTML = '<div class="diff-rem">Greška pri poređenju PDF-ova: ' + esc(e.message || 'nepoznata greška') + '</div>';
+    }
+  }
+
+  function closeDiffModal(){
+    clearBlobUrl();
+    activeModalFile = null;
+    $('diffModal').classList.add('hide');
+  }
+
+  function showErr(msg){
+    var box = $('errBox');
+    if(!msg){ box.classList.add('hide'); box.textContent = ''; return; }
+    box.textContent = msg;
+    box.classList.remove('hide');
+  }
+
+  function openKeyModal(msg){
+    $('keyMsg').textContent = msg || 'Unesi ključ za pregled VP rezervacija. Pamti se na ovom uređaju.';
+    $('keyIn').value = '';
+    $('keyModal').classList.remove('hide');
+    setTimeout(function(){ $('keyIn').focus(); }, 50);
+  }
+
+  function closeKeyModal(){
+    $('keyModal').classList.add('hide');
+  }
+
+  function checkPing(){
+    return fetch('api.php?a=ping', { cache: 'no-store' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if(j && j.ok){
+          $('srvDot').className = 'dot ok';
+          $('srvTxt').textContent = 'Server aktivan';
+          return true;
+        }
+        throw new Error();
+      })
+      .catch(function(){
+        $('srvDot').className = 'dot bad';
+        $('srvTxt').textContent = 'Server nedostupan';
+        return false;
+      });
+  }
+
+  function renderSrce(srce){
+    var el = $('logikInfo');
+    if(!srce || !srce.t){ el.textContent = ''; return; }
+    var now = Date.now() / 1000;
+    var kasni = srce.sledeci ? (now > srce.sledeci + 15 * 60) : (now > srce.t + 40 * 60);
+    var d = new Date(srce.t * 1000);
+    var hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    var danas = d.toDateString() === new Date().toDateString();
+    el.style.color = kasni ? '#c92a2a' : '#0a8a4a';
+    el.textContent = (kasni ? '🔴' : '🟢') + ' Logik osvežen ' + (danas ? '' : '(starije) ') + hm;
+  }
+
+  async function classifyChangeForFile(f, key){
+    var ck = cacheKeyFor(f);
+    if(!hasChange(f) || diffKindCache[ck]) return;
+    try {
+      var prevHist = Array.isArray(f.hist) && f.hist.length ? f.hist[f.hist.length - 1] : null;
+      var initVer = prevHist ? Number(prevHist.v || 1) : Math.max(1, (Number(f.v) || 2) - 1);
+      var [newBuf, oldBuf] = await Promise.all([
+        fetchPdfBuffer(f.name, key, ''),
+        fetchPdfBuffer(f.name, key, '&v=' + encodeURIComponent(initVer))
+      ]);
+      if(!newBuf) return;
+      var newParsed = parseVpPdf(await extractPdfPagesItems(newBuf));
+      if(newParsed.kupac && !firmCache[ck]){
+        firmCache[ck] = newParsed.kupac;
+        saveJson(LS_CACHE, firmCache);
+      }
+      if(!oldBuf){
+        setDiffKind(f, 'critical');
+        return;
+      }
+      var oldParsed = parseVpPdf(await extractPdfPagesItems(oldBuf));
+      var dr = computeDiff(oldParsed, newParsed);
+      var kind = (dr.critical && dr.critical.length) ? 'critical' : 'text';
+      setDiffKind(f, kind);
+      var cardEl = document.querySelector('[data-vp-file="' + CSS.escape(f.name) + '"]');
+      if(cardEl && !isFalseAlarm(f) && !isChangeConfirmed(f)){
+        var nextSt = kind === 'text' ? 'chg-txt' : 'chg-new';
+        cardEl.classList.remove('chg-new', 'chg-txt', 'chg-seen', 'ver', 'unver');
+        cardEl.classList.add(nextSt);
+        var badgeEl = cardEl.querySelector('.badge');
+        if(badgeEl) badgeEl.textContent = badgeText(f);
+        var hintEl = cardEl.querySelector('.diff-hint');
+        if(hintEl){
+          hintEl.textContent = (kind === 'text' ? 'Samo tekst/napomena · klikni ' : 'Artikli/kol. · klikni ') + '(v' + (f.v || 2) + ')';
+        }
+      }
+      updateSummaryCounts();
+      if(activeFilter === 'chg-new' || activeFilter === 'chg-txt'){
+        renderFiles(lastFiles, currentKey);
+      }
+    } catch(e){}
+  }
+
+  async function resolveMissingFirms(vpList, key){
+    var targets = vpList.filter(function(f){
+      var ck = cacheKeyFor(f);
+      return !firmCache[ck] || (viewMode === 'full' && !itemsCache[ck]) || (hasChange(f) && !diffKindCache[ck]);
+    });
+    if(!targets.length) return;
+    for(var i = 0; i < targets.length; i += 4){
+      var batch = targets.slice(i, i + 4);
+      await Promise.all(batch.map(async function(f){
+        var ck = cacheKeyFor(f);
+        if(!firmCache[ck] || (viewMode === 'full' && !itemsCache[ck])){
+          var pRes = await fetchParsedForFile(f, key);
+          var kupac = pRes.kupac;
+          var el = document.querySelector('[data-firm-for="' + CSS.escape(ck) + '"]');
+          if(el){
+            el.classList.remove('loading');
+            el.textContent = kupac || 'Bez naziva u PDF-u';
+          }
+          var ibox = document.querySelector('[data-items-for="' + CSS.escape(ck) + '"]');
+          if(ibox && viewMode === 'full'){
+            ibox.outerHTML = renderItemsBlockHtml(f);
+          }
+        }
+        if(hasChange(f) && !diffKindCache[ck]){
+          await classifyChangeForFile(f, key);
+        }
+      }));
+    }
+  }
+
+  function updateSummaryCounts(vpList){
+    var list = vpList || (lastFiles || []).filter(function(f){ return /^VP-/i.test(f.name || ''); });
+    var cntUnver = 0, cntVer = 0, cntChgNew = 0, cntChgTxt = 0, cntChgSeen = 0;
+    list.forEach(function(f){
+      var st = cardState(f);
+      if(st === 'chg-new') cntChgNew++;
+      else if(st === 'chg-txt') cntChgTxt++;
+      else if(st === 'chg-seen') cntChgSeen++;
+      else if(st === 'ver') cntVer++;
+      else cntUnver++;
+    });
+    $('cntUnver').textContent = cntUnver;
+    $('cntVer').textContent = cntVer;
+    $('cntChgNew').textContent = cntChgNew;
+    $('cntChgTxt').textContent = cntChgTxt;
+    $('cntChgSeen').textContent = cntChgSeen;
+  }
+
+  function filterLabel(fl){
+    if(fl === 'chg-new') return '🟥 Artikli / količine (nepotvrđeno)';
+    if(fl === 'chg-txt') return '🟦 Tekst / napomena (nepotvrđeno)';
+    if(fl === 'chg-seen') return '🟪 Promenjen (potvrđeno)';
+    if(fl === 'ver') return '🟩 Verifikovano';
+    if(fl === 'unver') return '🟧 Neverifikovano';
+    return '';
+  }
+
+  function syncFilterUi(matchCount){
+    document.querySelectorAll('.sum-box[data-filter]').forEach(function(box){
+      box.classList.toggle('active', activeFilter && box.getAttribute('data-filter') === activeFilter);
+    });
+    var bar = $('filterBar');
+    if(!activeFilter){
+      bar.classList.remove('show');
+      return;
+    }
+    bar.classList.add('show');
+    $('filterTxt').textContent = 'Sortirano prvo: ' + filterLabel(activeFilter) + ' (' + matchCount + ' kom. na vrhu svakog dana)';
+  }
+
+  function applyFilter(fl, shouldScroll){
+    activeFilter = (activeFilter === fl) ? '' : fl;
+    renderFiles(lastFiles, currentKey);
+    if(shouldScroll && activeFilter){
+      var target = $('filterBar') || $('listWrap');
+      if(target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function renderFiles(files, key){
+    lastFiles = files || [];
+    var vp = lastFiles
+      .filter(function(f){ return /^VP-/i.test(f.name || ''); })
+      .sort(function(a, b){ return (b.t || 0) - (a.t || 0); });
+
+    updateSummaryCounts(vp);
+    $('sumBox').classList.remove('hide');
+
+    var matchCount = activeFilter
+      ? vp.filter(function(f){ return cardState(f) === activeFilter; }).length
+      : vp.length;
+
+    syncFilterUi(matchCount);
+
+    if(!vp.length){
+      $('listWrap').innerHTML = '<div class="empty">Trenutno nema VP rezervacija na serveru.</div>';
+      return;
+    }
+
+    var groups = [];
+    if(activeFilter){
+      var matched = vp.filter(function(f){ return cardState(f) === activeFilter; });
+      var rest = vp.filter(function(f){ return cardState(f) !== activeFilter; });
+      if(matched.length){
+        groups.push({
+          k: 'matched-top',
+          label: '★ Prvo: ' + filterLabel(activeFilter) + ' (svi dani)',
+          items: matched
+        });
+      }
+      var rmap = {};
+      rest.forEach(function(f){
+        var dk = dayKey(f.t);
+        if(!rmap[dk]){
+          rmap[dk] = { k: dk, label: dayLabel(f.t), items: [] };
+          groups.push(rmap[dk]);
+        }
+        rmap[dk].items.push(f);
+      });
+    } else {
+      var gmap = {};
+      vp.forEach(function(f){
+        var dk = dayKey(f.t);
+        if(!gmap[dk]){
+          gmap[dk] = { k: dk, label: dayLabel(f.t), items: [] };
+          groups.push(gmap[dk]);
+        }
+        gmap[dk].items.push(f);
+      });
+    }
+
+    var html = '';
+    groups.forEach(function(g){
+      var gUnver = g.items.filter(function(x){ return cardState(x) === 'unver'; }).length;
+      var gVer = g.items.filter(function(x){ return cardState(x) === 'ver'; }).length;
+      var gRed = g.items.filter(function(x){ return cardState(x) === 'chg-new'; }).length;
+      var gBlu = g.items.filter(function(x){ return cardState(x) === 'chg-txt'; }).length;
+      var gPur = g.items.filter(function(x){ return cardState(x) === 'chg-seen'; }).length;
+      var extra = '';
+      if(gRed) extra += ' · 🟥 ' + gRed;
+      if(gBlu) extra += ' · 🟦 ' + gBlu;
+      if(gPur) extra += ' · 🟪 ' + gPur;
+      html += '<div class="day-hdr"><span>' + esc(g.label) + '</span><small>🟧 ' + gUnver + ' · 🟩 ' + gVer + extra + '</small></div>';
+      html += '<div class="cards-grid">';
+
+      g.items.forEach(function(f){
+        var st = cardState(f);
+        var ck = cacheKeyFor(f);
+        var cachedKupac = firmCache[ck];
+        var firmHtml = cachedKupac
+          ? '<div class="c-firm" data-firm-for="' + esc(ck) + '">' + esc(cachedKupac) + '</div>'
+          : '<div class="c-firm loading" data-firm-for="' + esc(ck) + '">Učitavam naziv firme…</div>';
+
+        var hint = '';
+        if(st === 'chg-new') hint = '<span class="diff-hint">Artikli/kol. · klikni (v' + esc(f.v || 2) + ')</span>';
+        else if(st === 'chg-txt') hint = '<span class="diff-hint">Samo tekst/napomena · klikni (v' + esc(f.v || 2) + ')</span>';
+        else if(st === 'chg-seen') hint = '<span class="diff-hint">Klikni za razliku (v' + esc(f.v || 2) + ')</span>';
+        else if(hasChange(f) && isFalseAlarm(f)) hint = '<span class="diff-hint" style="color:var(--mut)">Lažna uzbuna (v' + esc(f.v || 2) + ')</span>';
+
+        var clickableAttr = hasChange(f) ? ' style="cursor:pointer"' : '';
+        html += '<div class="card ' + st + '" data-vp-file="' + esc(f.name) + '"' + clickableAttr + '>' +
+          '<div>' +
+            '<div class="card-top">' +
+              '<div class="c-vp">' + esc(cleanVpTitle(f.name)) + '</div>' +
+              '<span class="badge">' + badgeText(f) + '</span>' +
+            '</div>' +
+            firmHtml +
+            renderItemsBlockHtml(f) +
+          '</div>' +
+          '<div class="c-sub"><span>Stiglo: ' + esc(fmtTime(f.t)) + (f.ko ? ' · ' + esc(f.ko) : '') + '</span>' + hint + '</div>' +
+        '</div>';
+      });
+
+      html += '</div>';
+    });
+
+    $('listWrap').innerHTML = html;
+    resolveMissingFirms(vp, key);
+  }
+
+  $('listWrap').addEventListener('click', function(e){
+    var card = e.target.closest('.card[data-vp-file]');
+    if(!card) return;
+    var fname = card.getAttribute('data-vp-file');
+    var f = lastFiles.find(function(x){ return x.name === fname; });
+    if(f && hasChange(f)){
+      openDiffModal(f);
+    }
+  });
+
+  $('btnPdfInitial').addEventListener('click', function(){ showPdfVersion('initial'); });
+  $('btnPdfNew').addEventListener('click', function(){ showPdfVersion('new'); });
+
+  $('btnFalseAlarm').addEventListener('click', function(){
+    if(!activeModalFile) return;
+    markFalseAlarm(activeModalFile);
+    renderFiles(lastFiles, currentKey);
+    closeDiffModal();
+  });
+
+  $('btnConfirm').addEventListener('click', function(){
+    if(!activeModalFile) return;
+    confirmChange(activeModalFile);
+    renderFiles(lastFiles, currentKey);
+    closeDiffModal();
+  });
+
+  $('btnRevert').addEventListener('click', function(){
+    if(!activeModalFile) return;
+    unconfirmChange(activeModalFile);
+    renderFiles(lastFiles, currentKey);
+    closeDiffModal();
+  });
+
+  $('diffModal').addEventListener('click', function(e){
+    if(e.target === $('diffModal')){
+      renderFiles(lastFiles, currentKey);
+      closeDiffModal();
+    }
+  });
+
+  function loadData(){
+    var key = getKey();
+    currentKey = key;
+    if(!key){
+      openKeyModal();
+      return;
+    }
+    var btn = $('loadBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Učitavam sa servera…';
+    showErr('');
+
+    checkPing();
+
+    fetch('api.php?a=list', {
+      headers: { 'X-Kljuc': key },
+      cache: 'no-store'
+    })
+    .then(function(r){
+      if(r.status === 403){
+        openKeyModal('Pogrešan ključ — unesi ponovo.');
+        throw new Error('Pogrešan pristupni ključ.');
+      }
+      if(!r.ok){
+        return r.json().catch(function(){ return {}; }).then(function(j){
+          throw new Error(j.err || ('Greška servera (' + r.status + ')'));
+        });
+      }
+      return r.json();
+    })
+    .then(function(data){
+      $('srvDot').className = 'dot ok';
+      $('srvTxt').textContent = 'Server povezan';
+      var now = new Date();
+      $('lastSync').textContent = 'Osveženo u ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+      renderSrce(data.srce);
+      renderFiles(data.files, key);
+    })
+    .catch(function(e){
+      showErr(e.message || 'Nije uspelo učitavanje sa servera.');
+    })
+    .finally(function(){
+      btn.disabled = false;
+      btn.textContent = '↻ Učitaj sa servera';
+    });
+  }
+
+  document.querySelectorAll('.sum-box[data-filter]').forEach(function(box){
+    box.addEventListener('click', function(){
+      var fl = box.getAttribute('data-filter');
+      if(fl) applyFilter(fl, true);
+    });
+  });
+
+  $('clearFilterBtn').addEventListener('click', function(){
+    activeFilter = '';
+    renderFiles(lastFiles, currentKey);
+  });
+
+  $('loadBtn').addEventListener('click', loadData);
+  $('chgKeyBtn').addEventListener('click', function(){
+    openKeyModal('Unesi novi ključ za ovaj uređaj:');
+  });
+  $('keySave').addEventListener('click', function(){
+    var k = $('keyIn').value.trim();
+    if(!k) return;
+    setKey(k);
+    closeKeyModal();
+    loadData();
+  });
+  $('keyIn').addEventListener('keydown', function(e){
+    if(e.key === 'Enter') $('keySave').click();
+  });
+
+  function setViewMode(mode){
+    viewMode = (mode === 'full') ? 'full' : 'compact';
+    try { localStorage.setItem(LS_VIEW_MODE, viewMode); } catch(e){}
+    $('btnViewCompact').classList.toggle('active', viewMode === 'compact');
+    $('btnViewFull').classList.toggle('active', viewMode === 'full');
+    if(lastFiles && lastFiles.length){
+      renderFiles(lastFiles, currentKey);
+    }
+  }
+  $('btnViewCompact').classList.toggle('active', viewMode === 'compact');
+  $('btnViewFull').classList.toggle('active', viewMode === 'full');
+  $('btnViewCompact').addEventListener('click', function(){ setViewMode('compact'); });
+  $('btnViewFull').addEventListener('click', function(){ setViewMode('full'); });
+
+  checkPing().then(function(ok){
+    if(ok && getKey()) loadData();
+    else if(!getKey()) openKeyModal();
+  });
+})();
+</script>
+</body>
+</html>

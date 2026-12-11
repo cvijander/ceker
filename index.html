@@ -2148,7 +2148,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v159</span></h1>
+				<h1>Čeker<span class="ver">v160</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5646,6 +5646,9 @@
 						(dan ? "" : "(ne danas) ") +
 						hm(SRCE.t) +
 						(SRCE.sledeci && !kas ? " → ~" + hm(SRCE.sledeci) : "") +
+						(SRCE.poruka && /^⚙/.test(SRCE.poruka) && now - SRCE.t < 180
+							? " · " + esc(SRCE.poruka.slice(0, 40))
+							: "") +
 						(SRCE.poruka && /^⚠/.test(SRCE.poruka)
 							? '<br><span style="font-weight:400;color:#c92a2a">' +
 								esc(SRCE.poruka.slice(0, 90)) +
@@ -5669,6 +5672,12 @@
 						pc = ZAD && ZAD.pc,
 						now = Date.now() / 1000 - ZOFF,
 						naVezi = pc && now - pc.t < 90,
+						// dok LogikUCeker radi prolaz ne pita za zadatke, ali na 60 s javlja „⚙️ radi prolaz“ kroz srce
+						uProlazu =
+							SRCE &&
+							SRCE.t &&
+							/^⚙/.test(SRCE.poruka || "") &&
+							Date.now() / 1000 - SRCE.t < 150,
 						st = "",
 						boja = "var(--mut)";
 					if (z) {
@@ -5692,7 +5701,9 @@
 						'">' +
 						(naVezi
 							? "💻 na vezi"
-							: "💻 nije na vezi" +
+							: uProlazu
+								? "💻 radi prolaz — zadatak kreće posle njega"
+								: "💻 nije na vezi" +
 								(pc ? " (pre " + Math.round((now - pc.t) / 60) + " min)" : "")) +
 						(st ? "<br>" + esc(st.slice(0, 110)) : "") +
 						"</small>" +

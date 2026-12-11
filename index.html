@@ -1799,6 +1799,14 @@
 				background: #fff3bf;
 				color: #8a6d00;
 			}
+			.vis.v-pojas {
+				background: #e3fafc;
+				color: #0b7285;
+			}
+			.vis.v-dopuna {
+				background: #f3d9fa;
+				color: #862e9c;
+			}
 			.vis.v-dole {
 				background: #e7f5ff;
 				color: #1864ab;
@@ -2077,7 +2085,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v149</span></h1>
+				<h1>Čeker<span class="ver">v150</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5439,11 +5447,10 @@
 					if (ra) {
 						var an = +ra[1],
 							ad = an % 10;
-						if (an >= 151 && an <= 184 && ad >= 1 && ad <= 4) return G4[ad - 1];
-						if (an >= 185 && an <= 198) return "gore"; // dopuna, skroz gore
-						// RA11–144: x1 glava, x2 ruka (gornja), x3 ruka (donja), x4 dole
-						if (an >= 11 && an <= 144 && ad >= 1 && ad <= 4)
-							return ["glava", "ruka", "ruka", "dole"][ad - 1];
+						// ceo RA (11–184) isti: x1 gore · x2 ruka · x3 pojas · x4 dole; RA185–198 dopuna (velike merdevine)
+						if (an >= 185 && an <= 198) return "dopuna";
+						if (an >= 11 && an <= 184 && ad >= 1 && ad <= 4)
+							return ["gore", "ruka", "pojas", "dole"][ad - 1];
 						return "";
 					}
 					var rb = /^RB\s*-?\s*(\d+)$/i.exec(L);
@@ -5483,7 +5490,9 @@
 									gore: "⬆ gore",
 									glava: "🙂 glava",
 									ruka: "✋ ruka",
+									pojas: "🫳 pojas",
 									dole: "⬇ dole",
+									dopuna: "🪜 dopuna",
 								}[v] +
 								(pol ? " · " + pol : "") +
 								"</span>"

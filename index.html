@@ -254,6 +254,32 @@
 					display: inline-block;
 					width: auto;
 				}
+				/* v163: zaglavlja (korpa, tura, prolaz) tanka i u punom prikazu — da se vide 2–3 artikla */
+				.tura {
+					padding: 5px 10px !important;
+					font-size: 15px !important;
+					margin: 6px 0 3px !important;
+					display: flex;
+					align-items: center;
+					gap: 6px;
+					flex-wrap: wrap;
+				}
+				.tura small {
+					display: inline !important;
+					margin: 0 !important;
+					font-size: 11px !important;
+					flex: 1 1 auto;
+				}
+				.rh {
+					padding: 3px 10px !important;
+					font-size: 14px !important;
+					margin: 5px 0 3px !important;
+				}
+				.kcmini {
+					padding: 4px 10px !important;
+					font-size: 13px !important;
+					margin: 4px 0 !important;
+				}
 				/* dugmad na kartici se skupe da stanu i kad je tekst na PDA uvećan */
 				.ctl {
 					gap: 4px;
@@ -1442,6 +1468,20 @@
 			.tools .btn.more {
 				margin-left: auto;
 			}
+			#stoBtn {
+				order: -1;
+			}
+			.turaSto {
+				margin-left: auto;
+				border: 0;
+				border-radius: 8px;
+				padding: 5px 10px;
+				background: #fff;
+				color: #a03c06;
+				font: 700 14px Inter, sans-serif;
+				white-space: nowrap;
+				cursor: pointer;
+			}
 			#moreP {
 				background: var(--zone);
 				border-radius: 10px;
@@ -2210,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v162</span></h1>
+				<h1>Čeker<span class="ver">v164</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -3885,7 +3925,7 @@
 				// 🧪 TEST režim (?test): posebna memorija (T~), ništa ne ide na server
 				var TEST = /[?&]test\b/.test(location.search);
 				var LSHARE =
-					/^ceker:(mapa|pda|pun|ime|korpa|kutija|alias|uloga|pak|kolege|slike|slike2|slikeoff|slikeget)$/;
+					/^ceker:(mapa|pda|pun|ime|korpa|kutija|alias|uloga|pak|kolege|slike|slike2|slikeoff|slikeget|zvuk|zez)$/;
 				var LS = TEST
 					? {
 							getItem: function (k) {
@@ -5850,6 +5890,10 @@
 						});
 				}
 				document.addEventListener("click", function (e) {
+					if (e.target.closest("[data-nasto]")) {
+						$("stoBtn").click();
+						return;
+					}
 					var zb = e.target.closest("[data-zad]");
 					if (zb) zadPokreni(zb.dataset.zad);
 					else if (e.target.closest("[data-zadx]")) zadPonisti();
@@ -6883,13 +6927,18 @@
 												prevT = it._tu;
 												var T = RT.ture[it._tu];
 												gh +=
-													'<div class="tura">🧺 Tura ' +
+													'<div class="tura"><span>🧺 Tura ' +
 													(it._tu + 1) +
 													" · " +
 													T.kom +
 													" kom · ≈ " +
 													T.m +
-													" m" +
+													" m</span>" +
+													(it._tu === 0 && S.mode === "get" && korpa().kom
+														? '<button type="button" class="turaSto" data-nasto="1">🧺 Na sto (' +
+															korpa().kom +
+															")</button>"
+														: "") +
 													(T.tip === "kabl"
 														? "<small>kablovi 305 m · 🪜 gornja polica → nosi do HAL 10</small>"
 														: T.tip === "solo"
@@ -7096,7 +7145,73 @@
 				};
 				var ZEZ_KES = {};
 
+				// 🔊 Teme zvuka: klasika (pištanje), zez (mp3 iz zvuk/), retro i zvončići (sintetizovano), moja1/moja2 (tvoji mp3: zvuk/moja1/ok.mp3, fin.mp3, err.mp3, mpDoneto.mp3)
+				var TEME = [
+					["klasika", "🔔 Klasika"],
+					["zez", "🎭 Zezancija"],
+					["retro", "👾 Retro (8-bit)"],
+					["zvonca", "🎐 Zvončići"],
+					["moja1", "🎵 Moja 1"],
+					["moja2", "🎵 Moja 2"],
+				];
+				function tema() {
+					var t = ls.get("ceker:zvuk");
+					if (!t) t = ls.get("ceker:zez") === "off" ? "klasika" : "zez"; // stara podešavanja
+					return TEME.some(function (x) {
+						return x[0] === t;
+					})
+						? t
+						: "klasika";
+				}
+				function mp3Put(kljuc) {
+					var t = tema();
+					if (t === "zez") return ZEZ_FAJLOVI[kljuc];
+					if (t === "moja1" || t === "moja2") return "zvuk/" + t + "/" + kljuc + ".mp3";
+					return "";
+				}
+				// sintetizovane teme: niz [frekvencija, trajanje s, talas]
+				function sintTema(t, kljuc) {
+					var R = {
+						retro: {
+							ok: [[988, 0.07, "square"], [1319, 0.18, "square"]],
+							fin: [[523, 0.1, "square"], [659, 0.1, "square"], [784, 0.1, "square"], [1047, 0.3, "square"]],
+							err: [[330, 0.15, "sawtooth"], [247, 0.15, "sawtooth"], [165, 0.35, "sawtooth"]],
+							mpDoneto: [[523, 0.12, "square"], [659, 0.12, "square"], [784, 0.12, "square"], [1047, 0.12, "square"], [784, 0.12, "square"], [1047, 0.45, "square"]],
+						},
+						zvonca: {
+							ok: [[1568, 0.25, "triangle"]],
+							fin: [[1047, 0.2, "triangle"], [1319, 0.2, "triangle"], [1568, 0.4, "triangle"]],
+							err: [[440, 0.25, "triangle"], [415, 0.45, "triangle"]],
+							mpDoneto: [[1568, 0.18, "triangle"], [1319, 0.18, "triangle"], [1568, 0.18, "triangle"], [2093, 0.6, "triangle"]],
+						},
+					}[t];
+					var niz = R && (R[kljuc] || R[kljuc === "mpDoneto" ? "fin" : "ok"]);
+					if (!niz) return false;
+					try {
+						ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+						var t0 = ac.currentTime + 0.01;
+						niz.forEach(function (n) {
+							var o = ac.createOscillator(),
+								g = ac.createGain();
+							o.type = n[2];
+							o.frequency.value = n[0];
+							g.gain.setValueAtTime(n[2] === "triangle" ? 0.35 : 0.12, t0);
+							g.gain.exponentialRampToValueAtTime(0.001, t0 + n[1]);
+							o.connect(g);
+							g.connect(ac.destination);
+							o.start(t0);
+							o.stop(t0 + n[1] + 0.02);
+							t0 += n[1] * 0.9;
+						});
+						return true;
+					} catch (e) {
+						return false;
+					}
+				}
 				function zezAktivan() {
+					return !!mp3Put("ok");
+				}
+				function stariZezAktivan() {
 					try {
 						if (
 							typeof ls !== "undefined" &&
@@ -7113,7 +7228,7 @@
 
 				function pustiZezMp3(kljuc, rezerva) {
 					if (!zezAktivan()) return false;
-					var putanja = ZEZ_FAJLOVI[kljuc];
+					var putanja = mp3Put(kljuc);
 					if (!putanja) return false;
 					try {
 						var baza = ZEZ_KES[putanja];
@@ -7148,11 +7263,9 @@
 					var ton = function () {
 						ton2(ok, fin);
 					};
-					// svaki uspešan sken = coin, kraj = fin, greška = err (ili zadati ključ, npr. aleluja)
-					var pusteno = pustiZezMp3(
-						kljuc || (!ok ? "err" : fin ? "fin" : "ok"),
-						ton,
-					);
+					// svaki uspešan sken = ok, kraj = fin, greška = err (ili zadati ključ, npr. aleluja) — po izabranoj temi
+					var kk = kljuc || (!ok ? "err" : fin ? "fin" : "ok");
+					var pusteno = sintTema(tema(), kk) || pustiZezMp3(kk, ton);
 					if (!pusteno) ton();
 					try {
 						navigator.vibrate &&
@@ -7187,23 +7300,31 @@
 				function osveziZezDugme() {
 					var b = $("zezBtn");
 					if (!b) return;
-					var on = zezAktivan();
-					b.textContent = on ? "🎭 Zezancija: ON" : "🔕 Zezancija: OFF";
-					b.classList.toggle("ok", on);
+					var t = tema();
+					b.textContent =
+						"🔊 Zvuk: " +
+						TEME.filter(function (x) {
+							return x[0] === t;
+						})[0][1];
 				}
 
 				if ($("zezBtn")) {
 					osveziZezDugme();
 					$("zezBtn").onclick = function () {
-						var sledece = zezAktivan() ? "off" : "on";
-						ls.set("ceker:zez", sledece);
+						var i = TEME.map(function (x) {
+							return x[0];
+						}).indexOf(tema());
+						var nova = TEME[(i + 1) % TEME.length];
+						ls.set("ceker:zvuk", nova[0]);
 						osveziZezDugme();
 						toast(
-							sledece === "on"
-								? "🎭 Zezancija zvukovi uključeni"
-								: "🔕 Vraćeno na obične tonove",
-							sledece === "on" ? "g" : "y",
+							nova[1] +
+								(nova[0].indexOf("moja") === 0
+									? " — mp3 iz zvuk/" + nova[0] + "/ (ako ih nema, čuje se obično pištanje)"
+									: ""),
+							"g",
 						);
+						beep(true, true); // proba: zvuk završetka
 					};
 				}
 				var lastUnknown = null;
@@ -10071,7 +10192,7 @@
 				function lockChip(k) {
 					var m = M(k);
 					if (!m.locked) return "";
-					var kr = ls.get("ceker:pun") !== "1";
+					var kr = true; // v163: uvek kratko (štedi red na PDA)
 					return (
 						'<button type="button" class="lkc" id="ulk">🔒 ' +
 						(kr ? "Zaključano" : "Zaključano za izmene") +

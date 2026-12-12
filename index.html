@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v172</span></h1>
+				<h1>Čeker<span class="ver">v173</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -2961,7 +2961,8 @@
 						.filter((x) => x && !jeIznos(x));
 					delete it.mraw;
 				}
-				var adresa = ""; // v168: bez ovoga parser puca kad u PDF-u nema reda „Adresa isporuke“
+				var adresa = "",
+					kupac = ""; // v168: bez ovoga parser puca kad u PDF-u nema reda „Adresa isporuke“
 				try {
 					const iz = words.find((w) => /^izdavanja$/.test(norm(w.s)));
 					const ty = titleW ? titleW.y : hK.y - 20;
@@ -7305,7 +7306,6 @@
 					}
 				}
 
-				var ac;
 				function beep(ok, fin, jeSken, kljuc) {
 					var ton = function () {
 						ton2(ok, fin);

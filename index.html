@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v173</span></h1>
+				<h1>Čeker<span class="ver">v174</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -9120,15 +9120,27 @@
 					opt.headers = { "X-Kljuc": KEY };
 					return fetch("api.php?a=" + a + (opt.q || ""), opt).then(
 						function (r) {
-							if (r.status === 403) {
-								askKey("Pogrešan ključ — ukucaj ponovo");
-								throw new Error("kljuc");
-							}
-							if (!r.ok)
-								return r.json().then(function (j) {
-									throw new Error(j.err || "greška " + r.status);
-								});
-							return opt.raw ? r.arrayBuffer() : r.json();
+							if (opt.raw && r.ok) return r.arrayBuffer();
+							// v174: server (ili hosting zaštita) nekad vrati HTML stranu umesto JSON-a → jasna poruka sa kodom
+							return r.text().then(function (t) {
+								var j = null;
+								try {
+									j = JSON.parse(t);
+								} catch (e) {}
+								if (r.status === 403 && j) {
+									askKey("Pogrešan ključ — ukucaj ponovo");
+									throw new Error("kljuc");
+								}
+								if (!j)
+									throw new Error(
+										"server je vratio stranu umesto odgovora (kod " +
+											r.status +
+											(/<title>([^<]{1,60})/i.exec(t) ? ": " + /<title>([^<]{1,60})/i.exec(t)[1].trim() : "") +
+											") — probaj ponovo za minut",
+									);
+								if (!r.ok) throw new Error(j.err || "greška " + r.status);
+								return j;
+							});
 						},
 					);
 				}

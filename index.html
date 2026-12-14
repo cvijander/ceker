@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v176</span></h1>
+				<h1>Čeker<span class="ver">v177</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -6007,7 +6007,9 @@
 					}
 					var ks = listKeys();
 					if (uloga() === "vp") ks = ks.filter(isVP);
-					var vpN = ks.filter(tudja).length,
+					var vpN = ks.filter(function (k) {
+							return tudja(k) && !vpGotova(k);
+						}).length,
 						ks0 = ks.filter(function (k) {
 							return !tudja(k);
 						}),
@@ -6089,7 +6091,8 @@
 							s = listStat(k);
 						var qh = qHit(k);
 						if (!qh.ok) return;
-						var sec = tudja(k)
+						// v177: i u pregledu (MP uloga) verifikovane VP idu u posebnu, skupljenu grupu
+						var sec = tudja(k) && !vpGotova(k)
 							? "vp"
 							: vpGotova(k)
 								? "vpok"

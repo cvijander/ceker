@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v175</span></h1>
+				<h1>Čeker<span class="ver">v176</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -3678,6 +3678,14 @@
 					stops.forEach(function (s, si) {
 						s.a.forEach(function (x) {
 							order.push({ i: x.i, loc: x.loc, stop: si });
+						});
+					});
+					// v176: sprat i garaža po broju – na spratu su neparni levo, parni desno, jedan preko puta drugog (1↔2, 3↔4…), pa 1,2,3,4 = jedan prolaz
+					["garaza", "sprat"].forEach(function (z) {
+						rest[z].sort(function (a, b) {
+							var na = (parse(a.loc && a.loc.m) || {}).n,
+								nb = (parse(b.loc && b.loc.m) || {}).n;
+							return (na == null ? 1e9 : na) - (nb == null ? 1e9 : nb);
 						});
 					});
 					["ostalo", "garaza", "sprat"].forEach(function (z) {

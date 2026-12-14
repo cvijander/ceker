@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v177</span></h1>
+				<h1>Čeker<span class="ver">v178</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -4950,6 +4950,33 @@
 					bxT = setTimeout(function () {
 						e.classList.remove("show");
 					}, 1600);
+				}
+				// v178: ručna potvrda na zbirnoj kartici – pokaži SVE kutije, ne samo poslednju
+				function boxFlashVise(lst) {
+					if (S.mode === "get") return;
+					var m = {};
+					lst.forEach(function (x) {
+						var b = boxOf(x.it);
+						if (b) m[b] = (m[b] || 0) + x.n;
+					});
+					var bs = Object.keys(m).sort(function (a, b) {
+						return a - b;
+					});
+					if (!bs.length) return;
+					var e = $("boxf");
+					e.innerHTML =
+						"<small>ručno potvrđeno</small><b>" +
+						bs
+							.map(function (b) {
+								return "K" + b + (m[b] > 1 ? " ×" + m[b] : "");
+							})
+							.join(" · ") +
+						"</b>";
+					e.classList.add("show");
+					clearTimeout(bxT);
+					bxT = setTimeout(function () {
+						e.classList.remove("show");
+					}, 3500);
 				}
 				function jeJakov(k) {
 					var m = M(k);
@@ -7918,13 +7945,14 @@
 								"g",
 							);
 						} else if (S.mode === "raz") {
+							boxFlash(it);
 							S.mode = "prov";
 							F = "chk";
 							autoSto("provera");
 							save();
 							render();
 							beep(true, true);
-							toast("Raspodela gotova! Prebačeno na Proveru.", "g");
+							toast("📦 Poslednje u K" + boxOf(it) + " · Raspodela gotova! Prebačeno na Proveru.", "g");
 						} else if (S.multi) {
 							S.mode = "raz";
 							F = "raz";
@@ -8498,6 +8526,9 @@
 						}
 						if (ga === "all") {
 							if (!op.length) return;
+							var bxL = op.map(function (x) {
+								return { it: x, n: x.kol - x[F] };
+							});
 							op.slice(0, -1).forEach(function (x) {
 								x[F] = x.kol;
 								lg("sken", {
@@ -8511,6 +8542,7 @@
 							});
 							var la = op[op.length - 1];
 							addQty(la, la.kol - la[F]);
+							if (S.mode === "raz" || S.mode === "prov") boxFlashVise(bxL);
 							return;
 						}
 						return;
@@ -8597,7 +8629,7 @@
 						}
 						armNb = null;
 						it.man = true;
-						addQty(it, Math.max(1, it.kol - it.chk));
+						addQty(it, Math.max(1, it.kol - it[F]));
 						return;
 					}
 					if (S.mode === "prov" && it.chk === 0) {

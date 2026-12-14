@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v178</span></h1>
+				<h1>Čeker<span class="ver">v179</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -8844,7 +8844,24 @@
 					var sf = srvFiles[x.f.name];
 					return (sf && sf.t) || (x.f.lastModified || 0) / 1000 || x.i;
 				}
+				// v179: porudžbina se prepoznaje po kupcu (+ oznaka KP/WNC…), ne po rednom broju –
+				// kad kolega izbaci jednu porudžbinu, sve ispod dobiju nov „Br.“, a to nije izmena
+				function porId(it) {
+					var r = String((it && it.rez) || "");
+					if (!/^Br\. \d+ · /.test(r)) return r.split(" · ")[0];
+					return (
+						"K:" +
+						r
+							.replace(/^Br\. \d+ · /, "")
+							.normalize("NFD")
+							.replace(/[\u0300-\u036f]/g, "")
+							.toLowerCase()
+							.replace(/\s+/g, " ")
+							.trim()
+					);
+				}
 				function porKljuc(it) {
+					if (/^Br\. \d+ · /.test(String(it.rez || ""))) return porId(it);
 					return (
 						it.br +
 						"|" +
@@ -10035,7 +10052,7 @@
 						return (
 							it.list +
 							"|" +
-							String(it.rez || "").split(" · ")[0] +
+							porId(it) +
 							"|" +
 							(it.ean || it.sifra)
 						);
@@ -10339,9 +10356,7 @@
 				function diffItems(oldA, newA) {
 					var key = function (it) {
 						return (
-							String(it.rez || "")
-								.split(" · ")[0]
-								.replace(/^(?!Br\. ).*$/, "") +
+							(/^Br\. /.test(String(it.rez || "")) ? porId(it) : "") +
 							"|" +
 							(it.ean || it.sifra)
 						);

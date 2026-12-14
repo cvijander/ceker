@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v174</span></h1>
+				<h1>Čeker<span class="ver">v175</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -3542,7 +3542,9 @@
 				function locate(m) {
 					var c = parse(m);
 					if (!c || !M) return null;
-					var r = null;
+					// v175: RC261–297 su dograđeni na mestu RB0 – fizički u redu RB (prolaz RA / RB), a ne kod ostalog RC
+					var r = c.p === "RC" && c.n >= 261 && c.n <= 297 ? { pt: [31.2, 16.5] } : null;
+					if (!r)
 					(M.rules || []).some(function (x) {
 						if (
 							x.p === c.p &&
@@ -3900,6 +3902,7 @@
 						(y === 2 || y === 5 || y === 10 || y === 14 || y === 17)
 					)
 						return "P" + y;
+					if (y === 16 && x >= 29 && x <= 30) return "P17"; // v175: početak RB reda (RB0–20) je u prolazu RA / RB
 					if (x >= 44) return "D" + (y < 10 ? "g" : "d");
 					if (y >= 15 && x <= 24) return "HAL";
 					if (x >= 11 && x <= 23 && y <= 13) return "VN";

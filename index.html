@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v179</span></h1>
+				<h1>Čeker<span class="ver">v180</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -3544,6 +3544,9 @@
 					if (!c || !M) return null;
 					// v175: RC261–297 su dograđeni na mestu RB0 – fizički u redu RB (prolaz RA / RB), a ne kod ostalog RC
 					var r = c.p === "RC" && c.n >= 261 && c.n <= 297 ? { pt: [31.2, 16.5] } : null;
+					// v180: RD296–302 gornji red od početka RD (296 iznad RD1) ka RD259; RD284–295 dopuna iznad (284 iznad 275, 295 iznad 296)
+					if (!r && c.p === "RD" && c.n >= 296 && c.n <= 302) r = { pt: [29.6 + (c.n - 296) * 1.2, 13] };
+					if (!r && c.p === "RD" && c.n >= 284 && c.n <= 295) r = { pt: [42.4 - (c.n - 284) * 1.16, 13] };
 					if (!r)
 					(M.rules || []).some(function (x) {
 						if (
@@ -5633,15 +5636,22 @@
 					var rt = /^RT\s*-?\s*(\d+)$/i.exec(L);
 					if (rt) return +rt[1] % 2 === 0 || +rt[1] === 21 ? "gore" : "ruka"; // RT21 = početak regala, dopuna za RGU, gore
 					var d1 = /^RD\s*-?\s*(\d+)$/i.exec(L);
-					if (d1 && +d1[1] >= 250) {
-						// RD = isti regal kao RE (4 nivoa): 283/279 gore · 282/278 ruka · 281/277 pojas · 280/276 dole
-						return ["dole", "pojas", "ruka", "gore"][+d1[1] % 4];
+					if (d1) {
+						// v180 (beleške 14.12.): RD = 5 nivoa – dopuna · gore · ruka · pojas · pod
+						var dn = +d1[1];
+						if (dn >= 284 && dn <= 295) return "dopuna"; // gornji red iznad svega (284 iznad 275 … 295 iznad 296)
+						if (dn >= 296 && dn <= 302) return "gore"; // gornji red iznad RD1–30…
+						if (dn >= 256) return ["dole", "pojas", "ruka", "gore"][dn % 4]; // 259/263…283 gore · 256/260…280 pod
+						if (dn >= 103) return ["dole", "dole", "dole", "pojas", "pojas", "pojas", "ruka", "ruka", "ruka"][(dn - 103) % 9]; // 103,112… pod · 106,107,108 kantice dole · 109–111 kantice gore
+						if (dn >= 1) return dn % 6 >= 1 && dn % 6 <= 3 ? "pojas" : "ruka"; // mini police: 1–3 donja, 4–6 gornja polica
 					}
 					var c1 = /^RC\s*-?\s*(\d+)$/i.exec(L);
 					if (c1) {
 						var n = +c1[1];
 						if (n >= 217 && n <= 227)
 							return n === 227 ? "gore" : n === 217 ? "dole" : "";
+						// v180: RC228–260 = leđa RB reda, 3 visine: 228,231…258 gore · 229,232…259 ruka · 230,233…260 dole
+						if (n >= 228 && n <= 260) return ["gore", "ruka", "dole"][n % 3];
 						if (n > 0 && n < 217 && n % 9 === 0) return "gore";
 						// RC261 + RC292–297: produžetak RB reda (gore / ruka / dole); RC262–291 male police u visini ruke
 						if (n === 261) return "gore";

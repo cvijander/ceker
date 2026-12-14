@@ -126,10 +126,10 @@ if ($a === 'list') {
     if (!$m) { $m = ['v' => 1, 'sha' => sha1_file($f), 't' => filemtime($f), 'ko' => '']; $META[$n] = $m; meta_write($metaF, $META); }
     $lk = aktivan_lock($m);
     $pd = $m['pending'] ?? null; if ($pd && !is_file("$dir/cekanje/$n")) $pd = null;
-    $out[] = ['name' => $n, 'size' => filesize($f), 't' => $m['t'], 'v' => $m['v'], 'sha' => $m['sha'], 'ko' => $m['ko'] ?? '', 'lock' => $lk, 'pending' => $pd, 'hist' => $m['hist'] ?? [], 'stanje' => $m['stanje'] ?? null, 'logik' => $m['logik'] ?? null];
+    $out[] = ['name' => $n, 'size' => filesize($f), 't' => $m['t'], 'v' => $m['v'], 'sha' => $m['sha'], 'ko' => $m['ko'] ?? '', 'lock' => $lk, 'pending' => $pd, 'hist' => $m['hist'] ?? [], 'stanje' => $m['stanje'] ?? null, 'logik' => $m['logik'] ?? null, 'lt' => $m['lt'] ?? null];
   }
   usort($out, fn($x, $y) => $y['t'] <=> $x['t']);
-  odgovor(['files' => $out, 'srce' => @json_decode(@file_get_contents("$dir/srce.json"), true), 'zad' => @json_decode(@file_get_contents("$dir/zadatak.json"), true), 'sad' => time()]);
+  odgovor(['files' => $out, 'srce' => @json_decode(@file_get_contents("$dir/srce.json"), true), 'zad' => @json_decode(@file_get_contents("$dir/zadatak.json"), true), 'vpst' => @json_decode(@file_get_contents("$dir/vpstatus.json"), true), 'sad' => time()]);
 }
 
 if ($a === 'get') {
@@ -255,13 +255,15 @@ if ($a === 'status' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   foreach ($st as $f => $v) {
     $f = basename((string)$f);
     if (!isset($META[$f]) || !is_scalar($v)) continue;
-    $META[$f]['logik'] = mb_substr(trim(preg_replace('/[\x00-\x1F<>]+/u', '', (string)$v)), 0, 40); $n++;
+    $META[$f]['logik'] = mb_substr(trim(preg_replace('/[\x00-\x1F<>]+/u', '', (string)$v)), 0, 40); $META[$f]['lt'] = time(); $n++;
   }
   // Ceo Neverifikovan spisak je pregledan: VP koje su bile Neverifikovan, a sad ih nema → verifikovane (spakovane)
   if ($pun) foreach ($META as $f => $m) {
+    if (strncasecmp($f, 'VP-', 3) === 0) $META[$f]['lt'] = time();   // pun spisak = proveren status svih VP
     if (strncasecmp($f, 'VP-', 3) === 0 && !isset($st[$f]) && strcasecmp($m['logik'] ?? '', 'Neverifikovan') === 0) { $META[$f]['logik'] = 'Verifikovan'; $n++; }
   }
   meta_write($metaF, $META);
+  @file_put_contents("$dir/vpstatus.json", json_encode(['t' => time(), 'n' => count($st), 'pun' => $pun ? 1 : 0]));   // kad je status iz Logika poslednji put proveren
   odgovor(['ok' => true, 'n' => $n]);
 }
 

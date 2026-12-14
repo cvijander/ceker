@@ -1139,7 +1139,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
             firmHtml +
             renderItemsBlockHtml(f) +
           '</div>' +
-          '<div class="c-sub"><span>Stiglo: ' + esc(fmtTime(f.t)) + (f.ko ? ' · ' + esc(f.ko) : '') + '</span>' + hint + '</div>' +
+          '<div class="c-sub"><span>Stiglo: ' + esc(fmtTime(f.t)) + (f.ko ? ' · ' + esc(f.ko) : '') + (f.lt ? '<br>Status proveren: ' + esc(fmtTime(f.lt)) : '') + '</span>' + hint + '</div>' +
         '</div>';
       });
 
@@ -1223,7 +1223,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
     })
     .then(function(data){
       $('srvDot').className = 'dot ok';
-      $('srvTxt').textContent = 'Server povezan';
+      $('srvTxt').textContent = data.vpst && data.vpst.t ? 'Status iz Logika: ' + fmtTime(data.vpst.t) : 'Server povezan';
       var now = new Date();
       $('lastSync').textContent = 'Osveženo u ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
       renderSrce(data.srce);

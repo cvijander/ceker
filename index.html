@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v180</span></h1>
+				<h1>Čeker<span class="ver">v181</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5640,7 +5640,7 @@
 						// v180 (beleške 14.12.): RD = 5 nivoa – dopuna · gore · ruka · pojas · pod
 						var dn = +d1[1];
 						if (dn >= 284 && dn <= 295) return "dopuna"; // gornji red iznad svega (284 iznad 275 … 295 iznad 296)
-						if (dn >= 296 && dn <= 302) return "gore"; // gornji red iznad RD1–30…
+						if (dn >= 296 && dn <= 302) return "dopuna"; // red ispod vrha na početku regala – takođe dopuna (14.12.)
 						if (dn >= 256) return ["dole", "pojas", "ruka", "gore"][dn % 4]; // 259/263…283 gore · 256/260…280 pod
 						if (dn >= 103) return ["dole", "dole", "dole", "pojas", "pojas", "pojas", "ruka", "ruka", "ruka"][(dn - 103) % 9]; // 103,112… pod · 106,107,108 kantice dole · 109–111 kantice gore
 						if (dn >= 1) return dn % 6 >= 1 && dn % 6 <= 3 ? "pojas" : "ruka"; // mini police: 1–3 donja, 4–6 gornja polica

@@ -2267,7 +2267,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v190</span></h1>
+				<h1>Čeker<span class="ver">v191</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -7294,6 +7294,7 @@
 					["zez", "🎭 Zezancija"],
 					["retro", "👾 Retro (8-bit)"],
 					["zvonca", "🎐 Zvončići"],
+					["heroj", "🦸 Heroj"],
 					["moja1", "🎵 Moja 1"],
 					["moja2", "🎵 Moja 2"],
 				];
@@ -7320,6 +7321,13 @@
 							fin: [[523, 0.1, "square"], [659, 0.1, "square"], [784, 0.1, "square"], [1047, 0.3, "square"]],
 							err: [[330, 0.15, "sawtooth"], [247, 0.15, "sawtooth"], [165, 0.35, "sawtooth"]],
 							mpDoneto: [[523, 0.12, "square"], [659, 0.12, "square"], [784, 0.12, "square"], [1047, 0.12, "square"], [784, 0.12, "square"], [1047, 0.45, "square"]],
+						},
+						// v191: 🦸 Heroj – originalna „akciona“ fanfara (za Olega)
+						heroj: {
+							ok: [[392, 0.06, "sawtooth"], [523, 0.16, "sawtooth"]],
+							fin: [[392, 0.09, "sawtooth"], [392, 0.09, "sawtooth"], [523, 0.18, "sawtooth"], [659, 0.09, "sawtooth"], [784, 0.4, "sawtooth"]],
+							err: [[294, 0.18, "sawtooth"], [277, 0.18, "sawtooth"], [196, 0.45, "sawtooth"]],
+							mpDoneto: [[392, 0.1, "sawtooth"], [392, 0.1, "sawtooth"], [523, 0.2, "sawtooth"], [659, 0.1, "sawtooth"], [587, 0.1, "sawtooth"], [523, 0.1, "sawtooth"], [659, 0.1, "sawtooth"], [784, 0.2, "sawtooth"], [1047, 0.55, "sawtooth"]],
 						},
 						zvonca: {
 							ok: [[1568, 0.25, "triangle"]],

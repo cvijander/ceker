@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v182</span></h1>
+				<h1>Čeker<span class="ver">v183</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -7538,9 +7538,28 @@
 						.join("");
 					$("link").classList.remove("hide");
 				}
+				// v183: dugačak kod sa transportnog kartona (npr. 8716309135269 + 19 cifara, ili GS1-128 „01“+GTIN) → EAN artikla
+				function eanOk(e) {
+					if (!/^\d{13}$/.test(e)) return false;
+					var s = 0;
+					for (var i = 0; i < 12; i++) s += +e[i] * (i % 2 ? 3 : 1);
+					return (10 - (s % 10)) % 10 === +e[12];
+				}
+				function kartonEan(c) {
+					c = c.replace(/^\]C1/, "");
+					if (!/^\d{16,}$/.test(c)) return null;
+					if (c.slice(0, 2) === "01" && /^0\d{13}$/.test(c.slice(2, 16)) && eanOk(c.slice(3, 16))) return c.slice(3, 16);
+					if (eanOk(c.slice(0, 13))) return c.slice(0, 13);
+					return null;
+				}
 				function onCode(raw, cam) {
 					var c = String(raw).replace(/\s/g, "");
 					if (!c) return;
+					var kc = c.length >= 16 && !ALIAS[c] ? kartonEan(c) : null;
+					if (kc) {
+						toast("📦 Kod sa kartona → EAN " + kc + " (broji se 1 kom)", "y");
+						c = kc;
+					}
 					if (UCI) {
 						uciAdd(c);
 						return;

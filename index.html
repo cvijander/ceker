@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v184</span></h1>
+				<h1>Čeker<span class="ver">v185</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5632,6 +5632,12 @@
 					if (el && +el[1] >= 1) return ["dole", "pojas", "ruka", "gore"][(+el[1] - 1) % 4];
 					// BAT (kolone po 15 kutijica, odozdo): 1,16,31… dole · 15,30,45… vrh → 1–4 dole · 5–8 pojas · 9–12 ruka · 13–15 glava
 					var bt = /^BAT\s*-?\s*(\d+)$/i.exec(L);
+					if (bt && +bt[1] >= 91 && +bt[1] <= 117) {
+						// v185 (mapa 15.12.): BAT91–117 preko puta – kolone po 11 odozdo (91–101, 102–112, 113–117)
+						var b9 = +bt[1],
+							bq = b9 <= 101 ? b9 - 91 : b9 <= 112 ? b9 - 102 : b9 - 113;
+						return bq < 4 ? "dole" : bq < 8 ? "pojas" : "ruka";
+					}
 					if (bt && +bt[1] >= 1) {
 						var bp = (+bt[1] - 1) % 15;
 						return bp < 4 ? "dole" : bp < 8 ? "pojas" : bp < 12 ? "ruka" : "glava";
@@ -5660,7 +5666,7 @@
 						// RC261 + RC292–297: produžetak RB reda (gore / ruka / dole); RC262–291 male police u visini ruke
 						if (n === 261) return "gore";
 						if (n >= 292 && n <= 297) return ["gore", "ruka", "dole"][(n - 292) % 3];
-						if (n >= 262 && n <= 291) return "ruka";
+						if (n >= 262 && n <= 291) return (n - 262) % 10 < 5 ? "ruka" : "dole"; // v185 (mapa 15.12.): 262–266/272–276/282–286 ruka, ostalih 5 u koloni dole
 						return "";
 					}
 					var G4 = ["gore", "glava", "ruka", "dole"],
@@ -5669,6 +5675,7 @@
 					if (rba) {
 						var bn = +rba[1];
 						if (bn < 1 || bn > 81) return "";
+						if (bn === 77) return "dole"; // v185 (mapa 15.12.): 9. kolona počinje red niže – RBA77 je na donjoj polici
 						var rr = ((bn - 1) % 9) + 1;
 						return rr <= 2 ? "glava" : rr <= 5 ? "ruka" : "dole";
 					}

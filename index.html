@@ -2267,7 +2267,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v189</span></h1>
+				<h1>Čeker<span class="ver">v190</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -11943,6 +11943,7 @@
 					var p = ls.get("ceker:pauza"),
 						o = $("pauzaOv");
 					clearInterval(pzT);
+					if (!p || !p.t || p.r !== "jelo") pzBudan(false);
 					if (p === false || p === null) {
 						o.classList.add("hide");
 						o.innerHTML = "";
@@ -11964,8 +11965,25 @@
 						o.classList.remove("hide");
 						return;
 					}
+					// v190: 🍽 Jelo – podsetnik na 25. i 28. minutu (zvuk + vibracija), ekran ostaje upaljen dok traje pauza
+					if (p.r === "jelo") pzBudan(true);
 					var tick = function () {
 						var m = Math.floor((Date.now() - p.t) / 60000);
+						if (p.r === "jelo") {
+							[[25, "a25", 1], [28, "a28", 3]].forEach(function (a) {
+								if (m >= a[0] && !p[a[1]]) {
+									p[a[1]] = 1;
+									ls.set("ceker:pauza", p);
+									for (var i = 0; i < a[2]; i++)
+										setTimeout(function () {
+											beep(true, true);
+										}, i * 1200);
+									try {
+										navigator.vibrate && navigator.vibrate([600, 200, 600, 200, 600]);
+									} catch (e) {}
+								}
+							});
+						}
 						o.innerHTML =
 							"<h2>" +
 							pzLbl(p.r) +
@@ -11973,12 +11991,44 @@
 							hhmm(p.t) +
 							'</div><div class="pz">' +
 							m +
-							' min</div><button class="btn ok2" type="button" data-pz="kraj">▶ Nastavi rad</button><div style="font-size:13px;opacity:.7">Sken barkoda takođe nastavlja.</div>';
+							" min</div>" +
+							(p.r === "jelo"
+								? '<div style="font-size:18px;font-weight:700;' +
+									(m >= 25 ? "color:#ffd43b" : "opacity:.8") +
+									'">' +
+									(m >= 28
+										? "⏰ Još " + Math.max(0, 30 - m) + " min — vreme je!"
+										: m >= 25
+											? "⏰ Pauza ističe za " + (30 - m) + " min"
+											: "🔔 podsetnik na 25. i 28. minutu") +
+									"</div>"
+								: "") +
+							'<button class="btn ok2" type="button" data-pz="kraj">▶ Nastavi rad</button><div style="font-size:13px;opacity:.7">Sken barkoda takođe nastavlja.</div>';
 					};
 					tick();
 					o.classList.remove("hide");
-					pzT = setInterval(tick, 20000);
+					pzT = setInterval(tick, 10000);
 				}
+				var pzWL = null;
+				function pzBudan(da) {
+					try {
+						if (da && !pzWL && navigator.wakeLock)
+							navigator.wakeLock.request("screen").then(function (w) {
+								pzWL = w;
+							}, function () {});
+						if (!da && pzWL) {
+							pzWL.release();
+							pzWL = null;
+						}
+					} catch (e) {}
+				}
+				document.addEventListener("visibilitychange", function () {
+					if (document.visibilityState === "visible") {
+						pzWL = null;
+						var p = ls.get("ceker:pauza");
+						if (p && p.t) pauzaShow();
+					}
+				});
 				function pauzaKraj() {
 					var p = ls.get("ceker:pauza");
 					if (p && p.t) {

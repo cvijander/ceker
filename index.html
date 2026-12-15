@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v187</span></h1>
+				<h1>Čeker<span class="ver">v188</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5638,6 +5638,7 @@
 							bq = b9 <= 101 ? b9 - 91 : b9 <= 112 ? b9 - 102 : b9 - 113;
 						return bq < 4 ? "dole" : bq < 8 ? "pojas" : "ruka";
 					}
+					if (bt && +bt[1] === 0) return "dole"; // v188: BAT0 – nema ga ili je na podu
 					if (bt && +bt[1] >= 1) {
 						var bp = (+bt[1] - 1) % 15;
 						return bp < 4 ? "dole" : bp < 8 ? "pojas" : bp < 12 ? "ruka" : "glava";

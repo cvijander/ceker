@@ -2162,6 +2162,23 @@
 				border-left: 7px solid #f08c00;
 				background: #fff4e6;
 			}
+			/* v189: uloga Veleprodaja – veća imena kupaca i velika lupa */
+			body.vpu .lc .lk {
+				font-size: 25px;
+				font-weight: 800;
+				line-height: 1.2;
+				color: var(--ink, #111);
+			}
+			body.vpu .lc-wrap.vp .lt {
+				font-size: 16px;
+			}
+			.vpq {
+				width: 100%;
+				height: 58px;
+				margin-top: 8px;
+				font-size: 22px;
+				font-weight: 800;
+			}
 			.lc-wrap.vp .lt {
 				color: #c25e00;
 			}
@@ -2250,7 +2267,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v188</span></h1>
+				<h1>Čeker<span class="ver">v189</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -4893,6 +4910,7 @@
 				}
 				function korpaCap() {
 					var v = ls.get("ceker:korpaCap");
+					if (v == null || v === "") v = uloga() === "vp" ? "sve" : 10; // v189: VP donosi sve odjednom
 					return v === "sve" ? 1e9 : parseInt(v, 10) || 10;
 				}
 				function boxSize() {
@@ -6082,6 +6100,7 @@
 						}).length;
 					var dB =
 						'class="btn" type="button" style="flex:1;height:36px;font-size:13px;padding:0 6px;min-width:0"';
+					try { document.body.classList.toggle("vpu", uloga() === "vp"); } catch (e) {}
 					html +=
 						'<div class="dash"><b>Danas: ' +
 						dn +
@@ -6108,6 +6127,9 @@
 								}).length +
 								' nađeno</span><button class="btn bad" type="button" id="dashQx" style="height:36px;font-size:13px">✕ Poništi</button></div>'
 							: "") +
+						(uloga() === "vp" && !S.q
+							? '<button class="btn vpq" type="button" id="dashQ" aria-label="Traži kupca">🔎 Traži kupca</button>'
+							: "") +
 						'<div class="row" style="margin-top:8px;gap:6px">' +
 						"<button " +
 						dB.replace('class="btn"', 'class="btn k"') +
@@ -6115,7 +6137,7 @@
 						"<button " +
 						dB.replace('class="btn"', 'class="btn srvonly"') +
 						' id="dashSrv">⬇ Server</button>' +
-						(S.q
+						(S.q || uloga() === "vp"
 							? ""
 							: "<button " +
 								dB +
@@ -6929,7 +6951,7 @@
 									"</div>";
 							if (RT && !S.kcOpen && !RT.ture.length) {
 							} else if (RT && !S.kcOpen) {
-								var kc0 = ls.get("ceker:korpaCap") || 10;
+								var kc0 = ls.get("ceker:korpaCap") || (uloga() === "vp" ? "sve" : 10);
 								html +=
 									'<button type="button" class="kcmini" data-kcopen="1">🧺 Korpa ' +
 									(kc0 === "sve" ? "gajba" : kc0) +
@@ -6941,7 +6963,7 @@
 									RT.m +
 									" m <span>promeni ▸</span></button>";
 							} else if (RT) {
-								var kc = ls.get("ceker:korpaCap") || 10;
+								var kc = ls.get("ceker:korpaCap") || (uloga() === "vp" ? "sve" : 10);
 								html +=
 									'<div class="bxsel">🧺 Korpa:' +
 									[6, 8, 10, 12, 15, "sve"]

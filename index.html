@@ -2250,7 +2250,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v183</span></h1>
+				<h1>Čeker<span class="ver">v184</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -7557,7 +7557,7 @@
 					if (!c) return;
 					var kc = c.length >= 16 && !ALIAS[c] ? kartonEan(c) : null;
 					if (kc) {
-						toast("📦 Kod sa kartona → EAN " + kc + " (broji se 1 kom)", "y");
+						toast("📦 Kod sa kartona → EAN " + kc, "y");
 						c = kc;
 					}
 					if (UCI) {
@@ -7765,6 +7765,12 @@
 						}
 					}
 					var pn = pakN(it);
+					// v184: sken kartona – u kartonu može biti 1 ili više komada, pa pitaj koliko (ako fali više od 1)
+					if (kc && it.kol - it[F] > 1) {
+						askQty(it);
+						$("qInfo").textContent = "📦 Skeniran karton. " + $("qInfo").textContent;
+						return;
+					}
 					if (pn > 1) {
 						addQty(it, pn);
 						return;

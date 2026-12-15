@@ -68,6 +68,23 @@ function ime($n) {
   return $n === '' ? '' : substr($n, 0, 80) . $ext;
 }
 
+// Mapa regala (mapa-regala.html): rezervna kopija na serveru – GET čita, POST snima (čuva i 15 prethodnih)
+if ($a === 'regali') {
+  $f = "$dir/regali.json";
+  if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $d = (string)($_POST['d'] ?? '');
+    if (strlen($d) > 3000000) odgovor(['err' => 'Prevelika mapa'], 413);
+    $j = json_decode($d, true);
+    if (!is_array($j) || !isset($j['racks']) || !is_array($j['racks'])) odgovor(['err' => 'Neispravni podaci'], 400);
+    @mkdir("$dir/stare", 0755, true);
+    if (is_file($f)) { @copy($f, "$dir/stare/regali-" . date('Ymd-His', filemtime($f)) . '.json'); $st = glob("$dir/stare/regali-*.json"); sort($st); while (count($st) > 15) @unlink(array_shift($st)); }
+    $tmp = "$f.tmp"; file_put_contents($tmp, json_encode(['t' => time(), 'ko' => $KO_KLJUC, 'd' => $j], JSON_UNESCAPED_UNICODE), LOCK_EX); rename($tmp, $f);
+    odgovor(['ok' => true, 't' => time()]);
+  }
+  if (!is_file($f)) odgovor(['ok' => true, 'prazno' => true]);
+  header('Content-Type: application/json; charset=utf-8'); readfile($f); exit;
+}
+
 // "Srce" LogikUCeker-a: posle svakog prolaza javi da je živ (Čeker na PDA prikazuje 🟢/🔴)
 if ($a === 'srce') {
   if ($_SERVER['REQUEST_METHOD'] === 'POST') {

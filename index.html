@@ -2261,15 +2261,14 @@
 			body.mini .it .nmw,
 			body.mini .it .thumb,
 			body.mini .it .mkup,
-			body.mini .it .mean {
+			body.mini .it .msf {
 				display: none !important;
 			}
-			body.mini .it .msf {
-				display: inline !important;
-				font-size: 17px;
+			body.mini .it .mean {
+				font-size: 17px !important;
 			}
-			body.mini .it .msf b {
-				font-size: 19px;
+			body.mini .it .mean b {
+				font-size: 21px !important;
 			}
 			body.mini .it {
 				padding: 5px 9px !important;
@@ -2312,7 +2311,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v192</span></h1>
+				<h1>Čeker<span class="ver">v193</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -11128,7 +11127,7 @@
 				} catch (e) {}
 				nameLbl();
 				// v192: 4 prikaza – kompaktan → male slike → lokacija i šifra → pun
-				var PRIKAZI = [["0", "kompaktan"], ["m", "male slike"], ["x", "lokacija i šifra"], ["1", "pun"]];
+				var PRIKAZI = [["0", "kompaktan"], ["m", "male slike"], ["x", "lokacija i EAN"], ["1", "pun"]];
 				function prikazI() {
 					var v = ls.get("ceker:pun");
 					for (var i = 0; i < PRIKAZI.length; i++) if (PRIKAZI[i][0] === v) return i;
@@ -12374,7 +12373,7 @@
 				}
 				function slikeVidi() {
 					if (ls.get("ceker:slikeoff")) return false;
-					if (ls.get("ceker:pun") === "x") return false; // lokacija i šifra – bez slika
+					if (ls.get("ceker:pun") === "x") return false; // lokacija i EAN – bez slika
 					if (ls.get("ceker:pun") === "m") return true; // male slike – i u donošenju
 					return S.mode !== "get" || !!ls.get("ceker:slikeget");
 				}

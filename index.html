@@ -2230,6 +2230,51 @@
 					width: calc(25% - 8px);
 				}
 			}
+			/* v192: Prikaz „male slike“ – bar 2 artikla sa slikom na ekranu */
+			body.mal .it .thumb {
+				width: 34px !important;
+				height: 34px !important;
+			}
+			body.mal .it .nm,
+			body.mal .it .nmw .nm {
+				-webkit-line-clamp: 1 !important;
+				font-size: 13px !important;
+			}
+			body.mal .it {
+				padding: 5px 9px !important;
+				margin-bottom: 5px !important;
+			}
+			body.mal .it .mkup {
+				display: none;
+			}
+			body.mal .it .mean {
+				font-size: 14px !important;
+			}
+			body.mal .it .mean b {
+				font-size: 17px !important;
+			}
+			body.mal .it .ctl .btn {
+				min-height: 40px;
+			}
+			/* v192: Prikaz „lokacija i šifra“ – samo mesto, količina i šifra */
+			body.mini .it .nm,
+			body.mini .it .nmw,
+			body.mini .it .thumb,
+			body.mini .it .mkup,
+			body.mini .it .mean {
+				display: none !important;
+			}
+			body.mini .it .msf {
+				display: inline !important;
+				font-size: 17px;
+			}
+			body.mini .it .msf b {
+				font-size: 19px;
+			}
+			body.mini .it {
+				padding: 5px 9px !important;
+				margin-bottom: 5px !important;
+			}
 		</style>
 	</head>
 	<body>
@@ -2267,7 +2312,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v191</span></h1>
+				<h1>Čeker<span class="ver">v192</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -6384,6 +6429,8 @@
 						document.querySelector(".mode").classList.toggle("m3", !!S.multi);
 						document.body.classList.toggle("prov", prov);
 						document.body.classList.toggle("kom", ls.get("ceker:pun") !== "1");
+						document.body.classList.toggle("mal", ls.get("ceker:pun") === "m");
+						document.body.classList.toggle("mini", ls.get("ceker:pun") === "x");
 						document.body.classList.toggle("raz", raz);
 						if (!S.multi) $("lb").classList.add("hide");
 						["sMesto", "sRb", "sOpen"].forEach(function (i) {
@@ -11080,15 +11127,23 @@
 						ls.set("ceker:uloga", "vp");
 				} catch (e) {}
 				nameLbl();
+				// v192: 4 prikaza – kompaktan → male slike → lokacija i šifra → pun
+				var PRIKAZI = [["0", "kompaktan"], ["m", "male slike"], ["x", "lokacija i šifra"], ["1", "pun"]];
+				function prikazI() {
+					var v = ls.get("ceker:pun");
+					for (var i = 0; i < PRIKAZI.length; i++) if (PRIKAZI[i][0] === v) return i;
+					return 0;
+				}
 				function prikazLbl() {
 					try {
-						$("prikazBtn").textContent =
-							"Prikaz: " + (ls.get("ceker:pun") === "1" ? "pun" : "kompaktan");
+						$("prikazBtn").textContent = "Prikaz: " + PRIKAZI[prikazI()][1];
 					} catch (e) {}
 				}
 				prikazLbl();
 				$("prikazBtn").onclick = function () {
-					ls.set("ceker:pun", ls.get("ceker:pun") === "1" ? "0" : "1");
+					var n = PRIKAZI[(prikazI() + 1) % PRIKAZI.length];
+					ls.set("ceker:pun", n[0]);
+					toast("👁 Prikaz: " + n[1], "g");
 					prikazLbl();
 					$("moreP").classList.add("hide");
 					$("moreBtn").textContent = "⋯ Više";
@@ -12319,6 +12374,8 @@
 				}
 				function slikeVidi() {
 					if (ls.get("ceker:slikeoff")) return false;
+					if (ls.get("ceker:pun") === "x") return false; // lokacija i šifra – bez slika
+					if (ls.get("ceker:pun") === "m") return true; // male slike – i u donošenju
 					return S.mode !== "get" || !!ls.get("ceker:slikeget");
 				}
 				function slikaH(it) {

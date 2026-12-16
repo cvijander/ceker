@@ -17,7 +17,8 @@
   --warn:#b85d00;--wbg:#fff4e6;--wbd:#f59f00;
   --red:#c92a2a;--rbg:#ffe3e3;--rbd:#fa5252;
   --pur:#6741d9;--pbg:#f3f0ff;--pbd:#9775fa;
-  --blu:#1864ab;--bbg:#e7f5ff;--bbd:#74c0fc
+  --blu:#1864ab;--bbg:#e7f5ff;--bbd:#74c0fc;
+  --yel:#8a6100;--ybg:#fff9db;--ybd:#fab005
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
@@ -50,7 +51,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
 .c-items-mut{color:var(--mut);font-style:italic;font-size:11px}
 .logik-st{font-weight:600}
 
-.summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:18px}
 @media (max-width:1050px){.summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:600px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sum-box{border-radius:12px;padding:11px 14px;border:2px solid transparent;cursor:pointer;user-select:none;transition:transform .08s,box-shadow .12s}
@@ -65,6 +66,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
 .sum-box.chg-new{background:var(--rbg);border-color:var(--rbd);color:var(--red)}
 .sum-box.chg-txt{background:var(--bbg);border-color:var(--bbd);color:var(--blu)}
 .sum-box.chg-seen{background:var(--pbg);border-color:var(--pbd);color:var(--pur)}
+.sum-box.chg-firm{background:var(--ybg);border-color:var(--ybd);color:var(--yel)}
 .sum-num{font:700 26px/1.1 "Space Grotesk",system-ui,sans-serif}
 .sum-lbl{font-size:12px;font-weight:700;margin-top:4px}
 
@@ -87,6 +89,9 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
 /* Plav karton kad je promena samo tekstualna / komentar / napomena */
 .card.chg-txt{background:var(--bbg);border-color:var(--bbd);cursor:pointer}
 .card.chg-txt:hover{box-shadow:0 4px 12px rgba(24,100,171,.16);transform:translateY(-1px)}
+/* Žut: isti broj rezervacije, a druga firma (16.12.) */
+.card.chg-firm{background:var(--ybg);border-color:var(--ybd);cursor:pointer}
+.card.chg-firm:hover{box-shadow:0 4px 12px rgba(250,176,5,.25);transform:translateY(-1px)}
 /* Ljubičast nakon što je izmena potvrđena */
 .card.chg-seen{background:var(--pbg);border-color:var(--pbd);cursor:pointer}
 .card.chg-seen:hover{box-shadow:0 4px 12px rgba(103,65,217,.16);transform:translateY(-1px)}
@@ -101,11 +106,13 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
 .card.chg-new .badge{background:#ffc9c9;color:var(--red);border:1px solid #ff8787}
 .card.chg-txt .badge{background:#d0ebff;color:var(--blu);border:1px solid #74c0fc}
 .card.chg-seen .badge{background:#e5dbff;color:var(--pur);border:1px solid #b197fc}
+.card.chg-firm .badge{background:#ffec99;color:var(--yel);border:1px solid #fcc419}
 .c-sub{font-size:12px;color:var(--mut);border-top:1px solid rgba(11,15,28,.08);padding-top:7px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 .diff-hint{font-weight:700;font-size:11px}
 .card.chg-new .diff-hint{color:var(--red)}
 .card.chg-txt .diff-hint{color:var(--blu)}
 .card.chg-seen .diff-hint{color:var(--pur)}
+.card.chg-firm .diff-hint{color:var(--yel)}
 
 .empty{text-align:center;padding:28px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--mut)}
 .err{background:var(--rbg);color:var(--red);border:1px solid #ffa8a8;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;margin-top:10px}
@@ -205,6 +212,10 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
       <div class="sum-num" id="cntChgTxt">0</div>
       <div class="sum-lbl">🟦 Tekst / napomena</div>
     </div>
+    <div class="sum-box chg-firm" data-filter="chg-firm" title="Klikni da prvo sortiraš: isti broj rezervacije, druga firma">
+      <div class="sum-num" id="cntChgFirm">0</div>
+      <div class="sum-lbl">🟨 Druga firma</div>
+    </div>
     <div class="sum-box chg-seen" data-filter="chg-seen" title="Klikni da prvo sortiraš potvrđene promene">
       <div class="sum-num" id="cntChgSeen">0</div>
       <div class="sum-lbl">🟪 Promenjen (potvrđeno)</div>
@@ -256,7 +267,8 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
   var LS_CACHE = 'ceker:vp_status_firms_v1';
   var LS_CONFIRMED = 'ceker:vp_status_confirmed_chg_v1';
   var LS_FALSE_ALARM = 'ceker:vp_status_false_alarm_v1';
-  var LS_DIFF_KIND = 'ceker:vp_status_diff_kind_v1';
+  var LS_DIFF_KIND = 'ceker:vp_status_diff_kind_v2'; // v2 (16.12.): dodato 'firm' – sve se jednom ponovo razvrsta
+  var LS_FIRM_OLD = 'ceker:vp_status_firm_old_v1';
   var LS_VIEW_MODE = 'ceker:vp_status_view_mode_v1';
   var LS_ITEMS_CACHE = 'ceker:vp_status_items_v1';
   var $ = function(id){ return document.getElementById(id); };
@@ -297,7 +309,8 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
   var firmCache = loadJson(LS_CACHE, 'ceker:pedja_firms_v2');
   var confirmedChanges = loadJson(LS_CONFIRMED, 'ceker:pedja_confirmed_chg_v1');
   var falseAlarms = loadJson(LS_FALSE_ALARM, null);
-  var diffKindCache = loadJson(LS_DIFF_KIND, null); // 'critical' | 'text'
+  var diffKindCache = loadJson(LS_DIFF_KIND, null); // 'critical' | 'text' | 'firm'
+  var firmOld = loadJson(LS_FIRM_OLD, null); // stari naziv firme kad je isti broj rezervacije dobio drugu firmu
 
   function pad(n){ return (n < 10 ? '0' : '') + n; }
 
@@ -382,6 +395,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
       }
       if(isChangeConfirmed(f)) return 'chg-seen';
       if(getDiffKind(f) === 'text') return 'chg-txt';
+      if(getDiffKind(f) === 'firm') return 'chg-firm';
       return 'chg-new';
     }
     return isVerified(f) ? 'ver' : 'unver';
@@ -392,6 +406,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
     if(st === 'chg-new') return '🟥 Artikli / količine';
     if(st === 'chg-txt') return '🟦 Tekst / napomena';
     if(st === 'chg-seen') return '🟪 Promenjen';
+    if(st === 'chg-firm') return '🟨 Druga firma';
     if(st === 'ver') return isFalseAlarm(f) ? '🟩 Verifikovano · lažna uzbuna' : '🟩 Verifikovano';
     return isFalseAlarm(f) ? '🟧 Neverifikovano · lažna uzbuna' : '🟧 Neverifikovano';
   }
@@ -950,21 +965,27 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
       var oldParsed = parseVpPdf(await extractPdfPagesItems(oldBuf));
       var dr = computeDiff(oldParsed, newParsed);
       var kind = (dr.critical && dr.critical.length) ? 'critical' : 'text';
+      // 16.12.: isti broj rezervacije, a druga firma → posebna (žuta) oznaka
+      var nf = function(t){ return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+      if(oldParsed.kupac && newParsed.kupac && nf(oldParsed.kupac) !== nf(newParsed.kupac)){
+        kind = 'firm';
+        firmOld[ck] = oldParsed.kupac; saveJson(LS_FIRM_OLD, firmOld);
+      }
       setDiffKind(f, kind);
       var cardEl = document.querySelector('[data-vp-file="' + CSS.escape(f.name) + '"]');
       if(cardEl && !isFalseAlarm(f) && !isChangeConfirmed(f)){
-        var nextSt = kind === 'text' ? 'chg-txt' : 'chg-new';
-        cardEl.classList.remove('chg-new', 'chg-txt', 'chg-seen', 'ver', 'unver');
+        var nextSt = kind === 'text' ? 'chg-txt' : kind === 'firm' ? 'chg-firm' : 'chg-new';
+        cardEl.classList.remove('chg-new', 'chg-txt', 'chg-seen', 'chg-firm', 'ver', 'unver');
         cardEl.classList.add(nextSt);
         var badgeEl = cardEl.querySelector('.badge');
         if(badgeEl) badgeEl.textContent = badgeText(f);
         var hintEl = cardEl.querySelector('.diff-hint');
         if(hintEl){
-          hintEl.textContent = (kind === 'text' ? 'Samo tekst/napomena · klikni ' : 'Artikli/kol. · klikni ') + '(v' + (f.v || 2) + ')';
+          hintEl.textContent = (kind === 'text' ? 'Samo tekst/napomena · klikni ' : kind === 'firm' ? ('Bila: ' + (firmOld[ck] || '?') + ' · klikni ') : 'Artikli/kol. · klikni ') + '(v' + (f.v || 2) + ')';
         }
       }
       updateSummaryCounts();
-      if(activeFilter === 'chg-new' || activeFilter === 'chg-txt'){
+      if(activeFilter === 'chg-new' || activeFilter === 'chg-txt' || activeFilter === 'chg-firm'){
         renderFiles(lastFiles, currentKey);
       }
     } catch(e){}
@@ -1002,12 +1023,13 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
 
   function updateSummaryCounts(vpList){
     var list = vpList || (lastFiles || []).filter(function(f){ return /^VP-/i.test(f.name || ''); });
-    var cntUnver = 0, cntVer = 0, cntChgNew = 0, cntChgTxt = 0, cntChgSeen = 0;
+    var cntUnver = 0, cntVer = 0, cntChgNew = 0, cntChgTxt = 0, cntChgSeen = 0, cntChgFirm = 0;
     list.forEach(function(f){
       var st = cardState(f);
       if(st === 'chg-new') cntChgNew++;
       else if(st === 'chg-txt') cntChgTxt++;
       else if(st === 'chg-seen') cntChgSeen++;
+      else if(st === 'chg-firm') cntChgFirm++;
       else if(st === 'ver') cntVer++;
       else cntUnver++;
     });
@@ -1016,12 +1038,14 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
     $('cntChgNew').textContent = cntChgNew;
     $('cntChgTxt').textContent = cntChgTxt;
     $('cntChgSeen').textContent = cntChgSeen;
+    $('cntChgFirm').textContent = cntChgFirm;
   }
 
   function filterLabel(fl){
     if(fl === 'chg-new') return '🟥 Artikli / količine (nepotvrđeno)';
     if(fl === 'chg-txt') return '🟦 Tekst / napomena (nepotvrđeno)';
     if(fl === 'chg-seen') return '🟪 Promenjen (potvrđeno)';
+    if(fl === 'chg-firm') return '🟨 Druga firma (isti broj rezervacije)';
     if(fl === 'ver') return '🟩 Verifikovano';
     if(fl === 'unver') return '🟧 Neverifikovano';
     return '';
@@ -1108,7 +1132,9 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
       var gRed = g.items.filter(function(x){ return cardState(x) === 'chg-new'; }).length;
       var gBlu = g.items.filter(function(x){ return cardState(x) === 'chg-txt'; }).length;
       var gPur = g.items.filter(function(x){ return cardState(x) === 'chg-seen'; }).length;
+      var gYel = g.items.filter(function(x){ return cardState(x) === 'chg-firm'; }).length;
       var extra = '';
+      if(gYel) extra += ' · 🟨 ' + gYel;
       if(gRed) extra += ' · 🟥 ' + gRed;
       if(gBlu) extra += ' · 🟦 ' + gBlu;
       if(gPur) extra += ' · 🟪 ' + gPur;
@@ -1126,6 +1152,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
         var hint = '';
         if(st === 'chg-new') hint = '<span class="diff-hint">Artikli/kol. · klikni (v' + esc(f.v || 2) + ')</span>';
         else if(st === 'chg-txt') hint = '<span class="diff-hint">Samo tekst/napomena · klikni (v' + esc(f.v || 2) + ')</span>';
+        else if(st === 'chg-firm') hint = '<span class="diff-hint">Bila: ' + esc(firmOld[ck] || '?') + ' · klikni (v' + esc(f.v || 2) + ')</span>';
         else if(st === 'chg-seen') hint = '<span class="diff-hint">Klikni za razliku (v' + esc(f.v || 2) + ')</span>';
         else if(hasChange(f) && isFalseAlarm(f)) hint = '<span class="diff-hint" style="color:var(--mut)">Lažna uzbuna (v' + esc(f.v || 2) + ')</span>';
 

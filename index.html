@@ -2311,7 +2311,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v194</span></h1>
+				<h1>Čeker<span class="ver">v195</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5734,11 +5734,14 @@
 					var c1 = /^RC\s*-?\s*(\d+)$/i.exec(L);
 					if (c1) {
 						var n = +c1[1];
-						if (n >= 217 && n <= 227)
-							return n === 227 ? "gore" : n === 217 ? "dole" : "";
+						// v195 (18.12.): RC1–227 isto kao RBA – kolone od 9 (1 dole … 9 gore): gornji blok 9–8 glava, 7–5 ruka; donji blok 4–1 dole; iznad je dopuna RC298–306
+						if (n >= 217 && n <= 227) return n >= 226 ? "glava" : n >= 222 ? "ruka" : "dole"; // poslednja kolona ima 11: 227–222 gore, 221–217 dole
 						// v180: RC228–260 = leđa RB reda, 3 visine: 228,231…258 gore · 229,232…259 ruka · 230,233…260 dole
 						if (n >= 228 && n <= 260) return ["gore", "ruka", "dole"][n % 3];
-						if (n > 0 && n < 217 && n % 9 === 0) return "gore";
+						if (n >= 1 && n <= 216) {
+							var rr = ((n - 1) % 9) + 1;
+							return rr >= 8 ? "glava" : rr >= 5 ? "ruka" : "dole";
+						}
 						// RC261 + RC292–297: produžetak RB reda (gore / ruka / dole); RC262–291 male police u visini ruke
 						if (n === 261) return "gore";
 						if (n >= 298 && n <= 306) return "dopuna"; // v194 (mapa 18.12.): nove dopune iznad RC sekcija (bila stara RC261)

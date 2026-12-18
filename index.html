@@ -2311,7 +2311,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v195</span></h1>
+				<h1>Čeker<span class="ver">v196</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -5729,6 +5729,11 @@
 						var vv = +vn[1];
 						if (vv >= 1 && vv <= 24) return ["gore", "ruka", "pojas", "dole"][(vv - 1) % 4];
 						if (vv >= 231 && vv <= 242) return ["gore", "ruka", "pojas", "dole"][(vv - 231) % 4];
+						// v196 (18.12.): VN38–64 kao RB – 3 police (gornja preko glave, srednja ruka = tu se uzima, donja); dopune po mapi
+						if (vv >= 38 && vv <= 64) {
+							if ([40, 43, 46, 49, 52, 55, 61, 64, 47, 50, 53, 56, 59, 62].indexOf(vv) >= 0) return "dopuna";
+							return ["gore", "ruka", "dole"][(vv - 38) % 3];
+						}
 						return "";
 					}
 					var c1 = /^RC\s*-?\s*(\d+)$/i.exec(L);

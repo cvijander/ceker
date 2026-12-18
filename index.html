@@ -2311,7 +2311,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v196</span></h1>
+				<h1>Čeker<span class="ver">v197</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -3613,6 +3613,8 @@
 					if (!r && c.p === "RD" && c.n >= 296 && c.n <= 302) r = { pt: [29.6 + (c.n - 296) * 1.2, 13] };
 					if (!r && c.p === "RD" && c.n >= 284 && c.n <= 295) r = { pt: [42.4 - (c.n - 284) * 1.16, 13] };
 					// v194 (mapa 18.12.): RC298–306 = dopuna iznad sekcija RC reda (298 iznad RC1–27 … 306 iznad RC199–227) → isto mesto kao ta sekcija
+					// v196 (18.12.): VN0–24 → VN25–37 → VN38–64 su jedan niz (L oko ugla) – VN61–64 su nastavak 25–60, ne početak sledećeg reda
+					if (!r && c.p === "VN" && c.n >= 61 && c.n <= 64) r = { pt: [11, 1.5] };
 					if (!r && c.p === "RC" && c.n >= 298 && c.n <= 306) {
 						m = "RC" + [9, 36, 63, 90, 117, 144, 171, 198, 216][c.n - 298];
 						c = parse(m);

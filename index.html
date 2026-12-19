@@ -1100,6 +1100,19 @@
 					sans-serif;
 				margin-bottom: 6px;
 			}
+			.c-firm {
+				background: #fff3bf;
+				color: #7a5200;
+				font-weight: 700;
+				border-left: 4px solid #fab005;
+				padding: 4px 8px;
+				margin: 4px 0;
+			}
+			.lkd.yf {
+				background: #fff3bf;
+				color: #7a5200;
+				border: 1px solid #fcc419;
+			}
 			.chg.warn {
 				border-color: var(--bad);
 				background: var(--bbg);
@@ -2311,7 +2324,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v197</span></h1>
+				<h1>Čeker<span class="ver">v198</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -6362,6 +6375,9 @@
 							})
 								? '<span class="lkd rw">🟨 Ima artikala za vraćanje</span>'
 								: "") +
+							(m.drugaFirma
+								? '<span class="lkd yf">🟨 Druga firma — bila: ' + esc(m.drugaFirma) + "</span>"
+								: "") +
 							(s.a.some(function (x) {
 								return x.chg;
 							})
@@ -10303,6 +10319,26 @@
 								),
 							);
 					});
+					// v198: isti broj rezervacije, a DRUGA FIRMA – posebna (žuta) oznaka, ne obična izmena
+					var nfK = function (t) {
+						return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+					};
+					var drFirma = [];
+					Object.keys(meta || {}).forEach(function (k) {
+						var o = oldM[k];
+						if (o && meta[k].type !== "por" && o.kupac && meta[k].kupac && nfK(o.kupac) !== nfK(meta[k].kupac)) {
+							meta[k].drugaFirma = o.kupac;
+							drFirma.push({
+								c: "firm",
+								txt: "🟨 DRUGA FIRMA, isti broj rezervacije: " + (listKeys().length > 1 ? listTitle(k) + " · " : "") + "„" + o.kupac + "” → „" + meta[k].kupac + "”",
+							});
+						} else if (o && o.drugaFirma) meta[k].drugaFirma = o.drugaFirma;
+					});
+					if (drFirma.length)
+						glava = glava.filter(function (g) {
+							return !/Kupac: „/.test(g.txt); // već piše u žutom redu
+						});
+					glava = drFirma.concat(glava);
 					Object.keys(oldM).forEach(function (k) {
 						if (okF[oldM[k].file] && !(meta || {})[k]) delete oldM[k];
 					});
@@ -10370,7 +10406,8 @@
 					S.changes = glava.concat(S.changes);
 					save();
 					render();
-					toast(
+					if (drFirma.length) toast("🟨 Ista rezervacija je sada na DRUGU FIRMU!", "r");
+					else toast(
 						S.changes.length
 							? "Izmene učitane: " + S.changes.length
 							: "Učitano — stavke su iste, nema promena",

@@ -2324,7 +2324,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v199</span></h1>
+				<h1>Čeker<span class="ver">v200</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -3535,7 +3535,8 @@
 							for (var y = o.y; y < o.y + o.h; y++)
 								if (x >= 0 && y >= 0 && x < W && y < H) blk[y * W + x] = 1;
 					});
-					var s = mag.sto || [28, 1];
+					var s = mag.sto || [28, 12];
+					if (s[0] === 28 && s[1] === 1) s = [28, 12]; // v200 (19.12.): sto premešten – levi kraj, između RD1 i RE11
 					stoCell = stand(s[0], s[1]);
 				}
 				function free(c) {

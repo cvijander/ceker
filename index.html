@@ -2324,7 +2324,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v198</span></h1>
+				<h1>Čeker<span class="ver">v199</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -10406,7 +10406,7 @@
 					S.changes = glava.concat(S.changes);
 					save();
 					render();
-					if (drFirma.length) toast("🟨 Ista rezervacija je sada na DRUGU FIRMU!", "r");
+					if (drFirma.length && !changes.length) toast("🟨 Ista rezervacija je na drugu firmu — pogledaj", "y"); // v198: manje važno od izmene artikala, zato žuto, ne crveno
 					else toast(
 						S.changes.length
 							? "Izmene učitane: " + S.changes.length

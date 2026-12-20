@@ -561,7 +561,13 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
 
   async function fetchPdfBuffer(name, key, extraQuery){
     var url = 'api.php?a=get&n=' + encodeURIComponent(name) + (extraQuery || '');
-    var res = await fetch(url, { headers: { 'X-Kljuc': key }, cache: 'no-store' });
+    // 20.12.: najviše 25 s – da se prozor ne vrti zauvek ako server ili mreža zapne
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var tm = ctl ? setTimeout(function(){ ctl.abort(); }, 25000) : null;
+    var res;
+    try { res = await fetch(url, { headers: { 'X-Kljuc': key }, cache: 'no-store', signal: ctl ? ctl.signal : undefined }); }
+    catch(e){ if(tm) clearTimeout(tm); throw new Error(e && e.name === 'AbortError' ? 'server ne odgovara (25 s) – probaj ponovo ili otvori PDF dugmićima gore' : (e.message || 'mreža')); }
+    if(tm) clearTimeout(tm);
     if(!res.ok) return null;
     return await res.arrayBuffer();
   }
@@ -860,10 +866,16 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
       var diffRes = computeDiff(oldParsed, newParsed);
       var crit = diffRes.critical || [];
       var minor = diffRes.minorNotes || [];
-      setDiffKind(f, crit.length ? 'critical' : 'text');
-      renderFiles(lastFiles, currentKey);
+      // 20.12.: druga firma ostaje žuta (ne prepisuje se u crveno kad se otvori)
+      var nfm = function(t){ return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+      var drugaF = oldParsed.kupac && newParsed.kupac && nfm(oldParsed.kupac) !== nfm(newParsed.kupac);
+      var ckM = cacheKeyFor(f);
+      if(drugaF){ firmOld[ckM] = oldParsed.kupac; saveJson(LS_FIRM_OLD, firmOld); }
+      var novaVrsta = drugaF ? 'firm' : (crit.length ? 'critical' : 'text');
+      if(getDiffKind(f) !== novaVrsta){ setDiffKind(f, novaVrsta); renderFiles(lastFiles, currentKey); }
 
-      var html = '<div class="diff-sec"><h3>🚩 Bitne izmene (artikli, količine i kupac) · v' + esc(activeInitialVer) + ' → v' + esc(activeNewVer) + '</h3>';
+      var html = drugaF ? '<div class="diff-sec" style="background:var(--ybg);border:1px solid var(--ybd);border-radius:10px;padding:10px;margin-bottom:10px;color:var(--yel)"><b>🟨 Isti broj rezervacije, a DRUGA FIRMA</b><br>Bila: <b>' + esc(oldParsed.kupac) + '</b><br>Sada: <b>' + esc(newParsed.kupac) + '</b><br><small>Verovatno je broj rezervacije ponovo iskorišćen za drugog kupca – artikli ispod su iz dve različite porudžbine.</small></div>' : '';
+      html += '<div class="diff-sec"><h3>🚩 Bitne izmene (artikli, količine i kupac) · v' + esc(activeInitialVer) + ' → v' + esc(activeNewVer) + '</h3>';
       if(!crit.length){
         html += '<div class="diff-none"><b>Nema promena u artiklima, količinama ni kupcu.</b> Ako je promena samo u napomeni/tekstu, klikni <b>„Lažna uzbuna”</b> da ne diže crvenu zastavu.</div>';
       } else {

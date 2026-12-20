@@ -1100,6 +1100,15 @@
 					sans-serif;
 				margin-bottom: 6px;
 			}
+			.chg.info {
+				background: #e7f5ff;
+				border-color: #74c0fc;
+				color: #1864ab;
+			}
+			.chg.info .c-kol,
+			.chg.info b {
+				color: #1864ab;
+			}
 			.c-firm {
 				background: #fff3bf;
 				color: #7a5200;
@@ -2324,7 +2333,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v201</span></h1>
+				<h1>Čeker<span class="ver">v202</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -6526,9 +6535,16 @@
 									return uloga() === "vp" ? !v : v;
 								}).length,
 								nMoje = tihe.length - nTudje;
+							var gTekst =
+								glasne.length &&
+								glasne.every(function (p) {
+									return PK[pkKey(p)] === "tekst";
+								});
 							if (glasne.length)
 								html +=
-									'<div class="chg warn"><b>⚠ Ova rezervacija je izmenjena na serveru</b>' +
+									(gTekst
+										? '<div class="chg info"><b>ℹ Na serveru je promenjen samo tekst</b> (napomena/adresa) — artikli i količine su isti'
+										: '<div class="chg warn"><b>⚠ Ova rezervacija je izmenjena na serveru</b>') +
 									glasne
 										.map(function (p) {
 											return (
@@ -6574,7 +6590,11 @@
 								.join("");
 						if (S.changes && S.changes.length)
 							html +=
-								'<div class="chg"><b>Šta je promenjeno</b>' +
+								(S.changes.every(function (c) {
+									return c.h || c.c === "firm";
+								})
+									? '<div class="chg info"><b>Šta je promenjeno — samo tekst</b>'
+									: '<div class="chg"><b>Šta je promenjeno</b>') +
 								S.changes
 									.map(function (c) {
 										return (
@@ -10161,11 +10181,48 @@
 							render();
 							if (ch.length && !chgSeen[key]) {
 								chgSeen[key] = 1;
-								beep(false);
-								toast("⚠ Rezervacija je izmenjena na serveru!", "r");
+								// v202: prvo pogledaj ŠTA je promenjeno – samo tekst (napomena/adresa) = plavo, artikli/količine = crveno
+								vrstaIzmene(S.pending || []).then(function (samoTekst) {
+									render();
+									if (samoTekst) toast("ℹ Na serveru promenjen samo tekst (napomena/adresa) — artikli isti", "g");
+									else {
+										beep(false);
+										toast("⚠ Rezervacija je izmenjena na serveru!", "r");
+									}
+								});
 							}
 						})
 						.catch(function () {});
+				}
+				// v202: za svaku izmenu sa servera proveri da li su se menjali artikli/količine ili samo tekst
+				var PK = {}; // name|v → "tekst" | "artikli"
+				function pkKey(p) {
+					return p.name + "|" + (p.v || 1);
+				}
+				function vrstaIzmene(lst) {
+					return Promise.all(
+						lst.map(function (p) {
+							if (PK[pkKey(p)]) return PK[pkKey(p)];
+							return getBuf(p.name)
+								.then(function (b) {
+									return parseBuf(p.name, b);
+								})
+								.then(function (r) {
+									var cur = S.items.filter(function (x) {
+										return M(x.list).file === p.name;
+									});
+									var d = diffItems(cur, r.items || []);
+									return (PK[pkKey(p)] = d.length ? "artikli" : "tekst");
+								})
+								.catch(function () {
+									return "artikli"; // ne znam – bolje crveno
+								});
+						}),
+					).then(function (v) {
+						return v.length && v.every(function (x) {
+							return x === "tekst";
+						});
+					});
 				}
 				// v201: nove današnje rezervacije (za tvoju ulogu) se same povuku sa servera + zvuk; isključuje se u ⋯ Više
 				function autoOn() {
@@ -10696,6 +10753,7 @@
 							if (x !== y)
 								out.push({
 									c: "kol",
+									h: 1, // v202: tekst (zaglavlje), ne artikal
 									txt:
 										(pre || "") +
 										f[1] +

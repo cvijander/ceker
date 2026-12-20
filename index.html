@@ -1109,6 +1109,14 @@
 			.chg.info b {
 				color: #1864ab;
 			}
+			.chg.yfirm {
+				background: #fff9db;
+				border-color: #fab005;
+				color: #7a5200;
+			}
+			.chg.yfirm b {
+				color: #7a5200;
+			}
 			.c-firm {
 				background: #fff3bf;
 				color: #7a5200;
@@ -2333,7 +2341,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v202</span></h1>
+				<h1>Čeker<span class="ver">v203</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -6535,16 +6543,20 @@
 									return uloga() === "vp" ? !v : v;
 								}).length,
 								nMoje = tihe.length - nTudje;
-							var gTekst =
-								glasne.length &&
-								glasne.every(function (p) {
-									return PK[pkKey(p)] === "tekst";
-								});
+							var gVr = glasne.map(function (p) {
+								return PK[pkKey(p)] || "artikli";
+							});
+							var gTekst = glasne.length && gVr.every(function (x) {
+									return x === "tekst";
+								}),
+								gFirma = glasne.length && !gTekst && gVr.indexOf("artikli") < 0;
 							if (glasne.length)
 								html +=
 									(gTekst
 										? '<div class="chg info"><b>ℹ Na serveru je promenjen samo tekst</b> (napomena/adresa) — artikli i količine su isti'
-										: '<div class="chg warn"><b>⚠ Ova rezervacija je izmenjena na serveru</b>') +
+										: gFirma
+											? '<div class="chg yfirm"><b>🟨 Na serveru: isti broj rezervacije, DRUGA FIRMA</b>'
+											: '<div class="chg warn"><b>⚠ Ova rezervacija je izmenjena na serveru</b>') +
 									glasne
 										.map(function (p) {
 											return (
@@ -10182,9 +10194,10 @@
 							if (ch.length && !chgSeen[key]) {
 								chgSeen[key] = 1;
 								// v202: prvo pogledaj ŠTA je promenjeno – samo tekst (napomena/adresa) = plavo, artikli/količine = crveno
-								vrstaIzmene(S.pending || []).then(function (samoTekst) {
+								vrstaIzmene(S.pending || []).then(function (vr) {
 									render();
-									if (samoTekst) toast("ℹ Na serveru promenjen samo tekst (napomena/adresa) — artikli isti", "g");
+									if (vr === "tekst") toast("ℹ Na serveru promenjen samo tekst (napomena/adresa) — artikli isti", "g");
+									else if (vr === "firma") toast("🟨 Na serveru: isti broj rezervacije, druga firma — pogledaj", "y");
 									else {
 										beep(false);
 										toast("⚠ Rezervacija je izmenjena na serveru!", "r");
@@ -10211,6 +10224,16 @@
 									var cur = S.items.filter(function (x) {
 										return M(x.list).file === p.name;
 									});
+									// v203: druga firma (isti broj rezervacije) = žuto, ne crveno
+									var nf = function (t) {
+										return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+									};
+									var stara = "";
+									listKeys().forEach(function (k) {
+										if (M(k).file === p.name && M(k).kupac) stara = M(k).kupac;
+									});
+									var nova = r.kupac || (r.meta && Object.keys(r.meta).length ? r.meta[Object.keys(r.meta)[0]].kupac : "");
+									if (stara && nova && nf(stara) !== nf(nova)) return (PK[pkKey(p)] = "firma");
 									var d = diffItems(cur, r.items || []);
 									return (PK[pkKey(p)] = d.length ? "artikli" : "tekst");
 								})
@@ -10219,9 +10242,8 @@
 								});
 						}),
 					).then(function (v) {
-						return v.length && v.every(function (x) {
-							return x === "tekst";
-						});
+						// najvažnije pobeđuje: artikli (crveno) > druga firma (žuto) > samo tekst (plavo)
+						return v.indexOf("artikli") >= 0 || !v.length ? "artikli" : v.indexOf("firma") >= 0 ? "firma" : "tekst";
 					});
 				}
 				// v201: nove današnje rezervacije (za tvoju ulogu) se same povuku sa servera + zvuk; isključuje se u ⋯ Više

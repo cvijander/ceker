@@ -2324,7 +2324,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v200</span></h1>
+				<h1>Čeker<span class="ver">v201</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -2531,6 +2531,7 @@
 					<button class="btn" id="ulogaBtn2" type="button">Uloga</button>
 					<button class="btn" id="testBtn" type="button">🧪 Test režim</button>
 					<button class="btn" id="prikazBtn" type="button">Prikaz</button>
+					<button class="btn" id="autoBtn" type="button">📥 Nove same: uključeno</button>
 					<button class="btn" id="boxBtn" type="button">
 						Kutija: 8 porudžbina
 					</button>
@@ -6107,7 +6108,7 @@
 						["Lista", ["finishCur", "pauzaBtn", "predajBtn", lbl("pdf2"), "fromSrv2", lbl("up2"), "myL2", "reset", "delCur"]],
 						["Logik i kurir", ["zadBtn", "kurBtn", "logBtn", "radBtn"]],
 						["Beleške", ["belBtn", "prepBtn2", "belAll", "nmAll"]],
-						["Podešavanja", ["prikazBtn", "ulogaBtn2", "boxBtn", "slikeBtn", "zezBtn", "pdaBtn", "nameBtn", "testBtn"]],
+						["Podešavanja", ["prikazBtn", "autoBtn", "ulogaBtn2", "boxBtn", "slikeBtn", "zezBtn", "pdaBtn", "nameBtn", "testBtn"]],
 					];
 					var uzeto = [];
 					var frag = document.createDocumentFragment();
@@ -9507,10 +9508,10 @@
 						ds
 					);
 				}
-				function loadSrvNames(names) {
-					closeSrv();
-					toast("Preuzimam " + names.length + " PDF…", "y");
-					Promise.all(
+				function loadSrvNames(names, tiho) {
+					if (!tiho) closeSrv();
+					if (!tiho) toast("Preuzimam " + names.length + " PDF…", "y");
+					return Promise.all(
 						names.map(function (n) {
 							return api("get", {
 								q: "&n=" + encodeURIComponent(n),
@@ -10097,7 +10098,6 @@
 					if (
 						!SRV ||
 						!KEY ||
-						!S.items.length ||
 						document.visibilityState === "hidden" ||
 						busy() ||
 						!$("diff").classList.contains("hide")
@@ -10152,6 +10152,7 @@
 									},
 								);
 							}
+							autoNove(j.files); // v201
 							applySrvDone();
 							healDone();
 							syncLocks();
@@ -10165,6 +10166,81 @@
 							}
 						})
 						.catch(function () {});
+				}
+				// v201: nove današnje rezervacije (za tvoju ulogu) se same povuku sa servera + zvuk; isključuje se u ⋯ Više
+				function autoOn() {
+					return ls.get("ceker:autoPull") !== "0";
+				}
+				function autoLbl() {
+					try {
+						$("autoBtn").textContent = "📥 Nove same: " + (autoOn() ? "uključeno" : "isključeno");
+					} catch (e) {}
+				}
+				autoLbl();
+				$("autoBtn").onclick = function () {
+					ls.set("ceker:autoPull", autoOn() ? "0" : "1");
+					autoLbl();
+					toast(autoOn() ? "📥 Nove rezervacije se same povlače (na 45 s)" : "Nove rezervacije povlačiš ti (⬇ Server)", "g");
+				};
+				var autoVid = ls.get("ceker:autoVid") || {}; // name|sha koje smo već jednom povukli – da se obrisana lista ne vrati
+				function autoNove(files) {
+					if (!autoOn() || busy()) return;
+					var imam = {};
+					(S.src || []).forEach(function (x) {
+						imam[x.name] = 1;
+					});
+					var t = dayKey(Date.now() / 1000);
+					var nove = (files || []).filter(function (f) {
+						return (
+							zaUlogu(f) &&
+							dayKey(f.t) === t &&
+							!gotovNaSrv(f) &&
+							!imam[f.name] &&
+							!autoVid[f.name + "|" + (f.sha || f.v || 1)]
+						);
+					});
+					if (!nove.length) return;
+					nove.forEach(function (f) {
+						autoVid[f.name + "|" + (f.sha || f.v || 1)] = Date.now();
+					});
+					// čisti staro (starije od 3 dana)
+					Object.keys(autoVid).forEach(function (k) {
+						if (Date.now() - autoVid[k] > 3 * 864e5) delete autoVid[k];
+					});
+					ls.set("ceker:autoVid", autoVid);
+					var vp = nove.filter(function (f) {
+						return /^VP-/i.test(f.name);
+					}).length;
+					var cur = S.cur,
+						sel = S.selId;
+					loadSrvNames(
+						nove.map(function (f) {
+							return f.name;
+						}),
+						true,
+					).then(function () {
+						// ostani na listi na kojoj si bio – nove se samo dodaju na spisak
+						if (cur && (cur === "GRP" || S.meta[cur])) {
+							setCur(cur);
+							S.selId = sel;
+							render();
+						}
+					});
+					try {
+						beep(true, true);
+					} catch (e) {}
+					try {
+						navigator.vibrate && navigator.vibrate([300, 150, 300]);
+					} catch (e) {}
+					setTimeout(function () {
+						toast(
+							"📥 Stiglo novo: " +
+								(nove.length - vp ? nove.length - vp + " MP" : "") +
+								(nove.length - vp && vp ? " + " : "") +
+								(vp ? vp + " VP" : ""),
+							"g",
+						);
+					}, 1800);
 				}
 				setInterval(checkSrv, 45000);
 				setTimeout(checkSrv, 2500);

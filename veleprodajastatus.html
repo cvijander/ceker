@@ -998,17 +998,31 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
       }
       updateSummaryCounts();
       if(activeFilter === 'chg-new' || activeFilter === 'chg-txt' || activeFilter === 'chg-firm'){
-        renderFiles(lastFiles, currentKey);
+        clearTimeout(window._rfT); window._rfT = setTimeout(function(){ renderFiles(lastFiles, currentKey); }, 400);
       }
     } catch(e){}
   }
 
+  // 20.12.: samo JEDAN prolaz u isto vreme i svaki fajl najviše jednom – ranije je svako crtanje pokretalo novi
+  // prolaz, a svaki prolaz novo crtanje → stotine istih preuzimanja odjednom i stranica se zamrzne
+  var resolveRunning = false, resolvePending = null, uToku = {}, pokusano = {};
   async function resolveMissingFirms(vpList, key){
+    if(resolveRunning){ resolvePending = [vpList, key]; return; }
+    resolveRunning = true;
+    try { await resolveMissingFirmsInner(vpList, key); }
+    finally {
+      resolveRunning = false;
+      if(resolvePending){ var pnd = resolvePending; resolvePending = null; setTimeout(function(){ resolveMissingFirms(pnd[0], pnd[1]); }, 300); }
+    }
+  }
+  async function resolveMissingFirmsInner(vpList, key){
     var targets = vpList.filter(function(f){
       var ck = cacheKeyFor(f);
+      if(uToku[ck] || pokusano[ck]) return false;
       return !firmCache[ck] || (viewMode === 'full' && !itemsCache[ck]) || (hasChange(f) && !diffKindCache[ck]);
     });
     if(!targets.length) return;
+    targets.forEach(function(f){ uToku[cacheKeyFor(f)] = 1; });
     for(var i = 0; i < targets.length; i += 4){
       var batch = targets.slice(i, i + 4);
       await Promise.all(batch.map(async function(f){
@@ -1029,6 +1043,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
         if(hasChange(f) && !diffKindCache[ck]){
           await classifyChangeForFile(f, key);
         }
+        delete uToku[ck]; pokusano[ck] = 1; // ne pokušavaj isti fajl iznova u ovoj sesiji
       }));
     }
   }

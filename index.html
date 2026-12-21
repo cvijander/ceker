@@ -2341,7 +2341,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v203</span></h1>
+				<h1>Čeker<span class="ver">v204</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -2549,6 +2549,8 @@
 					<button class="btn" id="testBtn" type="button">🧪 Test režim</button>
 					<button class="btn" id="prikazBtn" type="button">Prikaz</button>
 					<button class="btn" id="autoBtn" type="button">📥 Nove same: uključeno</button>
+					<button class="btn" id="lokBtn" type="button">📍 Sken lokacije (opciono): isključeno</button>
+					<button class="btn" id="nalBtn" type="button">🏷 Nalepnice lokacija (štampa)</button>
 					<button class="btn" id="boxBtn" type="button">
 						Kutija: 8 porudžbina
 					</button>
@@ -6124,8 +6126,8 @@
 						["Prikaz liste", ["sMesto", "sRb", "sOpen"]],
 						["Lista", ["finishCur", "pauzaBtn", "predajBtn", lbl("pdf2"), "fromSrv2", lbl("up2"), "myL2", "reset", "delCur"]],
 						["Logik i kurir", ["zadBtn", "kurBtn", "logBtn", "radBtn"]],
-						["Beleške", ["belBtn", "prepBtn2", "belAll", "nmAll"]],
-						["Podešavanja", ["prikazBtn", "autoBtn", "ulogaBtn2", "boxBtn", "slikeBtn", "zezBtn", "pdaBtn", "nameBtn", "testBtn"]],
+						["Beleške", ["belBtn", "prepBtn2", "belAll", "nmAll", "nalBtn"]],
+						["Podešavanja", ["prikazBtn", "autoBtn", "lokBtn", "ulogaBtn2", "boxBtn", "slikeBtn", "zezBtn", "pdaBtn", "nameBtn", "testBtn"]],
 					];
 					var uzeto = [];
 					var frag = document.createDocumentFragment();
@@ -7720,6 +7722,136 @@
 					if (eanOk(c.slice(0, 13))) return c.slice(0, 13);
 					return null;
 				}
+				// ===== v204: OPCIONO skeniranje lokacije (nalepnice na policama) =====
+				// Uključuje se u ⋯ Više → Podešavanja. Isključeno = sve kao ranije. Pocepana nalepnica? Samo skeniraj artikal.
+				var LOKPFX = /^(RBA|RGU|FILA|ELE|NED|BAT|HAL|RA|RB|RC|RD|RE|RF|RG|RH|RI|RJ|RK|RT|SP|VN)-?0*(\d{1,4})([A-Z]{0,2})$/i;
+				function lokKey(t) {
+					var m = LOKPFX.exec(String(t || "").toUpperCase().replace(/[\s.]/g, ""));
+					return m ? m[1] + (+m[2]) + (m[3] || "") : "";
+				}
+				function lokOn() {
+					return ls.get("ceker:lokSken") === "1";
+				}
+				function lokLbl() {
+					try {
+						$("lokBtn").textContent = "📍 Sken lokacije (opciono): " + (lokOn() ? "uključeno" : "isključeno");
+					} catch (e) {}
+				}
+				var LOK = null; // { k: "RD35", t: ms }
+				function itLok(x) {
+					return (x.mesto || []).map(lokKey).filter(Boolean);
+				}
+				function lokSken(c, now) {
+					if (!lokOn() || !S.items.length) return false;
+					var k = lokKey(c);
+					if (!k || ALIAS[c]) return false;
+					// postoji li artikal čija je šifra baš ovo? onda nije lokacija
+					if (matchIn(S.items, c).length) return false;
+					LOK = { k: k, t: now };
+					lg("lok", { loc: k, list: S.cur });
+					var pool = (S.cur ? V() : S.items).filter(function (x) {
+						return x[F] < x.kol && itLok(x).indexOf(k) >= 0;
+					});
+					if (pool.length) {
+						beep(true);
+						if (S.cur) S.selId = pool[0].id;
+						toast("📍 " + k + " ✓ — " + (pool.length > 1 ? pool.length + " artikla ovde" : String(pool[0].naziv || pool[0].sifra).slice(0, 40)), "g");
+						render();
+					} else {
+						var sl = (S.cur ? V() : []).filter(function (x) {
+							return x[F] < x.kol;
+						})[0];
+						beep(false);
+						toast("📍 " + k + " — ovde nemaš ništa" + (sl && sl.mesto && sl.mesto[0] ? ". Sledeće: " + sl.mesto[0] : ""), "y");
+					}
+					return true;
+				}
+				function lokProvera(it, now) {
+					if (!lokOn() || !LOK || now - LOK.t > 120000) return;
+					var l = itLok(it);
+					if (l.length && l.indexOf(LOK.k) < 0) {
+						var poruka = "⚠ Ovaj artikal je u " + it.mesto[0] + ", a skenirao si lokaciju " + LOK.k + " — proveri da li si uzeo pravi";
+						lg("lokRazlika", { loc: LOK.k, mesto: it.mesto[0], ean: it.ean || it.sifra, list: S.cur });
+						setTimeout(function () {
+							beep(false);
+							toast(poruka, "r");
+						}, 900); // posle redovne poruke o skenu, da se ne pregaze
+					}
+					LOK = null;
+				}
+				lokLbl();
+				$("lokBtn").onclick = function () {
+					ls.set("ceker:lokSken", lokOn() ? "0" : "1");
+					lokLbl();
+					toast(
+						lokOn()
+							? "📍 Uključeno: možeš da skeniraš nalepnicu police pre artikla (nije obavezno)"
+							: "📍 Isključeno: skeniraš samo artikle",
+						"g",
+					);
+				};
+				// ===== v204: štampa nalepnica lokacija (Code 128) =====
+				var C128 = ["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"];
+				function c128svg(txt, h) {
+					var codes = [104], sum = 104;
+					for (var i = 0; i < txt.length; i++) {
+						var v = txt.charCodeAt(i) - 32;
+						if (v < 0 || v > 94) v = 0;
+						codes.push(v);
+						sum += v * (i + 1);
+					}
+					codes.push(sum % 103, 106);
+					var x = 10, bars = "";
+					codes.forEach(function (cd) {
+						var p = C128[cd];
+						for (var j = 0; j < p.length; j++) {
+							var w = +p[j];
+							if (j % 2 === 0) bars += '<rect x="' + x + '" y="0" width="' + w + '" height="' + h + '"/>';
+							x += w;
+						}
+					});
+					return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (x + 10) + " " + h + '" preserveAspectRatio="none" style="width:100%;height:' + h + 'px">' + bars + "</svg>";
+				}
+				$("nalBtn").onclick = function () {
+					try { document.querySelectorAll(".menu.open,.mp.open").forEach(function (m) { m.classList.remove("open"); }); } catch (e) {}
+					var pred = S.cur
+						? V()
+								.map(function (x) {
+									return (x.mesto || [])[0];
+								})
+								.filter(Boolean)
+								.slice(0, 12)
+								.join(", ")
+						: "";
+					var v = prompt(
+						"🏷 Koje nalepnice da odštampam?\nUpiši lokacije odvojene zarezom (npr. RD35, NED001, BAT15):",
+						pred,
+					);
+					if (!v) return;
+					var lst = v
+						.split(/[,;\n]+/)
+						.map(function (t) {
+							return t.trim().toUpperCase().replace(/\s+/g, "");
+						})
+						.filter(Boolean);
+					if (!lst.length) return;
+					var w = window.open("", "_blank");
+					if (!w) {
+						toast("Pregledač je blokirao novi prozor – dozvoli iskačuće prozore", "r");
+						return;
+					}
+					w.document.write(
+						'<!doctype html><meta charset="utf-8"><title>Nalepnice lokacija</title><style>body{font-family:Arial,sans-serif;margin:8mm}.n{display:inline-block;width:60mm;margin:0 4mm 6mm 0;padding:3mm;border:1px dashed #999;text-align:center;page-break-inside:avoid}.n b{display:block;font-size:20pt;letter-spacing:2px;margin-top:2mm}@media print{.x{display:none}.n{border:none}}</style><p class="x"><button onclick="print()" style="font-size:18px;padding:8px 16px">🖨 Štampaj</button> · ' +
+							lst.length +
+							" nalepnica · iseci po isprekidanoj liniji</p>" +
+							lst
+								.map(function (t) {
+									return '<div class="n">' + c128svg(t, 60) + "<b>" + t.replace(/[<&]/g, "") + "</b></div>";
+								})
+								.join(""),
+					);
+					w.document.close();
+				};
 				function onCode(raw, cam) {
 					var c = String(raw).replace(/\s/g, "");
 					if (!c) return;
@@ -7740,6 +7872,7 @@
 					}
 					var now = Date.now();
 					if (alarmOpen()) return;
+					if (lokSken(c, now)) return; // v204: opciono – sken nalepnice lokacije
 					if (cam) {
 						if (c === last.c && now - last.t < 1500) {
 							last.t = now;
@@ -7823,6 +7956,7 @@
 						m.filter(function (x) {
 							return x[F] < x.kol;
 						})[0] || m[0];
+					if (it) lokProvera(it, now);
 					if (!it) {
 						var other = matchIn(
 							S.items.filter(function (x) {

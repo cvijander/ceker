@@ -2341,7 +2341,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v204</span></h1>
+				<h1>Čeker<span class="ver">v205</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -7841,12 +7841,12 @@
 						return;
 					}
 					w.document.write(
-						'<!doctype html><meta charset="utf-8"><title>Nalepnice lokacija</title><style>body{font-family:Arial,sans-serif;margin:8mm}.n{display:inline-block;width:60mm;margin:0 4mm 6mm 0;padding:3mm;border:1px dashed #999;text-align:center;page-break-inside:avoid}.n b{display:block;font-size:20pt;letter-spacing:2px;margin-top:2mm}@media print{.x{display:none}.n{border:none}}</style><p class="x"><button onclick="print()" style="font-size:18px;padding:8px 16px">🖨 Štampaj</button> · ' +
+						'<!doctype html><meta charset="utf-8"><title>Nalepnice lokacija</title><style>body{font-family:Arial,sans-serif;margin:8mm}.n{display:inline-block;width:38mm;margin:0 2mm 3mm 0;padding:2mm 2mm 1mm;border:1px dashed #999;text-align:center;page-break-inside:avoid;background:#fff}.n svg{height:13mm!important}.n b{display:block;font:11pt 'Times New Roman',serif;letter-spacing:3px;margin-top:1mm}@media print{.x{display:none}.n{border:none}}</style><p class="x"><button onclick="print()" style="font-size:18px;padding:8px 16px">🖨 Štampaj</button> · ' +
 							lst.length +
 							" nalepnica · iseci po isprekidanoj liniji</p>" +
 							lst
 								.map(function (t) {
-									return '<div class="n">' + c128svg(t, 60) + "<b>" + t.replace(/[<&]/g, "") + "</b></div>";
+									return '<div class="n">' + c128svg(t, 50) + "<b>" + t.replace(/[<&]/g, "") + "</b></div>";
 								})
 								.join(""),
 					);

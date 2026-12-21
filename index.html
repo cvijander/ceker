@@ -2341,7 +2341,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v207</span></h1>
+				<h1>Čeker<span class="ver">v208</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -10319,6 +10319,10 @@
 
 				var PDA = !!ls.get("ceker:pda") || /[?&]pda\b/.test(location.search);
 				function busy() {
+					// v208: dok je otvoren 🎛 Biraj zvukove, skener ne krade fokus (inače se padajuća lista odmah zatvori)
+					if (document.getElementById("zvDlg")) return true;
+					var ae = document.activeElement;
+					if (ae && ae !== $("code") && ae.tagName === "SELECT") return true;
 					return ["qty", "srv", "link", "diff", "bel", "prep", "nema"].some(
 						function (i) {
 							return !$(i).classList.contains("hide");

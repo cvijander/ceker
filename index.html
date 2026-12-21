@@ -2341,7 +2341,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v206</span></h1>
+				<h1>Čeker<span class="ver">v207</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -2520,6 +2520,7 @@
 					<button class="btn" id="zezBtn" type="button">
 						🎭 Zezancija: ON
 					</button>
+					<button class="btn" id="zvBirBtn" type="button">🎛 Biraj zvukove</button>
 					<button
 						class="btn"
 						id="predajBtn"
@@ -6127,7 +6128,7 @@
 						["Lista", ["finishCur", "pauzaBtn", "predajBtn", lbl("pdf2"), "fromSrv2", lbl("up2"), "myL2", "reset", "delCur"]],
 						["Logik i kurir", ["zadBtn", "kurBtn", "logBtn", "radBtn"]],
 						["Beleške", ["belBtn", "prepBtn2", "belAll", "nmAll", "nalBtn"]],
-						["Podešavanja", ["prikazBtn", "autoBtn", "lokBtn", "ulogaBtn2", "boxBtn", "slikeBtn", "zezBtn", "pdaBtn", "nameBtn", "testBtn"]],
+						["Podešavanja", ["prikazBtn", "autoBtn", "lokBtn", "ulogaBtn2", "boxBtn", "slikeBtn", "zezBtn", "zvBirBtn", "pdaBtn", "nameBtn", "testBtn"]],
 					];
 					var uzeto = [];
 					var frag = document.createDocumentFragment();
@@ -7419,7 +7420,28 @@
 					["heroj", "🦸 Heroj"],
 					["moja1", "🎵 Moja 1"],
 					["moja2", "🎵 Moja 2"],
+					["moji", "🎛 Moji zvuci"],
 				];
+				// v207: 🎛 Moji zvuci — za svaki događaj biraš mp3 iz biblioteke (zvuk/zvuci.json), tema dobija tvoje ime
+				var DOGADJAJI = [
+					["ok", "✅ Sken artikla", "svaki uspešan sken — neka bude kratak"],
+					["fin", "🏁 Završeno", "kutija, kupac ili lista gotova"],
+					["err", "⛔ Greška", "pogrešan artikal, višak, alarm"],
+					["mpDoneto", "🙌 Sve doneto", "cela porudžbina donesena"],
+				];
+				function mojiMapa() {
+					var m = ls.get("ceker:mojiZvuci");
+					return m && typeof m === "object" ? m : {};
+				}
+				function mojiIme() {
+					return ls.get("ceker:mojiIme") || "Moji zvuci";
+				}
+				function imeTeme(t) {
+					if (t === "moji") return "🎛 " + mojiIme();
+					return TEME.filter(function (x) {
+						return x[0] === t;
+					})[0][1];
+				}
 				function tema() {
 					var t = ls.get("ceker:zvuk");
 					if (!t) t = ls.get("ceker:zez") === "off" ? "klasika" : "zez"; // stara podešavanja
@@ -7433,6 +7455,7 @@
 					var t = tema();
 					if (t === "zez") return ZEZ_FAJLOVI[kljuc];
 					if (t === "moja1" || t === "moja2") return "zvuk/" + t + "/" + kljuc + ".mp3";
+					if (t === "moji") return mojiMapa()[kljuc] || "";
 					return "";
 				}
 				// sintetizovane teme: niz [frekvencija, trajanje s, talas]
@@ -7482,6 +7505,7 @@
 					}
 				}
 				function zezAktivan() {
+					if (tema() === "moji") return true;
 					return !!mp3Put("ok");
 				}
 				function stariZezAktivan() {
@@ -7573,12 +7597,119 @@
 					var b = $("zezBtn");
 					if (!b) return;
 					var t = tema();
-					b.textContent =
-						"🔊 Zvuk: " +
-						TEME.filter(function (x) {
-							return x[0] === t;
-						})[0][1];
+					b.textContent = "🔊 Zvuk: " + imeTeme(t);
 				}
+
+				// v207: dijalog za izbor zvukova
+				function zvEsc(x) {
+					return String(x).replace(/[&<>"]/g, function (c) {
+						return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+					});
+				}
+				var ZV_UGRADJENI = [
+					{ ime: "Zezancija – Mario novčić", fajl: "zvuk/mario-coin.mp3" },
+					{ ime: "Zezancija – Ala je opravio", fajl: "zvuk/ala-je-opravio.mp3" },
+					{ ime: "Zezancija – Torbica", fajl: "zvuk/torbica.mp3" },
+					{ ime: "Zezancija – Aleluja", fajl: "zvuk/hallelujah.mp3" },
+				];
+				function zvBiblioteka(gotovo) {
+					var x = new XMLHttpRequest();
+					x.open("GET", "zvuk/zvuci.json?" + Date.now());
+					x.timeout = 8000;
+					var kraj = function (lista) {
+						var sve = [],
+							vidjeno = {};
+						(lista || []).concat(ZV_UGRADJENI).forEach(function (z) {
+							if (!z || !z.fajl) return;
+							var f = String(z.fajl);
+							if (f.indexOf("zvuk/") !== 0 && f.indexOf("/") !== 0 && f.indexOf("http") !== 0) f = "zvuk/" + f;
+							if (vidjeno[f]) return;
+							vidjeno[f] = 1;
+							sve.push({ ime: z.ime || f.split("/").pop(), fajl: f });
+						});
+						gotovo(sve, lista);
+					};
+					x.onload = function () {
+						try {
+							var j = JSON.parse(x.responseText);
+							kraj(Array.isArray(j) ? j : j.zvuci || []);
+						} catch (e) {
+							kraj(null);
+						}
+					};
+					x.onerror = x.ontimeout = function () {
+						kraj(null);
+					};
+					x.send();
+				}
+				var zvProba = null;
+				function zvPusti(f) {
+					try {
+						if (zvProba) zvProba.pause();
+						if (!f) {
+							ton2(true, false);
+							return;
+						}
+						zvProba = new Audio(f);
+						var p = zvProba.play();
+						if (p && p.catch)
+							p.catch(function () {
+								toast("⚠ Ne mogu da pustim: " + f, "r");
+							});
+					} catch (e) {}
+				}
+				function zvDijalog() {
+					var st = document.getElementById("zvDlg");
+					if (st) st.remove();
+					var o = document.createElement("div");
+					o.id = "zvDlg";
+					o.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(10,14,30,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:14px";
+					o.innerHTML = '<div style="background:#fff;color:#14161f;border-radius:16px;max-width:460px;width:100%;padding:16px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.3)"><div style="font-weight:800;font-size:19px;margin-bottom:6px">🎛 Biraj zvukove</div><div id="zvTelo" style="font-size:14px;color:#555">Učitavam spisak zvukova…</div></div>';
+					document.body.appendChild(o);
+					o.addEventListener("click", function (e) {
+						if (e.target === o) o.remove();
+					});
+					zvBiblioteka(function (sve, sa) {
+						var m = mojiMapa();
+						var h = '<label style="display:block;font-weight:700;color:#14161f;margin:4px 0 2px">Ime teme</label><input id="zvIme" maxlength="24" style="width:100%;box-sizing:border-box;font-size:17px;padding:8px 10px;border:1px solid #c9cedb;border-radius:10px" value="' + zvEsc(mojiIme()) + '">';
+						DOGADJAJI.forEach(function (d) {
+							h += '<div style="margin-top:12px"><div style="font-weight:700;color:#14161f;font-size:16px">' + d[1] + '</div><div style="font-size:12.5px;color:#777;margin-bottom:4px">' + d[2] + '</div><div style="display:flex;gap:6px"><select data-k="' + d[0] + '" style="flex:1;min-width:0;font-size:16px;padding:8px;border:1px solid #c9cedb;border-radius:10px;background:#f7f8fb"><option value="">— obično pištanje —</option>';
+							sve.forEach(function (z) {
+								h += '<option value="' + zvEsc(z.fajl) + '"' + (m[d[0]] === z.fajl ? " selected" : "") + ">" + zvEsc(z.ime) + "</option>";
+							});
+							h += '</select><button type="button" data-p="' + d[0] + '" style="font-size:18px;padding:0 14px;border:0;border-radius:10px;background:#1d4ed8;color:#fff">▶</button></div></div>';
+						});
+						h += '<div style="font-size:12px;color:#888;margin-top:10px">' + (sa ? sve.length + " zvukova (zvuk/zvuci.json + ugrađeni)" : "Nema zvuk/zvuci.json na serveru — vide se samo ugrađeni zvuci.") + '</div><div style="display:flex;gap:8px;margin-top:12px"><button type="button" id="zvOtkazi" style="flex:1;font-size:17px;padding:11px;border:1px solid #c9cedb;border-radius:12px;background:#fff">Otkaži</button><button type="button" id="zvSnimi" style="flex:2;font-size:17px;font-weight:700;padding:11px;border:0;border-radius:12px;background:#2b8a3e;color:#fff">✓ Sačuvaj i uključi</button></div>';
+						var t = document.getElementById("zvTelo");
+						t.style.color = "#14161f";
+						t.innerHTML = h;
+						Array.prototype.forEach.call(t.querySelectorAll("button[data-p]"), function (b) {
+							b.onclick = function () {
+								zvPusti(t.querySelector('select[data-k="' + b.getAttribute("data-p") + '"]').value);
+							};
+						});
+						document.getElementById("zvOtkazi").onclick = function () {
+							o.remove();
+						};
+						document.getElementById("zvSnimi").onclick = function () {
+							var nm = {};
+							Array.prototype.forEach.call(t.querySelectorAll("select[data-k]"), function (s) {
+								if (s.value) nm[s.getAttribute("data-k")] = s.value;
+							});
+							ls.set("ceker:mojiZvuci", nm);
+							ls.set("ceker:mojiIme", (document.getElementById("zvIme").value || "").trim() || "Moji zvuci");
+							ls.set("ceker:zvuk", "moji");
+							ZEZ_KES = {};
+							osveziZezDugme();
+							o.remove();
+							toast("🔊 Zvuk: " + imeTeme("moji"), "g");
+							try {
+								lg && lg("zvuk", { ime: mojiIme(), n: Object.keys(nm).length });
+							} catch (e) {}
+						};
+					});
+				}
+				if ($("zvBirBtn")) $("zvBirBtn").onclick = zvDijalog;
 
 				if ($("zezBtn")) {
 					osveziZezDugme();
@@ -7590,7 +7721,7 @@
 						ls.set("ceker:zvuk", nova[0]);
 						osveziZezDugme();
 						toast(
-							nova[1] +
+							(nova[0] === "moji" ? imeTeme("moji") + " — zvukove biraš u „🎛 Biraj zvukove”" : nova[1]) +
 								(nova[0].indexOf("moja") === 0
 									? " — mp3 iz zvuk/" + nova[0] + "/ (ako ih nema, čuje se obično pištanje)"
 									: ""),

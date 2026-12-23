@@ -136,6 +136,150 @@ if ($a === 'zadatak') {
   odgovor(['ok' => true, 'z' => $Z, 'sad' => time()]);
 }
 
+// ── 📧 WNB porudžbine sa sajta (Thunderbird folder WNB → LogikUCeker → ovde) ─────────────────────────
+// Original mejla se čuva ZAUVEK i NIKAD se ne prepisuje: ista porudžbina drugi put = samo potvrda (isti otisak).
+// Ako stigne drugačija verzija istog broja, čuva se pored prve (WNB309646.<vreme>.eml) – ništa se ne gubi.
+// Otisak = SHA-256 mejla bez Thunderbird-ovih X-Mozilla-* zaglavlja (ona se menjaju kad pročitaš poruku).
+function wnb_dir() {
+  $d = __DIR__ . '/wnb';
+  if (!is_dir($d)) mkdir($d, 0750, true);
+  if (!file_exists("$d/.htaccess")) file_put_contents("$d/.htaccess", "Require all denied\nDeny from all\n");
+  if (!file_exists("$d/index.html")) file_put_contents("$d/index.html", '');
+  return $d;
+}
+function wnb_kanon($raw) {
+  $raw = preg_replace('/^From [^\r\n]*\r?\n/', '', (string)$raw, 1);          // mbox razdvojnik
+  if (preg_match('/\r?\n\r?\n/', $raw, $m, PREG_OFFSET_CAPTURE)) { $p = $m[0][1]; $h = substr($raw, 0, $p); $b = substr($raw, $p); }
+  else { $h = $raw; $b = ''; }
+  $eol = strpos($h, "\r\n") !== false ? "\r\n" : "\n";
+  $out = []; $skip = false;
+  foreach (preg_split('/\r?\n/', $h) as $ln) {
+    if ($ln !== '' && ($ln[0] === ' ' || $ln[0] === "\t")) { if (!$skip) $out[] = $ln; continue; }
+    $skip = (stripos($ln, 'X-Mozilla-') === 0);
+    if (!$skip) $out[] = $ln;
+  }
+  $b = preg_replace('/^>From /m', 'From ', $b);                                // Thunderbird-ov ">From " nazad u original
+  return rtrim(implode($eol, $out) . $b, "\r\n") . $eol;                       // razmak između poruka u mbox-u nije deo mejla
+}
+function wnb_zaglavlja($raw) {
+  $p = preg_match('/\r?\n\r?\n/', $raw, $m, PREG_OFFSET_CAPTURE) ? $m[0][1] : strlen($raw);
+  $h = preg_replace('/\r?\n[ \t]+/', ' ', substr($raw, 0, $p));
+  $z = [];
+  foreach (preg_split('/\r?\n/', $h) as $ln) if (preg_match('/^([A-Za-z0-9-]+):\s*(.*)$/', $ln, $mm)) { $k = strtolower($mm[1]); if (!isset($z[$k])) $z[$k] = $mm[2]; }
+  return [$z, substr($raw, $p)];
+}
+function wnb_telo_html($raw) {
+  [$z, $b] = wnb_zaglavlja($raw);
+  $ct = strtolower($z['content-type'] ?? 'text/plain');
+  if (strpos($ct, 'multipart/') === 0 && preg_match('/boundary="?([^";]+)"?/i', $z['content-type'], $bm)) {
+    foreach (explode('--' . $bm[1], $b) as $deo) {
+      $deo = ltrim($deo, "\r\n");
+      if ($deo === '' || $deo[0] === '-') continue;
+      [$zz] = wnb_zaglavlja($deo);
+      if (stripos($zz['content-type'] ?? '', 'text/html') !== false) return wnb_telo_html($deo);
+    }
+    return '';
+  }
+  $b = ltrim($b, "\r\n");
+  $enc = strtolower(trim($z['content-transfer-encoding'] ?? ''));
+  if ($enc === 'quoted-printable') $b = quoted_printable_decode($b);
+  elseif ($enc === 'base64') $b = base64_decode($b);
+  if (preg_match('/charset="?([A-Za-z0-9_-]+)/i', $ct, $cm) && strtolower($cm[1]) !== 'utf-8') $b = @iconv($cm[1], 'UTF-8//IGNORE', $b) ?: $b;
+  return $b;
+}
+function wnb_txt($n) { $t = html_entity_decode(html_entity_decode(trim(preg_replace('/\s+/u', ' ', $n->textContent)), ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES | ENT_HTML5, 'UTF-8'); return trim($t); }
+function wnb_broj_iznos($s) { return (float)str_replace(',', '', preg_replace('/[^0-9.,-]/', '', (string)$s)); }
+function wnb_procitaj($raw) {
+  [$z] = wnb_zaglavlja($raw);
+  $subj = function_exists('iconv_mime_decode') ? (@iconv_mime_decode($z['subject'] ?? '', ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8') ?: ($z['subject'] ?? '')) : ($z['subject'] ?? '');
+  $r = ['broj' => null, 'naslov' => $subj, 'od' => $z['from'] ?? '', 'datumMejla' => $z['date'] ?? '', 'tMejla' => isset($z['date']) ? (strtotime($z['date']) ?: null) : null,
+        'msgid' => $z['message-id'] ?? '', 'kupac' => '', 'pib' => '', 'mb' => '', 'mesto' => '', 'adresa' => '', 'napomena' => '', 'datum' => '', 'stavke' => [], 'ukupno' => null];
+  if (preg_match('/WNB\s*0*(\d{4,9})/i', $subj, $m)) $r['broj'] = $m[1];
+  $html = wnb_telo_html($raw);
+  if ($html === '' || !class_exists('DOMDocument')) return $r;
+  $doc = new DOMDocument(); libxml_use_internal_errors(true);
+  $doc->loadHTML('<?xml encoding="utf-8"?>' . $html); libxml_clear_errors();
+  $deo = '';
+  foreach ($doc->getElementsByTagName('tr') as $tr) {
+    $th = $tr->getElementsByTagName('th'); $td = $tr->getElementsByTagName('td');
+    if ($th->length === 1 && $td->length === 0) { $t = mb_strtolower(wnb_txt($th->item(0))); $deo = strpos($t, 'kupc') !== false ? 'kupac' : (strpos($t, 'prodav') !== false ? 'prodavac' : (strpos($t, 'proizvod') !== false ? 'proizvodi' : (strpos($t, 'narud') !== false ? 'narudzbina' : $deo))); continue; }
+    if ($th->length >= 2 && $td->length === 0) { $t = mb_strtolower(wnb_txt($th->item($th->length - 2))); if (strpos($t, 'ukupno') === 0) $r['ukupno'] = wnb_broj_iznos(wnb_txt($th->item($th->length - 1))); continue; }
+    if ($td->length === 2 && $deo !== 'proizvodi') {
+      $k = mb_strtolower(rtrim(wnb_txt($td->item(0)), ': ')); $v = wnb_txt($td->item(1));
+      if ($deo === 'narudzbina') {
+        if (strpos($k, 'broj') === 0 && preg_match('/0*(\d{4,9})/', $v, $m)) $r['broj'] = $r['broj'] ?: $m[1];
+        elseif (strpos($k, 'datum') === 0) $r['datum'] = $v;
+        elseif (strpos($k, 'napomena') === 0) $r['napomena'] = $v;
+      } elseif ($deo === 'kupac') {
+        if ($k === 'naziv') $r['kupac'] = $v; elseif ($k === 'pib') $r['pib'] = preg_replace('/\D/', '', $v);
+        elseif (strpos($k, 'mati') === 0) $r['mb'] = preg_replace('/\D/', '', $v); elseif ($k === 'mesto') $r['mesto'] = $v; elseif ($k === 'adresa') $r['adresa'] = $v;
+      }
+      continue;
+    }
+    if ($td->length >= 9 && $deo === 'proizvodi') {
+      $c = []; foreach ($td as $x) $c[] = wnb_txt($x);
+      $r['stavke'][] = ['naziv' => $c[0], 'ean' => preg_replace('/\D/', '', $c[1]), 'mesto' => $c[2], 'cena' => wnb_broj_iznos($c[5]), 'kol' => wnb_broj_iznos($c[7]), 'iznos' => wnb_broj_iznos($c[8])];
+    }
+  }
+  return $r;
+}
+function wnb_kratko($m) {   // za indeks (Veleprodaja Status vuče sve odjednom)
+  return ['t' => $m['t'], 'tm' => $m['p']['tMejla'] ?? null, 'sha' => $m['sha'], 'kupac' => $m['p']['kupac'] ?? '', 'pib' => $m['p']['pib'] ?? '',
+          'uk' => $m['p']['ukupno'] ?? null, 's' => array_map(fn($s) => [$s['ean'], $s['kol'], mb_substr(preg_split('/\s+/', trim($s['naziv']))[0] ?? '', 0, 40)], $m['p']['stavke'] ?? []),
+          'dr' => count($m['druge'] ?? [])];
+}
+if ($a === 'wnb') {
+  $wd = wnb_dir(); $idxF = "$wd/indeks.json"; $IDX = meta_read($idxF);
+  if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $raw = base64_decode((string)($_POST['eml'] ?? ''), true);
+    if ($raw === false || strlen($raw) < 50) odgovor(['err' => 'Prazan mejl'], 400);
+    if (strlen($raw) > 3 * 1024 * 1024) odgovor(['err' => 'Prevelik mejl'], 413);
+    $kan = wnb_kanon($raw); $sha = hash('sha256', $kan);
+    $p = wnb_procitaj($kan);
+    if (!$p['broj']) odgovor(['err' => 'Nije WNB porudžbina (nema broja)'], 400);
+    $n = $p['broj']; $f = "$wd/WNB$n.eml"; $mf = "$wd/WNB$n.json";
+    if (is_file($f)) {
+      $m = meta_read($mf);
+      if (($m['sha'] ?? '') === $sha) { odgovor(['ok' => true, 'broj' => $n, 'stanje' => 'isto', 'sha' => $sha]); }
+      foreach ($m['druge'] ?? [] as $d) if ($d['sha'] === $sha) odgovor(['ok' => true, 'broj' => $n, 'stanje' => 'isto', 'sha' => $sha]);
+      $ime = "WNB$n." . date('Ymd-His') . '.eml';
+      file_put_contents("$wd/$ime", $kan, LOCK_EX);
+      $m['druge'][] = ['ime' => $ime, 'sha' => $sha, 't' => time(), 'ko' => $KO_KLJUC, 'p' => $p];
+      meta_write($mf, $m); $IDX[$n] = wnb_kratko($m); meta_write($idxF, $IDX);
+      odgovor(['ok' => true, 'broj' => $n, 'stanje' => 'razlicito', 'sha' => $sha]);
+    }
+    file_put_contents($f, $kan, LOCK_EX);
+    $m = ['broj' => $n, 'sha' => $sha, 't' => time(), 'ko' => $KO_KLJUC, 'vel' => strlen($kan), 'p' => $p, 'druge' => []];
+    meta_write($mf, $m); $IDX[$n] = wnb_kratko($m); meta_write($idxF, $IDX);
+    odgovor(['ok' => true, 'broj' => $n, 'stanje' => 'novo', 'sha' => $sha]);
+  }
+  if (isset($_GET['idx'])) {   // indeks poslednjih ~60 dana (ili ?idx=svi)
+    $od = $_GET['idx'] === 'svi' ? 0 : time() - 60 * 86400; $out = [];
+    foreach ($IDX as $n => $x) if (($x['tm'] ?? $x['t']) >= $od) $out[$n] = $x;
+    odgovor(['ok' => true, 'wnb' => $out, 'sad' => time()]);
+  }
+  $n = preg_replace('/\D/', '', (string)($_GET['n'] ?? '')); $n = ltrim($n, '0');
+  $mf = "$wd/WNB$n.json";
+  if ($n === '' || !is_file($mf)) odgovor(['err' => 'Nema porudžbine WNB' . $n], 404);
+  $m = meta_read($mf);
+  $ime = "WNB$n.eml";
+  if (isset($_GET['d'])) { foreach ($m['druge'] ?? [] as $d) if ($d['ime'] === basename((string)$_GET['d'])) $ime = $d['ime']; }
+  $raw = (string)@file_get_contents("$wd/$ime");
+  if (isset($_GET['eml'])) {   // originalni fajl za preuzimanje (otvara se u Thunderbird-u/Outlook-u)
+    header('Content-Type: message/rfc822'); header('Content-Disposition: attachment; filename="' . $ime . '"');
+    header('X-Sha256: ' . hash('sha256', $raw)); echo $raw; exit;
+  }
+  if (isset($_GET['html'])) {  // samo telo mejla, bez skripti – Veleprodaja Status ga prikaže u zatvorenom (sandbox) okviru
+    $h = wnb_telo_html($raw);
+    $h = preg_replace('#<(script|iframe|object|embed|form)\b[^>]*>.*?</\1>#is', '', $h);
+    $h = preg_replace('/\son[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $h);
+    header('Content-Type: text/html; charset=utf-8'); header('X-Sha256: ' . hash('sha256', $raw)); echo $h; exit;
+  }
+  unset($m['p']['naslov']);
+  $m['shaProvera'] = hash('sha256', $raw) === $m['sha'];   // fajl na serveru i dalje ima isti otisak kao kad je stigao
+  odgovor(['ok' => true, 'm' => $m]);
+}
+
 if ($a === 'list') {
   $out = [];
   foreach (glob("$dir/*.{pdf,xls}", GLOB_BRACE) as $f) {

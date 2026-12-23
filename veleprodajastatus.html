@@ -44,6 +44,17 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
 .view-toggle{display:inline-flex;border:1.5px solid var(--co);border-radius:8px;overflow:hidden;background:#fff}
 .view-btn{border:0;background:#fff;color:var(--co);padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;line-height:1.2}
 .view-btn.active{background:var(--co);color:#fff}
+.c-wnb{margin-top:7px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:700}
+.c-wnb .wb{border-radius:7px;padding:3px 8px;border:1px solid}
+.c-wnb .w-ok{background:#e6f7ea;color:#1e7a35;border-color:#9fd8ad}
+.c-wnb .w-razl{background:#ffe8e8;color:#b42318;border-color:#ffa8a8}
+.c-wnb .w-firm{background:#fff6cc;color:#8a6100;border-color:#f0d36b}
+.c-wnb .w-ceka{background:#eef2fc;color:#3b4a7a;border-color:#c9d4f2}
+.c-wnb .w-nema{background:#f3f4f6;color:#6b7280;border-color:#e2e4ea;font-weight:600}
+.c-wnb .w-btn{border:1.5px solid var(--co);background:#fff;color:var(--co);border-radius:7px;padding:3px 9px;font:700 12.5px "Space Grotesk",system-ui,sans-serif;cursor:pointer}
+.wnb-frame{width:100%;height:52vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+.wnb-razl{margin:0 0 10px;padding:0 0 0 18px;font-size:13.5px}
+.wnb-razl li{margin:3px 0}
 .c-items-box{margin-top:7px;padding-top:7px;border-top:1px dashed rgba(11,15,28,.14);font-size:12px;color:var(--ink)}
 .c-items-hdr{font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between;gap:6px}
 .c-items-list{margin:0;padding-left:15px;display:flex;flex-direction:column;gap:2px}
@@ -261,6 +272,19 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
   </div>
 </div>
 
+<div class="modal wide hide" id="wnbModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <h2 id="wnbTitle">📧 Original porudžbine</h2>
+    <div class="diff-meta" id="wnbMeta"></div>
+    <div id="wnbRazl"></div>
+    <div class="diff-body"><iframe class="wnb-frame" id="wnbFrame" sandbox="" title="Original porudžbine"></iframe></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-pdf" id="wnbEml">⬇ Preuzmi originalni mejl (.eml)</button>
+      <button type="button" class="btn-revert" id="wnbClose">Zatvori</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
   var LS_KEY = 'ceker:vp_status_key';
@@ -270,7 +294,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
   var LS_DIFF_KIND = 'ceker:vp_status_diff_kind_v2'; // v2 (16.12.): dodato 'firm' – sve se jednom ponovo razvrsta
   var LS_FIRM_OLD = 'ceker:vp_status_firm_old_v1';
   var LS_VIEW_MODE = 'ceker:vp_status_view_mode_v1';
-  var LS_ITEMS_CACHE = 'ceker:vp_status_items_v1';
+  var LS_ITEMS_CACHE = 'ceker:vp_status_items_v2'; // v2 (23.12.): + EAN/količine i PIB za poređenje sa WNB porudžbinom
   var $ = function(id){ return document.getElementById(id); };
   var currentKey = '';
   var lastFiles = [];
@@ -521,7 +545,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
           stavke.push(cur);
         }
         if(!cur) return;
-        ws.forEach(function(w){ if(/^\d{8,14}$/.test(w.s) && w.x < xJ && !cur.ean) cur.ean = w.s; });
+        ws.forEach(function(w){ var em = /^(\d{13}|\d{14}|\d{12}|\d{8})(?!\d)/.exec(w.s); if(em && w.x < xJ && !cur.ean && w !== leftNums[leftNums.length - 1]) cur.ean = em[1]; });
         var nm = name.map(function(w){ return w.s; }).join(' ');
         if(nm) cur.naziv += (cur.naziv ? ' ' : '') + nm;
         if(mes.length){
@@ -556,7 +580,9 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
       });
     });
 
-    return { kupac: kupac, adresa: adresa, stavke: stavke, tekstLinije: tekstLinije };
+    var pib = '';
+    tekstLinije.some(function(l){ var pm = /PIB\s*:?\s*(\d{9})\b/i.exec(l.text); if(pm && pm[1] !== '107213848'){ pib = pm[1]; return true; } return false; });
+    return { kupac: kupac, adresa: adresa, pib: pib, stavke: stavke, tekstLinije: tekstLinije };
   }
 
   async function fetchPdfBuffer(name, key, extraQuery){
@@ -588,13 +614,15 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
       count: stavke.length,
       totalKol: totalKol,
       preview: preview,
-      more: Math.max(0, stavke.length - preview.length)
+      more: Math.max(0, stavke.length - preview.length),
+      pib: (parsed && parsed.pib) || '',
+      ek: stavke.map(function(it){ return [it.ean || '', Number(it.kol) || 0, String(it.naziv || '').trim().split(/\s+/)[0] || '']; })
     };
   }
 
   async function fetchParsedForFile(f, key){
     var ck = cacheKeyFor(f);
-    if(itemsCache[ck] && firmCache[ck]){
+    if(itemsCache[ck] && itemsCache[ck].ek && firmCache[ck]){
       return { kupac: firmCache[ck], summary: itemsCache[ck] };
     }
     if(!window.pdfjsLib) return { kupac: firmCache[ck] || '', summary: itemsCache[ck] || null };
@@ -1019,7 +1047,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
     var targets = vpList.filter(function(f){
       var ck = cacheKeyFor(f);
       if(uToku[ck] || pokusano[ck]) return false;
-      return !firmCache[ck] || (viewMode === 'full' && !itemsCache[ck]) || (hasChange(f) && !diffKindCache[ck]);
+      return !firmCache[ck] || (viewMode === 'full' && !itemsCache[ck]) || (hasChange(f) && !diffKindCache[ck]) || (wnbZa(f) && !(itemsCache[ck] && itemsCache[ck].ek));
     });
     if(!targets.length) return;
     targets.forEach(function(f){ uToku[cacheKeyFor(f)] = 1; });
@@ -1027,7 +1055,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
       var batch = targets.slice(i, i + 4);
       await Promise.all(batch.map(async function(f){
         var ck = cacheKeyFor(f);
-        if(!firmCache[ck] || (viewMode === 'full' && !itemsCache[ck])){
+        if(!firmCache[ck] || (viewMode === 'full' && !itemsCache[ck]) || (wnbZa(f) && !(itemsCache[ck] && itemsCache[ck].ek))){
           var pRes = await fetchParsedForFile(f, key);
           var kupac = pRes.kupac;
           var el = document.querySelector('[data-firm-for="' + CSS.escape(ck) + '"]');
@@ -1039,6 +1067,8 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
           if(ibox && viewMode === 'full'){
             ibox.outerHTML = renderItemsBlockHtml(f);
           }
+          var wbox = document.querySelector('[data-wnb-for="' + CSS.escape(ck) + '"]');
+          if(wbox) wbox.outerHTML = renderWnbHtml(f);
         }
         if(hasChange(f) && !diffKindCache[ck]){
           await classifyChangeForFile(f, key);
@@ -1099,6 +1129,111 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
       if(target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
+
+  // ── 📧 WNB porudžbine (original sa sajta, arhivira ih LogikUCeker iz Thunderbird-a) ──
+  // VP 309653 ↔ WNB309653: poređenje barkoda, količina i PIB-a sa rezervacijom iz Logika
+  var wnbIdx = {};
+  function vpBroj(f){ var m = /^VP-0*(\d+)/i.exec(f.name || ''); return m ? m[1] : ''; }
+  function wnbZa(f){ var n = vpBroj(f); return n && wnbIdx[n] ? wnbIdx[n] : null; }
+  function ucitajWnb(key){
+    fetch('api.php?a=wnb&idx=1', { headers: { 'X-Kljuc': key }, cache: 'no-store' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if(!j || !j.wnb) return;
+        var bilo = Object.keys(wnbIdx).length;
+        wnbIdx = j.wnb;
+        if(Object.keys(wnbIdx).length || bilo) renderFiles(lastFiles, currentKey);
+      })
+      .catch(function(){});
+  }
+  function uporediWnb(w, sum){
+    var r = { firm: false, razlike: [] };
+    if(sum.pib && w.pib && sum.pib !== w.pib) r.firm = true;
+    var kod = function(x){ return String(x || '').toUpperCase(); };
+    var pdfEan = {}, pdfKod = {}, b = {}, a = {}, nazivi = {};
+    // rezervacija iz Logika: ključ je EAN, a ako ga PDF nema – šifra modela (prva reč naziva)
+    (sum.ek || []).forEach(function(x){
+      var k = x[0] ? 'e' + x[0] : 'k' + kod(x[2]);
+      if(x[0]) pdfEan[x[0]] = k; if(x[2]) pdfKod[kod(x[2])] = k;
+      b[k] = (b[k] || 0) + Number(x[1] || 0); nazivi[k] = x[2] || x[0];
+    });
+    (w.s || []).forEach(function(x){
+      var k = (x[0] && pdfEan[x[0]]) || (x[2] && pdfKod[kod(x[2])]) || (x[0] ? 'e' + x[0] : 'k' + kod(x[2]));
+      a[k] = (a[k] || 0) + Number(x[1] || 0); if(!nazivi[k]) nazivi[k] = x[2] || x[0];
+    });
+    Object.keys(a).forEach(function(k){
+      if(!(k in b)) r.razlike.push('Fali u rezervaciji: ' + nazivi[k] + ' (poručeno ' + a[k] + ')');
+      else if(a[k] !== b[k]) r.razlike.push(nazivi[k] + ': poručeno ' + a[k] + ', u rezervaciji ' + b[k]);
+    });
+    Object.keys(b).forEach(function(k){ if(!(k in a)) r.razlike.push('Nije u porudžbini: ' + nazivi[k] + ' (u rezervaciji ' + b[k] + ')'); });
+    return r;
+  }
+  function wnbOcena(f){
+    var w = wnbZa(f); if(!w) return null;
+    var sum = itemsCache[cacheKeyFor(f)];
+    if(!sum || !sum.ek) return { k: 'ceka', w: w };
+    var r = uporediWnb(w, sum); r.w = w;
+    r.k = r.firm ? 'firm' : (r.razlike.length ? 'razl' : 'ok');
+    return r;
+  }
+  function renderWnbHtml(f){
+    var n = vpBroj(f), ck = cacheKeyFor(f);
+    var o = wnbOcena(f);
+    if(!o) return '<div class="c-wnb" data-wnb-for="' + esc(ck) + '"></div>';
+    var t = o.k === 'ok' ? '<span class="wb w-ok">🟢 = porudžbina sa sajta</span>'
+          : o.k === 'firm' ? '<span class="wb w-firm">🟨 porudžbina je za drugu firmu (PIB)</span>'
+          : o.k === 'razl' ? '<span class="wb w-razl">🔴 ≠ porudžbina: ' + o.razlike.length + ' razl.</span>'
+          : '<span class="wb w-ceka">📧 porudžbina WNB' + esc(n) + ' · proveravam…</span>';
+    return '<div class="c-wnb" data-wnb-for="' + esc(ck) + '">' + t +
+      '<button type="button" class="w-btn" data-wnb-open="' + esc(f.name) + '">📧 Original</button></div>';
+  }
+  var wnbOtvoren = '';
+  async function openWnbModal(fname){
+    var f = lastFiles.find(function(x){ return x.name === fname; });
+    if(!f) return;
+    var n = vpBroj(f); wnbOtvoren = n;
+    $('wnbTitle').textContent = '📧 Original porudžbine WNB' + n + ' ↔ ' + cleanVpTitle(f.name);
+    $('wnbMeta').innerHTML = '<span>⏳ Učitavam original sa servera…</span>';
+    $('wnbRazl').innerHTML = '';
+    $('wnbFrame').srcdoc = '';
+    $('wnbModal').classList.remove('hide');
+    var o = wnbOcena(f);
+    if(o && o.k !== 'ceka'){
+      var h = '';
+      if(o.firm) h += '<li><b>PIB nije isti:</b> porudžbina ' + esc(o.w.pib) + ' (' + esc(o.w.kupac) + '), rezervacija ' + esc(itemsCache[cacheKeyFor(f)].pib || '?') + '</li>';
+      o.razlike.forEach(function(x){ h += '<li>' + esc(x) + '</li>'; });
+      $('wnbRazl').innerHTML = h ? '<ul class="wnb-razl">' + h + '</ul>' : '<p style="color:#1e7a35;font-weight:700;margin:0 0 10px">🟢 Barkodovi, količine i PIB su isti kao u porudžbini sa sajta.</p>';
+    }
+    try {
+      var r1 = await fetch('api.php?a=wnb&n=' + encodeURIComponent(n), { headers: { 'X-Kljuc': currentKey }, cache: 'no-store' });
+      var j = await r1.json();
+      if(!r1.ok || !j.m) throw new Error(j.err || 'nema porudžbine');
+      var m = j.m, p = m.p || {};
+      $('wnbMeta').innerHTML =
+        '<span><b>Kupac:</b> ' + esc(p.kupac || '?') + ' · PIB ' + esc(p.pib || '?') + '</span>' +
+        '<span><b>Mejl primljen:</b> ' + esc(p.tMejla ? fmtTime(p.tMejla) : (p.datumMejla || '?')) + '</span>' +
+        '<span><b>U arhivi od:</b> ' + esc(fmtTime(m.t)) + '</span>' +
+        '<span title="SHA-256 mejla bez Thunderbird-ovih oznaka">' + (m.shaProvera ? '🔒 nepromenjen' : '⚠ otisak se NE slaže') + ' · otisak ' + esc(String(m.sha).slice(0, 12)) + '…</span>' +
+        ((m.druge && m.druge.length) ? '<span style="color:#b42318"><b>⚠ Stiglo je još ' + m.druge.length + ' drugačijih verzija istog broja</b></span>' : '');
+      var r2 = await fetch('api.php?a=wnb&html=1&n=' + encodeURIComponent(n), { headers: { 'X-Kljuc': currentKey }, cache: 'no-store' });
+      var html = await r2.text();
+      if(wnbOtvoren === n) $('wnbFrame').srcdoc = '<meta charset="utf-8"><style>body{font:14px system-ui,sans-serif;margin:10px}table{border-collapse:collapse;width:100%;margin-bottom:12px}td,th{border:1px solid #ddd;padding:4px 6px;text-align:left;font-size:13px}</style>' + html;
+    } catch(e){
+      $('wnbMeta').innerHTML = '<span style="color:#b42318">⚠ ' + esc(e.message || 'Greška') + '</span>';
+    }
+  }
+  $('wnbClose').addEventListener('click', function(){ $('wnbModal').classList.add('hide'); wnbOtvoren = ''; });
+  $('wnbModal').addEventListener('click', function(e){ if(e.target === $('wnbModal')){ $('wnbModal').classList.add('hide'); wnbOtvoren = ''; } });
+  $('wnbEml').addEventListener('click', async function(){
+    if(!wnbOtvoren) return;
+    try {
+      var r = await fetch('api.php?a=wnb&eml=1&n=' + encodeURIComponent(wnbOtvoren), { headers: { 'X-Kljuc': currentKey }, cache: 'no-store' });
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      var b = await r.blob(), u = URL.createObjectURL(b), a = document.createElement('a');
+      a.href = u; a.download = 'WNB' + wnbOtvoren + '.eml'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(u); }, 5000);
+    } catch(e){ alert('Ne mogu da preuzmem: ' + e.message); }
+  });
 
   function renderFiles(files, key){
     lastFiles = files || [];
@@ -1191,6 +1326,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
               '<span class="badge">' + badgeText(f) + '</span>' +
             '</div>' +
             firmHtml +
+            renderWnbHtml(f) +
             renderItemsBlockHtml(f) +
           '</div>' +
           '<div class="c-sub"><span>Stiglo: ' + esc(fmtTime(f.t)) + (f.ko ? ' · ' + esc(f.ko) : '') + (f.lt ? '<br>Status proveren: ' + esc(fmtTime(f.lt)) : '') + '</span>' + hint + '</div>' +
@@ -1205,6 +1341,8 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
   }
 
   $('listWrap').addEventListener('click', function(e){
+    var wb = e.target.closest('[data-wnb-open]');
+    if(wb){ e.stopPropagation(); openWnbModal(wb.getAttribute('data-wnb-open')); return; }
     var card = e.target.closest('.card[data-vp-file]');
     if(!card) return;
     var fname = card.getAttribute('data-vp-file');
@@ -1282,6 +1420,7 @@ main{width:100%;max-width:none;margin:0 auto;padding:16px clamp(14px,2vw,28px) 6
       $('lastSync').textContent = 'Osveženo u ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
       renderSrce(data.srce);
       renderFiles(data.files, key);
+      ucitajWnb(key);
     })
     .catch(function(e){
       showErr(e.message || 'Nije uspelo učitavanje sa servera.');

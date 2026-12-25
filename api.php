@@ -280,6 +280,27 @@ if ($a === 'wnb') {
   odgovor(['ok' => true, 'm' => $m]);
 }
 
+// 📋 Popis: rezervna kopija brojanja sa svakog uređaja (po ključu). Čuva se i dnevna kopija – ništa se ne gubi.
+if ($a === 'popis') {
+  $pd = __DIR__ . '/popis';
+  if (!is_dir($pd)) mkdir($pd, 0750, true);
+  if (!file_exists("$pd/.htaccess")) file_put_contents("$pd/.htaccess", "Require all denied\nDeny from all\n");
+  $ime = preg_replace('/[^A-Za-z0-9_-]+/', '_', (string)$KO_KLJUC) ?: 'nepoznat';
+  if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $d = (string)($_POST['d'] ?? '');
+    if (strlen($d) > 5000000) odgovor(['err' => 'Prevelik popis'], 413);
+    $j = json_decode($d, true);
+    if (!is_array($j) || !isset($j['lok'])) odgovor(['err' => 'Neispravni podaci'], 400);
+    $pid = preg_replace('/[^A-Za-z0-9_-]+/', '', (string)($j['id'] ?? 'p'));
+    file_put_contents("$pd/$ime-$pid.json.tmp", $d, LOCK_EX); rename("$pd/$ime-$pid.json.tmp", "$pd/$ime-$pid.json");
+    @copy("$pd/$ime-$pid.json", "$pd/$ime-$pid-" . date('Ymd') . '.json');
+    odgovor(['ok' => true, 't' => time()]);
+  }
+  $out = [];
+  foreach (glob("$pd/$ime-p*.json") ?: [] as $f) if (!preg_match('/-\d{8}\.json$/', $f)) $out[] = ['f' => basename($f), 't' => filemtime($f)];
+  odgovor(['ok' => true, 'popisi' => $out]);
+}
+
 if ($a === 'list') {
   $out = [];
   foreach (glob("$dir/*.{pdf,xls}", GLOB_BRACE) as $f) {

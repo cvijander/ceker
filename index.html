@@ -2341,7 +2341,7 @@
 			></div>
 			<div class="row hrow">
 				<button class="bk hide" id="back" type="button">← Spisak</button>
-				<h1>Čeker<span class="ver">v208</span></h1>
+				<h1>Čeker<span class="ver">v209</span></h1>
 				<span class="lb hide" id="lb"></span
 				><span class="rez" id="rez">nema rezervacije</span>
 			</div>
@@ -2551,6 +2551,8 @@
 					<button class="btn" id="prikazBtn" type="button">Prikaz</button>
 					<button class="btn" id="autoBtn" type="button">📥 Nove same: uključeno</button>
 					<button class="btn" id="lokBtn" type="button">📍 Sken lokacije (opciono): isključeno</button>
+					<button class="btn" id="popBtn" type="button" style="display:none">📋 Popis (brojanje po policama)</button>
+					<button class="btn" id="popOnBtn" type="button">📋 Popis na ovom uređaju: isključen</button>
 					<button class="btn" id="nalBtn" type="button">🏷 Nalepnice lokacija (štampa)</button>
 					<button class="btn" id="boxBtn" type="button">
 						Kutija: 8 porudžbina
@@ -6125,10 +6127,10 @@
 					if ($("prepBtn")) $("prepBtn").style.display = "none"; // isto dugme je u meniju (Beleške)
 					var G = [
 						["Prikaz liste", ["sMesto", "sRb", "sOpen"]],
-						["Lista", ["finishCur", "pauzaBtn", "predajBtn", lbl("pdf2"), "fromSrv2", lbl("up2"), "myL2", "reset", "delCur"]],
+						["Lista", ["popBtn", "finishCur", "pauzaBtn", "predajBtn", lbl("pdf2"), "fromSrv2", lbl("up2"), "myL2", "reset", "delCur"]],
 						["Logik i kurir", ["zadBtn", "kurBtn", "logBtn", "radBtn"]],
 						["Beleške", ["belBtn", "prepBtn2", "belAll", "nmAll", "nalBtn"]],
-						["Podešavanja", ["prikazBtn", "autoBtn", "lokBtn", "ulogaBtn2", "boxBtn", "slikeBtn", "zezBtn", "zvBirBtn", "pdaBtn", "nameBtn", "testBtn"]],
+						["Podešavanja", ["prikazBtn", "autoBtn", "lokBtn", "ulogaBtn2", "boxBtn", "slikeBtn", "zezBtn", "zvBirBtn", "popOnBtn", "pdaBtn", "nameBtn", "testBtn"]],
 					];
 					var uzeto = [];
 					var frag = document.createDocumentFragment();
@@ -7921,6 +7923,273 @@
 						"g",
 					);
 				};
+				// ===== v209: 📋 POPIS – brojanje po policama (HAL i ostali regali iz mape) =====
+				// Uključuje se po uređaju (⋯ Više → Podešavanja). Svaki sken se odmah snima (PDA + server),
+				// pa veliki X / restart ne briše ništa. Izvoz je isti .txt kao do sada: "EAN; količina".
+				var popZad = { c: "", t: 0 }, POP = null, POPO = false, POPLOK = "", POPQTY = false, popSnimT = null, popSrvT = 0;
+				var POP_HAL_MAX = 36;
+				function popOn() { return ls.get("ceker:popisOn") === "1"; }
+				function popLbl() {
+					try {
+						$("popOnBtn").textContent = "📋 Popis na ovom uređaju: " + (popOn() ? "uključen" : "isključen");
+						$("popBtn").style.display = popOn() ? "" : "none";
+					} catch (e) {}
+				}
+				function popNovi(zona) { return { v: 1, id: "p" + Date.now(), zona: zona || "HAL", start: Date.now(), lok: {}, log: [], losi: 0, extra: [] }; }
+				function popUcitaj() { var p = ls.get("ceker:popis"); return p && p.v === 1 ? p : null; }
+				function popSnimi() {
+					POP.t = Date.now();
+					ls.set("ceker:popis", POP);
+					clearTimeout(popSnimT);
+					popSnimT = setTimeout(popNaServer, 2500);
+					popStatus();
+				}
+				function popNaServer() {
+					if (!KEY || TEST || !POP) return;
+					var fd = new FormData();
+					fd.append("d", JSON.stringify(POP));
+					fetch("api.php?a=popis", { method: "POST", headers: { "X-Kljuc": KEY }, body: fd })
+						.then(function (r) { return r.ok ? r.json() : null; })
+						.then(function (j) { if (j && j.ok) { popSrvT = Date.now(); popStatus(); } })
+						.catch(function () {});
+				}
+				function popPad(k) { var m = /^HAL(\d+)$/.exec(k); return m ? "HAL" + ("00" + m[1]).slice(-3) : k; }
+				function popEanOk(e) {
+					if (!/^(\d{8}|\d{12,14})$/.test(e)) return false;
+					var d = e.split("").map(Number), c = d.pop(), s = 0;
+					d.reverse().forEach(function (x, i) { s += x * (i % 2 === 0 ? 3 : 1); });
+					return (10 - (s % 10)) % 10 === c;
+				}
+				// nazivi i lokacije artikala: iz lista koje su ikad bile u Čekeru (šifarnik iz Logika dolazi kasnije)
+				function popNaziviOsvezi() {
+					var d = ls.get("ceker:nazivi") || {}, n = 0;
+					(S.items || []).forEach(function (x) {
+						var e = String(x.ean || "").replace(/\D/g, "");
+						if (e.length >= 8 && x.naziv) { d[e] = [String(x.naziv).slice(0, 80), itLok(x).slice(0, 4)]; n++; }
+					});
+					if (n) ls.set("ceker:nazivi", d);
+					return d;
+				}
+				var POPN = {};
+				function popZone() {
+					var z = {}, rc = ls.get("ceker:regaliPop");
+					if (rc && rc.racks) rc.racks.forEach(function (r) {
+						var lst = [];
+						(r.cells || []).forEach(function (col) { (col || []).forEach(function (c) { var k = lokKey(c); if (k && lst.indexOf(k) < 0) lst.push(k); }); });
+						if (lst.length) z[r.name] = lst;
+					});
+					var hal = [];
+					for (var i = 1; i <= POP_HAL_MAX; i++) hal.push("HAL" + i);
+					if (!z.HAL || z.HAL.length < 2) z.HAL = hal;
+					return z;
+				}
+				function popRegali() {
+					if (!KEY || TEST) return;
+					fetch("api.php?a=regali", { headers: { "X-Kljuc": KEY }, cache: "no-store" })
+						.then(function (r) { return r.ok ? r.json() : null; })
+						.then(function (j) { if (j && j.d && j.d.racks) { ls.set("ceker:regaliPop", { racks: j.d.racks.map(function (r) { return { name: r.name, cells: r.cells }; }) }); if (POPO) popRender(); } })
+						.catch(function () {});
+				}
+				function popLokovi() {
+					var z = popZone(), l = (z[POP.zona] || []).slice();
+					(POP.extra || []).forEach(function (k) { if (l.indexOf(k) < 0) l.push(k); });
+					return l;
+				}
+				function popKom(L) { var s = 0; for (var e in L.it) s += L.it[e]; return s; }
+				function popTraj(ms) { var m = Math.round(ms / 60000); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; }
+				function popStatus() {
+					var el = document.getElementById("popStat");
+					if (!el || !POP) return;
+					var lk = popLokovi(), got = 0, kom = 0, t = 0;
+					lk.forEach(function (k) { var L = POP.lok[k]; if (L) { kom += popKom(L); if (L.done) { got++; if (L.t0) t += L.done - L.t0; } } });
+					el.innerHTML = "<b>" + got + "/" + lk.length + "</b> polica · <b>" + kom + "</b> kom" + (t ? " · " + popTraj(t) : "") +
+						(POP.losi ? " · ⚠ uhvaćeno loših kodova: " + POP.losi : "") +
+						' · <span style="color:' + (popSrvT && popSrvT >= (POP.t || 0) - 3000 ? "#1e7a35" : "#a16207") + '">' + (popSrvT ? "☁ sačuvano " + new Date(popSrvT).toTimeString().slice(0, 5) : "☁ čeka server") + "</span>";
+				}
+				function popPoruka(t, boja) {
+					var el = document.getElementById("popMsg");
+					if (el) { el.innerHTML = t; el.style.background = boja === "r" ? "#ffe3e3" : boja === "y" ? "#fff3bf" : "#d3f9d8"; el.style.color = boja === "r" ? "#b42318" : boja === "y" ? "#8a6100" : "#1e7a35"; }
+				}
+				function popEsc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+				function popRender() {
+					var o = document.getElementById("popDlg");
+					if (!o || !POP) return;
+					var z = popZone(), lk = popLokovi();
+					var h = '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+						'<b style="font-size:19px;flex:1">📋 Popis</b>' +
+						'<select id="popZona" style="font-size:16px;padding:6px;border-radius:9px;border:1px solid #c9cedb">' +
+						Object.keys(z).sort().map(function (n) { return '<option' + (n === POP.zona ? " selected" : "") + ">" + popEsc(n) + "</option>"; }).join("") + "</select>" +
+						'<button type="button" id="popX" style="font-size:16px;padding:6px 12px;border-radius:9px;border:1px solid #c9cedb;background:#fff">✕</button></div>' +
+						'<div id="popStat" style="font-size:13px;color:#555;margin:6px 0"></div>' +
+						'<div id="popMsg" style="font-size:16px;font-weight:700;padding:9px 11px;border-radius:10px;margin-bottom:8px;background:#eef2fc;color:#3b4a7a">' + (POPLOK ? "📍 " + popPad(POPLOK) + " — skeniraj artikle" : "Skeniraj nalepnicu police (ili je dodirni na spisku)") + "</div>";
+					if (POPLOK) {
+						var L = POP.lok[POPLOK] || { it: {} }, ean = Object.keys(L.it);
+						h += '<div style="border:2px solid #1d4ed8;border-radius:12px;padding:8px;margin-bottom:10px">' +
+							'<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><b style="font-size:22px;flex:1">📍 ' + popPad(POPLOK) + "</b>" +
+							'<span style="font-size:15px;font-weight:700">' + ean.length + " art. · " + popKom(L) + " kom</span></div>";
+						if (!ean.length) h += '<div style="color:#777;padding:6px 2px">Još ništa. Skeniraj prvi artikal.</div>';
+						ean.slice().reverse().forEach(function (e) {
+							var nz = POPN[e], tuj = nz && nz[1] && nz[1].length && nz[1].indexOf(POPLOK) < 0;
+							h += '<div data-pe="' + e + '" style="display:flex;align-items:center;gap:6px;padding:7px 4px;border-top:1px solid #eee">' +
+								'<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700">' + e + (popEanOk(e) ? "" : ' <span style="color:#b42318">⚠ nije EAN</span>') + "</div>" +
+								'<div style="font-size:12.5px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (nz ? popEsc(nz[0]) : "—") + (tuj ? ' <b style="color:#8a6100">🆕 po spisku: ' + popEsc(nz[1].join(", ")) + "</b>" : "") + "</div></div>" +
+								'<b style="font-size:22px;min-width:52px;text-align:right">' + L.it[e] + "</b></div>";
+						});
+						h += '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' +
+							'<button type="button" id="popQty" style="flex:1;font-size:15px;padding:10px;border-radius:10px;border:1.5px solid #1d4ed8;background:' + (POPQTY ? "#1d4ed8;color:#fff" : "#fff;color:#1d4ed8") + '">🔢 Količina: ' + (POPQTY ? "pita" : "+1") + "</button>" +
+							'<button type="button" id="popUndo" style="flex:1;font-size:15px;padding:10px;border-radius:10px;border:1.5px solid #a16207;background:#fff;color:#a16207">↶ Poništi</button>' +
+							'<button type="button" id="popGot" style="flex:2;font-size:15px;font-weight:700;padding:10px;border-radius:10px;border:0;background:#2b8a3e;color:#fff">✓ Polica gotova</button></div></div>';
+					}
+					h += '<div style="font-size:13px;color:#555;margin:4px 0">Police u zoni ' + popEsc(POP.zona) + " (dodirni za ručni izbor):</div>" +
+						'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:5px">';
+					lk.forEach(function (k) {
+						var L = POP.lok[k], st = !L ? ["⬜", "#f7f8fb", "#e2e4ea"] : L.done ? ["✅", "#e6f7ea", "#9fd8ad"] : ["🟡", "#fff6cc", "#f0d36b"];
+						h += '<button type="button" data-pl="' + k + '" style="font-size:14px;padding:8px 4px;border-radius:9px;border:' + (k === POPLOK ? "2.5px solid #1d4ed8" : "1px solid " + st[2]) + ";background:" + st[1] + '">' + st[0] + " " + popPad(k) + (L ? '<br><small>' + popKom(L) + " kom</small>" : "") + "</button>";
+					});
+					h += "</div>" +
+						'<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">' +
+						'<button type="button" id="popTxt" style="flex:1;font-size:15px;font-weight:700;padding:11px;border-radius:10px;border:0;background:#1d4ed8;color:#fff">⬇ Izvoz .txt (EAN; kol)</button>' +
+						'<button type="button" id="popCsv" style="flex:1;font-size:15px;padding:11px;border-radius:10px;border:1.5px solid #1d4ed8;background:#fff;color:#1d4ed8">⬇ Detaljno po policama</button></div>' +
+						'<div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="popLok" style="flex:1;font-size:14px;padding:9px;border-radius:10px;border:1px solid #c9cedb;background:#fff">📍 Ukucaj policu</button>' +
+						'<button type="button" id="popNovi" style="flex:1;font-size:14px;padding:9px;border-radius:10px;border:1px solid #f1aeb5;background:#fff;color:#b42318">🗑 Novi popis</button></div>';
+					o.firstChild.innerHTML = h;
+					popStatus();
+					var q = function (id) { return document.getElementById(id); };
+					q("popX").onclick = popZatvori;
+					q("popZona").onchange = function () { POP.zona = this.value; POPLOK = ""; POPQTY = /^HAL/i.test(POP.zona); popSnimi(); popRender(); };
+					Array.prototype.forEach.call(o.querySelectorAll("[data-pl]"), function (b) { b.onclick = function () { popIzaberi(b.getAttribute("data-pl"), true); }; });
+					Array.prototype.forEach.call(o.querySelectorAll("[data-pe]"), function (b) { b.onclick = function () { popIspravi(b.getAttribute("data-pe")); }; });
+					if (q("popQty")) q("popQty").onclick = function () { POPQTY = !POPQTY; popRender(); };
+					if (q("popUndo")) q("popUndo").onclick = popPonisti;
+					if (q("popGot")) q("popGot").onclick = popGotova;
+					q("popTxt").onclick = function () { popIzvoz(false); };
+					q("popCsv").onclick = function () { popIzvoz(true); };
+					q("popLok").onclick = function () { var v = prompt("Oznaka police (npr. HAL017):", ""); if (v) popLokacija(v); };
+					q("popNovi").onclick = function () {
+						if (!confirm("Početi NOV popis? Trenutni se čuva kao rezervna kopija (na PDA i na serveru), ali se ekran prazni.")) return;
+						ls.set("ceker:popisRez", POP); popNaServer();
+						POP = popNovi(POP.zona); POPLOK = ""; popSnimi(); popRender();
+					};
+					try { $("code").focus(); } catch (e) {}
+				}
+				function popIzaberi(k, rucno) {
+					POPLOK = k;
+					var L = POP.lok[k];
+					if (L && L.done && rucno && !confirm("Polica " + popPad(k) + " je već gotova (" + popKom(L) + " kom). Nastaviti brojanje na njoj?")) { POPLOK = ""; popRender(); return; }
+					if (!L) L = POP.lok[k] = { it: {}, t0: 0, done: 0 };
+					if (L.done) L.done = 0;
+					popSnimi(); popRender();
+					popPoruka("📍 " + popPad(k) + " — skeniraj artikle", "g");
+				}
+				function popLokacija(c) {
+					var k = lokKey(c);
+					if (!k) { popPoruka("⚠ „" + popEsc(c) + "” nije oznaka police", "r"); beep(false); return; }
+					if (popLokovi().indexOf(k) < 0) { POP.extra = POP.extra || []; POP.extra.push(k); }
+					beep(true);
+					popIzaberi(k, false);
+				}
+				function popDodaj(e, n) {
+					var L = POP.lok[POPLOK];
+					if (!L.t0) L.t0 = Date.now();
+					L.it[e] = (L.it[e] || 0) + n;
+					if (L.it[e] <= 0) delete L.it[e];
+					POP.log.push({ t: Date.now(), l: POPLOK, e: e, d: n });
+					if (POP.log.length > 20000) POP.log.splice(0, 5000);
+					popSnimi(); popRender();
+					var nz = POPN[e];
+					popPoruka((n > 0 ? "+" + n : n) + " · " + e + " → <span style='font-size:20px'>" + (L.it[e] || 0) + " kom</span>" + (nz ? "<br><small>" + popEsc(nz[0]) + "</small>" : ""), nz && nz[1] && nz[1].length && nz[1].indexOf(POPLOK) < 0 ? "y" : "g");
+				}
+				function popKod(c) {
+					var k = lokKey(c);
+					if (k && !/^\d+$/.test(c)) { popLokacija(c); return; }
+					if (!POPLOK) { popPoruka("⚠ Prvo skeniraj nalepnicu police (ili je dodirni dole)", "r"); beep(false); return; }
+					var e = c.replace(/\s/g, "");
+					if (!popEanOk(e)) {
+						POP.losi = (POP.losi || 0) + 1; beep(false);
+						if (!confirm("„" + e + "” nije ispravan EAN (pogrešno očitan ili interni kod).\n\nIpak ga upisati?")) { popSnimi(); popPoruka("✕ Nije upisano: " + popEsc(e), "r"); return; }
+					}
+					var n = 1;
+					if (POPQTY) {
+						var v = prompt("Koliko komada " + e + (POPN[e] ? "\n" + POPN[e][0] : "") + "?", "1");
+						if (v === null) return;
+						n = parseInt(String(v).replace(/\D/g, ""), 10) || 0;
+						if (!n) return;
+						if (n >= 500 && !confirm("Sigurno " + n + " komada?")) return;
+					}
+					if (popEanOk(e)) beep(true);
+					popDodaj(e, n);
+				}
+				function popIspravi(e) {
+					var L = POP.lok[POPLOK]; if (!L) return;
+					var v = prompt("Ukupno komada " + e + " na " + popPad(POPLOK) + (POPN[e] ? "\n" + POPN[e][0] : "") + "\n(0 = obriši):", String(L.it[e] || 0));
+					if (v === null) return;
+					var n = parseInt(String(v).replace(/\D/g, ""), 10) || 0;
+					if (n >= 500 && n !== L.it[e] && !confirm("Sigurno " + n + " komada?")) return;
+					popDodaj(e, n - (L.it[e] || 0));
+				}
+				function popPonisti() {
+					for (var i = POP.log.length - 1; i >= 0; i--) {
+						var x = POP.log[i];
+						if (x.l === POPLOK && !x.u) { x.u = 1; var L = POP.lok[POPLOK]; L.it[x.e] = (L.it[x.e] || 0) - x.d; if (L.it[x.e] <= 0) delete L.it[x.e]; popSnimi(); popRender(); popPoruka("↶ Poništeno: " + (x.d > 0 ? "+" : "") + x.d + " · " + x.e, "y"); return; }
+					}
+					popPoruka("Nema šta da se poništi na ovoj polici", "y");
+				}
+				function popGotova() {
+					var L = POP.lok[POPLOK]; if (!L) return;
+					if (!Object.keys(L.it).length && !confirm(popPad(POPLOK) + " je prazna. Označiti kao gotovu (prazna polica)?")) return;
+					L.done = Date.now(); if (!L.t0) L.t0 = L.done;
+					var lk = popLokovi(), sl = "";
+					for (var i = lk.indexOf(POPLOK) + 1; i < lk.length; i++) if (!(POP.lok[lk[i]] && POP.lok[lk[i]].done)) { sl = lk[i]; break; }
+					var bilo = POPLOK; POPLOK = "";
+					beep(true, true);
+					popSnimi(); popRender();
+					popPoruka("✅ " + popPad(bilo) + " gotova (" + popKom(L) + " kom)" + (sl ? " · sledeća: <b>" + popPad(sl) + "</b>" : ""), "g");
+				}
+				function popIzvoz(detaljno) {
+					var lk = Object.keys(POP.lok), red = [], zb = {}, ime = (ls.get("ceker:ime") || "ceker").replace(/[^\w-]+/g, "");
+					lk.forEach(function (k) { var L = POP.lok[k]; Object.keys(L.it).forEach(function (e) { zb[e] = (zb[e] || 0) + L.it[e]; red.push([popPad(k), e, (POPN[e] ? POPN[e][0] : "").replace(/;/g, ","), L.it[e], L.done ? "gotova" : "u toku"]); }); });
+					var dt = new Date(), dan = dt.getFullYear() + "-" + ("0" + (dt.getMonth() + 1)).slice(-2) + "-" + ("0" + dt.getDate()).slice(-2);
+					var txt, fn;
+					if (detaljno) { txt = "\ufeffpolica;EAN;naziv;kolicina;stanje\r\n" + red.map(function (r) { return r.join(";"); }).join("\r\n") + "\r\n"; fn = "popis-" + POP.zona + "-" + ime + "-" + dan + "-po-policama.csv"; }
+					else { txt = Object.keys(zb).map(function (e) { return e + "; " + zb[e]; }).join("\r\n") + "\r\n"; fn = "popis-" + POP.zona + "-" + ime + "-" + dan + ".txt"; }
+					var b = new Blob([txt], { type: detaljno ? "text/csv" : "text/plain" }), u = URL.createObjectURL(b), a = document.createElement("a");
+					a.href = u; a.download = fn; document.body.appendChild(a); a.click(); a.remove();
+					setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+					popPoruka("⬇ " + fn + " · " + Object.keys(zb).length + " artikala (fajl je u Preuzimanjima)", "g");
+					try { lg && lg("popisIzvoz", { zona: POP.zona, art: Object.keys(zb).length }); } catch (e) {}
+				}
+				function popOtvori() {
+					POP = popUcitaj() || popNovi("HAL");
+					POPQTY = /^HAL/i.test(POP.zona); // HAL = paletno: glomazno i velike količine → podrazumevano pita koliko
+					POPN = popNaziviOsvezi();
+					var o = document.getElementById("popDlg");
+					if (!o) {
+						o = document.createElement("div");
+						o.id = "popDlg";
+						o.style.cssText = "position:fixed;inset:0;z-index:9990;background:#f4f6fb;overflow:auto;padding:10px";
+						o.innerHTML = '<div style="max-width:560px;margin:0 auto;color:#14161f"></div>';
+						document.body.appendChild(o);
+					}
+					o.style.display = "";
+					POPO = true;
+					popRender();
+					popRegali();
+					if (!popUcitaj()) popSnimi();
+				}
+				function popZatvori() {
+					POPO = false;
+					var o = document.getElementById("popDlg");
+					if (o) o.style.display = "none";
+					popNaServer();
+					try { $("code").focus(); } catch (e) {}
+				}
+				popLbl();
+				if ($("popOnBtn")) $("popOnBtn").onclick = function () {
+					ls.set("ceker:popisOn", popOn() ? "0" : "1");
+					popLbl();
+					toast(popOn() ? "📋 Popis uključen na ovom uređaju — dugme je u meniju" : "📋 Popis isključen na ovom uređaju", "g");
+				};
+				if ($("popBtn")) $("popBtn").onclick = function () { popOtvori(); };
 				// ===== v204: štampa nalepnica lokacija (Code 128) =====
 				var C128 = ["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"];
 				function c128svg(txt, h) {
@@ -7990,6 +8259,14 @@
 					if (kc) {
 						toast("📦 Kod sa kartona → EAN " + kc, "y");
 						c = kc;
+					}
+					if (POPO) {
+						// v209: dok je otvoren 📋 Popis, svaki sken ide u popis (polica ili artikal)
+						var pn = Date.now();
+						if (c === popZad.c && pn - popZad.t < 350) return;
+						popZad = { c: c, t: pn };
+						popKod(c);
+						return;
 					}
 					if (UCI) {
 						uciAdd(c);
